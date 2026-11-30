@@ -102,9 +102,10 @@ python -m unittest discover -s tests -t .   # 38개, 약 3분 (gradle 필요; Gr
 
 ## 아직 검증하지 못한 것 (이어서 할 일)
 테스트에서 `mvn`은 스텁(`tests/helpers.py`의 `FAKE_MVN`)이다.
-0. **npm / PyPI / Docker 를 실제 Nexus 에 올리는 것.** 가짜 서버로만 시험했다. 확인할 것: components API 의 필드 이름
-   (`npm.asset`, `pypi.asset`)과 응답 코드, 재배포 금지 저장소의 400 문구, Docker 커넥터에 Basic 인증으로 올라가는지,
-   Nexus 가 새로 만든 index 를 받아 주는지. 그리고 받은 tar 가 실제 `docker load` 로 읽히는지.
+0. **PyPI / Docker 를 실제 Nexus 에 올리는 것.** 가짜 서버로만 시험했다. 확인할 것: `pypi.asset` 필드와 응답 코드,
+   Docker 커넥터에 Basic 인증으로 올라가는지, Nexus 가 새로 만든 index 를 받아 주는지, 받은 tar 가 실제 `docker load` 로 읽히는지.
+   npm 은 2026-11-30 사용자의 폐쇄망 Nexus 에서 확인했다: 219개 중 업로드 196, 건너뜀 23, 실패 0.
+   건너뛴 것은 이미 있던 jspdf 4.2.1 묶음 등이며, 실제 Nexus 의 400 문구가 `upload._SKIP_RE` 에 맞았다.
 1. **폐쇄망 빌드 실패 원인 확정**: 사용자의 Docker 빌드(`mvn clean package -DskipTests -B -o`)가 실패했다.
    처음에는 다른 프로젝트(Keycloak 26.0.0)의 pom으로 수집했던 것이 원인 중 하나였고, 올바른 pom으로 다시 한 뒤에도 실패한다고 한다.
    새 오류 로그는 아직 받지 못했다. 후보: (a) `-o` 오프라인 모드, (b) 업로드한 hosted 저장소가 빌드가 쓰는 group(`maven-public`)의
