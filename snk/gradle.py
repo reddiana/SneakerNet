@@ -7,7 +7,7 @@ import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .common import GAV, PKG_DIR, BundlerError, log, log_tail, run_cmd
+from .common import GAV, PKG_DIR, BundlerError, Progress, log, log_tail, run_cmd
 
 INIT_RESOLVE = PKG_DIR / "init-resolve.groovy"
 INIT_NEXUS = PKG_DIR / "init-nexus.groovy"
@@ -54,7 +54,7 @@ def gradle_command(gradle: str, project_dir: Path, ghome: Path, out_dir: Path, r
 
 
 def _run(project_dir: Path, work: Path, repos: list[dict], platform: dict | None, host_key: str,
-         gradle: str, logdir: Path, tag: str) -> GradleResult:
+         gradle: str, logdir: Path, tag: str, names: list[str] | None = None) -> GradleResult:
     ghome = work / "gradle-home"
     ghome.mkdir(parents=True, exist_ok=True)
     out_dir = work / "gradle-out" / tag
@@ -64,7 +64,10 @@ def _run(project_dir: Path, work: Path, repos: list[dict], platform: dict | None
 
     cmd = gradle_command(gradle, project_dir, ghome, out_dir, repos, platform, host_key) + ["bundlerResolveAll"]
     log.info("Gradle 해석 [%s]: %s", tag, project_dir)
-    rc = run_cmd(cmd, logfile=logfile)
+    # init script 가 configuration 마다 "[bundler] resolving <경로>:<이름>" 을 찍는다 (좌표 모드는 c<번호>)
+    progress = Progress(f"Gradle [{tag}]", [ghome / "caches" / "modules-2"],
+                        r"\[bundler\] resolving :*c(\d+)\s*$" if names else None, names)
+    rc = run_cmd(cmd, logfile=logfile, progress=progress)
     result = GradleResult(
         ghome=ghome,
         requested=_read_gavs(out_dir / "gradle-requested.txt"),
@@ -142,7 +145,8 @@ def resolve_coordinates(gavs: list[GAV], work: Path, repos: list[dict], platform
     (proj / "settings.gradle").write_text("rootProject.name = 'bundler-coords'\n", encoding="utf-8")
     (proj / "build.gradle").write_text(synthetic_build(gavs), encoding="utf-8")
     try:
-        result = _run(proj, work, repos, platform, host_key, gradle, logdir, tag)
+        names = [str(g) for g in gavs if all(_SAFE_PART.match(p) for p in (g.group, g.artifact, g.version))]
+        result = _run(proj, work, repos, platform, host_key, gradle, logdir, tag, names)
     except BundlerError as e:
         if strict:
             raise

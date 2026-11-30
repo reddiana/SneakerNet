@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from xml.sax.saxutils import escape
 
-from .common import GAV, MAVEN_DEPENDENCY_PLUGIN, BundlerError, log, log_tail, run_cmd
+from .common import GAV, MAVEN_DEPENDENCY_PLUGIN, BundlerError, Progress, log, log_tail, run_cmd
 
 _OMITTED_RE = re.compile(r"\(([^\s()]+) - [^)]*omitted for (?:conflict|duplicate)")
 _DIRECT_RE = re.compile(r"^[+\\]- ([^\s()]+)", re.M)
@@ -81,18 +81,20 @@ _OS_JVM_PROPS = ("-Dos.name=", "-Dos.arch=")
 _os_override_broken = False  # 한 번 확인되면 이후 실행에서는 처음부터 os.name/os.arch 를 뺀다.
 
 
-def _run_mvn(cmd: list[str], *, logfile: Path) -> int:
+def _run_mvn(cmd: list[str], *, logfile: Path, progress: Progress | None = None) -> int:
     global _os_override_broken
     without_os = [c for c in cmd if not c.startswith(_OS_JVM_PROPS)]
     if _os_override_broken:
-        return run_cmd(without_os, logfile=logfile)
-    rc = run_cmd(cmd, logfile=logfile)
+        return run_cmd(without_os, logfile=logfile, progress=progress)
+    rc = run_cmd(cmd, logfile=logfile, progress=progress)
     if rc != 0 and len(without_os) != len(cmd) and "SocketOptions" in log_tail(logfile, 80):
         # JDK 12+ 는 os.name 으로 소켓 구현 클래스를 고르므로 다른 OS 이름을 주면 첫 HTTP 연결에서 죽는다.
         log.warning("이 JDK 에서는 os.name 덮어쓰기가 동작하지 않아 os.detected.* 만으로 다시 실행합니다 "
                     "(<os> 프로필 활성화는 호스트 기준, 네이티브 파일은 native_hints 보강에 의존).")
         _os_override_broken = True
-        rc = run_cmd(without_os, logfile=logfile)
+        if progress:
+            progress.restart()
+        rc = run_cmd(without_os, logfile=logfile, progress=progress)
     return rc
 
 
@@ -105,7 +107,8 @@ def resolve_project(pom: Path, work: Path, repos: list[dict], platform: dict, ho
     logfile = logdir / f"maven-{platform['key']}.log"
 
     log.info("Maven 해석 [%s]: %s", platform["key"], pom)
-    rc = _run_mvn(base + [f"{MAVEN_DEPENDENCY_PLUGIN}:go-offline"], logfile=logfile)
+    rc = _run_mvn(base + [f"{MAVEN_DEPENDENCY_PLUGIN}:go-offline"], logfile=logfile,
+                  progress=Progress(f"Maven [{platform['key']}]", [m2]))
     if rc != 0:
         raise BundlerError(f"mvn dependency:go-offline 실패 (종료 코드 {rc}). 로그: {logfile}\n{log_tail(logfile)}")
 
@@ -197,7 +200,9 @@ def resolve_coordinates(gavs: list[GAV], work: Path, repos: list[dict], platform
     log.info("Maven 해석 [%s]: 좌표 %d개", tag, len(gavs))
     cmd = base_command(mvn, settings, global_settings, m2, platform, host_key) + [
         "-fae", "-f", str(pom), f"{MAVEN_DEPENDENCY_PLUGIN}:go-offline"]
-    rc = _run_mvn(cmd, logfile=logfile)
+    # 리액터는 모듈(m<번호>)마다 "Building m<번호> 1 ... [k/N]" 을 찍는다
+    progress = Progress(f"Maven [{tag}]", [m2], r"Building m(\d+) ", [str(g) for g in gavs])
+    rc = _run_mvn(cmd, logfile=logfile, progress=progress)
     if rc == 0:
         return {}
     failed = failed_modules(logfile.read_text(encoding="utf-8", errors="replace") if logfile.exists() else "", gavs)

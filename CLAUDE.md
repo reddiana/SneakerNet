@@ -69,6 +69,10 @@
 - npm `이름@버전` 은 패키지마다 따로 lock 을 만든다 (동시에 4개). 한 package.json 에 모으면 같은 패키지의 다른 메이저 버전이
   peer 의존성으로 충돌한다 (@babel 7/8). npm 을 돌리기 전에 npm 설정의 프록시에 TCP 로 닿는지 먼저 보고, 안 닿으면
   바로 프록시 없이 실행한다 (안 그러면 fetch-timeout 5분 × 재시도로 수십 분 동안 아무 출력 없이 멈춘다).
+- 진행 표시 (2026-11-30 사용자 요구): `common.Progress` 를 `run_cmd(progress=...)` 에 넘기면 3초마다 로그를 읽어
+  "좌표 k/N 완료, 지금: <좌표> (받은 크기, 경과 시간)" 을 INFO 로 찍는다. Maven 은 리액터의 `Building m<번호>` 줄,
+  Gradle 은 init script 가 찍는 `[bundler] resolving ::c<번호>` 줄을 읽는다. 받은 크기는 m2 / gradle-home 캐시 크기의 증가분이다.
+  전체 크기는 해석이 끝나기 전에는 알 수 없어 보여 주지 않는다. npm 은 패키지별 해석과 다운로드 10% 마다 찍는다.
 - `tests/data/pom.xml`, `tests/data/mvn_build_result.txt` 는 테스트가 아니라 사용자가 문제 분석용으로 넣어 둔 자료다.
 
 ## 테스트

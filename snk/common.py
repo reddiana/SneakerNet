@@ -220,13 +220,94 @@ def find_tool(name: str, override: str | None = None) -> str:
     return found
 
 
-def run_cmd(cmd: list[str], *, logfile: Path, cwd: Path | None = None, env: dict | None = None) -> int:
+class Progress:
+    """mvn / gradle 이 도는 동안 로그와 받은 파일 크기를 보고 진행 상황을 알려 준다.
+
+    pattern 의 첫 그룹은 지금 해석 중인 항목의 번호(names 의 순번)다. names 가 없으면 받은 크기와 경과 시간만 보여 준다.
+    """
+
+    def __init__(self, label: str, dirs: list[Path], pattern: str | None = None, names: list[str] | None = None):
+        self.label, self.dirs, self.names = label, dirs, names or []
+        self.rx = re.compile(pattern, re.M) if pattern else None
+        self.seen: set[int] = set()
+        self.current: int | None = None
+        self.start = time.monotonic()
+        self.base = self._size()   # 이전 단계에서 이미 받은 것은 빼고 센다
+
+    def _size(self) -> int:
+        total = 0
+        for d in self.dirs:
+            for f in d.rglob("*") if d.exists() else ():
+                try:
+                    total += f.stat().st_size if f.is_file() else 0
+                except OSError:
+                    pass
+        return total
+
+    def feed(self, text: str) -> bool:
+        """새로 늘어난 로그를 읽는다. 해석 중인 항목이 바뀌었으면 True."""
+        changed = False
+        for m in self.rx.finditer(text) if self.rx else ():
+            i = int(m.group(1))
+            if i != self.current:
+                self.current, changed = i, True
+                self.seen.add(i)
+        return changed
+
+    def message(self) -> str:
+        secs = int(time.monotonic() - self.start)
+        tail = f"받은 크기 {(self._size() - self.base) / 1024 / 1024:.1f} MiB, {secs // 60}분 {secs % 60:02d}초"
+        if self.names and self.current is not None:
+            done = max(len(self.seen) - 1, 0)
+            name = self.names[self.current] if self.current < len(self.names) else f"#{self.current}"
+            return f"{self.label} 좌표 {done}/{len(self.names)} 완료, 지금: {name} ({tail})"
+        return f"{self.label} 진행 중 ({tail})"
+
+    def restart(self) -> None:
+        """같은 명령을 다시 돌릴 때 (받은 크기는 이어서 센다)."""
+        self.seen.clear()
+        self.current = None
+
+    def finish(self, rc: int) -> None:
+        size = (self._size() - self.base) / 1024 / 1024
+        if rc == 0:
+            log.info("%s 끝 (받은 크기 %.1f MiB)", self.label, size)
+        else:
+            log.info("%s 끝, 일부 실패 (종료 코드 %d, 받은 크기 %.1f MiB)", self.label, rc, size)
+
+
+def run_cmd(cmd: list[str], *, logfile: Path, cwd: Path | None = None, env: dict | None = None,
+            progress: Progress | None = None) -> int:
     logfile.parent.mkdir(parents=True, exist_ok=True)
     with open(logfile, "ab") as f:
         f.write(("$ " + " ".join(shlex.quote(str(c)) for c in cmd) + "\n").encode("utf-8"))
         f.flush()
-        proc = subprocess.run([str(c) for c in cmd], cwd=cwd, env=env, stdout=f, stderr=subprocess.STDOUT)
-    return proc.returncode
+        start = f.tell()
+        proc = subprocess.Popen([str(c) for c in cmd], cwd=cwd, env=env, stdout=f, stderr=subprocess.STDOUT)
+    if progress is None:
+        return proc.wait()
+    pos, pending, last = start, "", time.monotonic()
+    while True:
+        try:
+            rc = proc.wait(timeout=3)
+        except subprocess.TimeoutExpired:
+            rc = None
+        try:
+            with open(logfile, "rb") as f:
+                f.seek(pos)
+                chunk = f.read()
+                pos += len(chunk)
+        except OSError:
+            chunk = b""
+        text = pending + chunk.decode("utf-8", errors="replace")
+        text, _, pending = text.rpartition("\n")   # 끝나지 않은 줄은 다음에 읽는다
+        changed = progress.feed(text)
+        if rc is not None:
+            progress.finish(rc)
+            return rc
+        if changed or time.monotonic() - last >= 15:
+            log.info("%s", progress.message())
+            last = time.monotonic()
 
 
 def log_tail(path: Path, lines: int = 25) -> str:
