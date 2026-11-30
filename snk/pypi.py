@@ -51,9 +51,9 @@ def index_versions(html: str) -> list[str]:
     return versions
 
 
-def check_specs(specs: list[str], index: str, client: HttpClient) -> None:
-    """직접 적은 패키지(이름 또는 이름==버전)가 색인에 있는지 먼저 확인하고, 없으면 바로 오류로 끝낸다."""
-    missing = []
+def check_specs(specs: list[str], index: str, client: HttpClient) -> dict[str, str]:
+    """직접 적은 패키지(이름 또는 이름==버전) 중 색인에 없는 것 → 설명('오류:' 로 시작하는 줄들)."""
+    missing: dict[str, str] = {}
     for spec in specs:
         m = _SPEC_RE.match(spec.strip())
         if not m:
@@ -62,18 +62,16 @@ def check_specs(specs: list[str], index: str, client: HttpClient) -> None:
         try:
             code, body = client.get(f"{index}{_normalize(name)}/")
         except BundlerError:
-            return   # 색인에 닿지 못하면 판단하지 않는다
+            return {}   # 색인에 닿지 못하면 판단하지 않는다
         if code == 404:
-            missing.append(f"오류: 이런 Python 패키지는 없습니다: {name}\n오류:   이름의 철자를 확인하세요.")
+            missing[spec] = f"오류: 이런 Python 패키지는 없습니다: {name}\n오류:   이름의 철자를 확인하세요."
         elif code == 200 and version:
             versions = index_versions(body.decode("utf-8", errors="replace"))
             if versions and _trim(version) not in {_trim(v) for v in versions}:
                 recent = sorted(versions, key=version_key)[-8:]
-                missing.append(f"오류: 버전 {version} 은(는) 없습니다: {name}=={version}\n"
-                               f"오류:   {name} 의 최근 버전: {', '.join(recent)}")
-    if missing:
-        raise BundlerError("PyPI 에 없는 패키지가 있어 다운로드를 시작하지 않았습니다.\n" + "\n".join(missing)
-                           + f"\n오류: 찾아본 색인: {index}")
+                missing[spec] = (f"오류: 버전 {version} 은(는) 없습니다: {name}=={version}\n"
+                                 f"오류:   {name} 의 최근 버전: {', '.join(recent)}")
+    return missing
 
 
 def marker_env(platform: dict, python_version: str) -> dict:

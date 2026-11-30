@@ -626,7 +626,7 @@ class App(tk.Tk):
             self.bundle.set(out)
             self._open_folder(folder)
 
-        self._start(args, done, text)
+        self._start(args, done, text, partial_ok=True)
 
     def _open_folder(self, folder: Path) -> None:
         if os.name == "nt" and folder.is_dir():
@@ -756,7 +756,8 @@ class App(tk.Tk):
     def _need(self, message: str) -> None:
         messagebox.showwarning("sneakernet", message)
 
-    def _start(self, args: list[str], on_success=None, success_text: str = "Finished.") -> None:
+    def _start(self, args: list[str], on_success=None, success_text: str = "Finished.", partial_ok: bool = False) -> None:
+        """partial_ok: 종료 코드 2(일부만 실패, 나머지는 받음)도 끝난 것으로 보고 on_success 를 부른다 (collect)."""
         if self.proc:
             return
         env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUNBUFFERED="1")
@@ -769,6 +770,7 @@ class App(tk.Tk):
                                      encoding="utf-8", errors="replace", creationflags=flags)
         self.on_success = on_success
         self.success_text = success_text
+        self.partial_ok = partial_ok
         self._busy(True)
         threading.Thread(target=self._pump, args=(self.proc,), daemon=True).start()
 
@@ -795,6 +797,11 @@ class App(tk.Tk):
         if rc == 0:
             self.status.configure(text=self.success_text)
             self._append(f"== {self.success_text} ==\n\n")
+            if self.on_success:
+                self.on_success()
+        elif rc == 2 and self.partial_ok:
+            self.status.configure(text="Finished, but some items could not be downloaded. See the red lines in the log.")
+            self._append("== Finished with some failures (red lines above). Everything else was downloaded. ==\n\n")
             if self.on_success:
                 self.on_success()
         else:

@@ -7,8 +7,13 @@
 
 ## 확정된 요구사항
 - 입력: 빌드 파일(`pom.xml` 또는 `build.gradle[.kts]`, 여러 개 가능, 이름 자유 - 확장자로 구분) + 단일 좌표 모드
-- 단일 좌표가 저장소에 없으면(`collect.check_coordinates`, 모든 저장소가 404) 다운로드 전에 분명한 오류로 끝낸다
-  (없는 버전이면 최근 버전 목록, 없는 라이브러리면 철자 확인 안내). 오류 줄은 GUI에서 빨갛게 보이도록 모두 `오류:`로 시작한다.
+- 직접 적은 것(좌표, npm/PyPI 패키지, Docker 이미지) 중 일부가 실패해도 나머지는 받고, 실패한 것만 끝에 `[실패]` 아래
+  `오류:` 줄로 모아 보여 준다 (종료 코드 2, GUI 는 "Finished with some failures" 로 보고 폴더를 연다. 2026-11-30 사용자 요구).
+  - 저장소에 없는 것(`collect.missing_coordinates`, `npm/pypi.check_specs`, `docker.check_refs`)은 다운로드 전에 빼 둔다
+    (없는 버전이면 최근 버전 목록, 없는 라이브러리면 철자 확인 안내). 적은 것이 모두 없으면 예전처럼 받기 전에 오류로 끝낸다.
+  - 해석 중 실패한 좌표는 Maven `-fae` 리액터 로그(`maven.failed_modules`)와 Gradle 의 configuration 번호
+    (`gradle.failed_coordinates`)로 어느 좌표인지 찾아 이유와 로그 경로를 붙인다.
+  - 오류 줄은 GUI에서 빨갛게 보이도록 모두 `오류:`로 시작한다.
 - 빌드 파일 해석이 실패하면 `collect.explain_failure`가 Maven/Gradle 로그에서 "찾지 못한" 좌표(`not_found_gavs`)와
   pom에 버전까지 적힌 좌표(`pom_literal_gavs`, Maven은 첫 실패만 알려 주므로)를 저장소에 직접 확인해 같은 형식으로 보여 준다
   (파일의 줄 번호 포함). 저장소에 없는 것이 확인되지 않으면 원래 오류(로그 끝부분)를 그대로 낸다.
@@ -59,11 +64,16 @@
 - `repos.json` 저장소, 플랫폼, `native_hints` 설정. `npm_registry`, `pypi_index`, 플랫폼별 `pip_platforms` / `docker_platform` 도 여기 있다.
 - `tests/` 단위 테스트 + 가짜 Maven 저장소/가짜 Nexus/가짜 mvn 기반 end-to-end 테스트 (GUI 테스트는 없음)
   - `tests/test_packages.py` npm / PyPI / Docker (가짜 npm 저장소, 가짜 PyPI 색인 + 실제 pip, `FakeRegistry`)
+- 좌표 모드의 Gradle configuration 에는 java 런타임 속성(Usage, Category, LibraryElements, Bundling, TargetJvmEnvironment)을
+  준다. 속성이 없으면 guava 처럼 .module 에 jre/android 변형이 있는 라이브러리를 고르지 못해 실패한다 (2026-11-30, selenium-java 에서 발견).
+- npm `이름@버전` 은 패키지마다 따로 lock 을 만든다 (동시에 4개). 한 package.json 에 모으면 같은 패키지의 다른 메이저 버전이
+  peer 의존성으로 충돌한다 (@babel 7/8). npm 을 돌리기 전에 npm 설정의 프록시에 TCP 로 닿는지 먼저 보고, 안 닿으면
+  바로 프록시 없이 실행한다 (안 그러면 fetch-timeout 5분 × 재시도로 수십 분 동안 아무 출력 없이 멈춘다).
 - `tests/data/pom.xml`, `tests/data/mvn_build_result.txt` 는 테스트가 아니라 사용자가 문제 분석용으로 넣어 둔 자료다.
 
 ## 테스트
 ```bash
-python -m unittest discover -s tests -t .   # 36개, 약 2분 (gradle 필요; Gradle 9 는 JDK 17+)
+python -m unittest discover -s tests -t .   # 38개, 약 3분 (gradle 필요; Gradle 9 는 JDK 17+)
 ```
 
 ## 실제 환경에서 확인한 것 (2026-10-13, Windows 11, Maven 3.9.16, Gradle 9.8, JDK 17, Python 3.15)

@@ -14,7 +14,7 @@ sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
 
 import sneakernet  # noqa: E402
-from helpers import FAKE_MVN, FakeServer, build_fake_repo, write_repos_config  # noqa: E402
+from helpers import FAKE_MVN, FakeServer, add_artifact, build_fake_repo, write_repos_config  # noqa: E402
 from snk import enrich, normalize  # noqa: E402
 from snk.common import GAV, HttpClient, load_config, select_platforms  # noqa: E402
 
@@ -260,6 +260,46 @@ class CollectEndToEnd(PipelineBase):
         self.assertTrue((out / "com/example/lib-b/1.0/lib-b-1.0.jar").exists())
         self.assertTrue((out / "_samples/coordinates/pom.xml").exists())
         self.assertTrue((out / "_samples/coordinates/build.gradle").exists())
+
+    @unittest.skipUnless(HAVE_GRADLE, "gradle 필요")
+    def test_coordinate_mode_keeps_going_and_lists_failures(self):
+        # multi: guava 처럼 Gradle 모듈 메타데이터에 jre / android 변형이 있다 (속성 없는 configuration 은 고르지 못했다)
+        add_artifact(self.repo_dir, "com.example", "multi", "1.0")
+        base = self.repo_dir / "com/example/multi/1.0"
+        pom_file = base / "multi-1.0.pom"
+        pom_file.write_text(pom_file.read_text().replace(
+            "<modelVersion>", "<!-- do_not_remove: published-with-gradle-metadata --><modelVersion>", 1))
+        variant = lambda env, usage: {   # noqa: E731
+            "name": f"{env}{usage}", "files": [{"name": "multi-1.0.jar", "url": "multi-1.0.jar"}],
+            "attributes": {"org.gradle.category": "library", "org.gradle.dependency.bundling": "external",
+                           "org.gradle.jvm.environment": env, "org.gradle.libraryelements": "jar",
+                           "org.gradle.usage": f"java-{usage}"}}
+        (base / "multi-1.0.module").write_text(json.dumps({
+            "formatVersion": "1.1", "component": {"group": "com.example", "module": "multi", "version": "1.0"},
+            "variants": [variant(e, u) for e in ("standard-jvm", "android") for u in ("api", "runtime")]}))
+        (self.repo_dir / "com/example/lib-a/maven-metadata.xml").write_text(
+            "<metadata><versioning><versions><version>1.0</version></versions></versioning></metadata>")
+        # broken: 저장소에 없는 것을 요구한다 (좌표 자체는 있다)
+        add_artifact(self.repo_dir, "com.example", "broken", "1.0", deps=[("no.such", "dep", "1.0")])
+        with FakeServer(self.repo_dir) as srv:
+            cfg_file = write_repos_config(self.tmp / "repos.json", srv.url)
+            mvn = make_fake_mvn(self.tmp)
+            os.environ.update({"FAKE_REPO_DIR": str(self.repo_dir), "FAKE_MVN_LOG": str(self.tmp / "mvn.log")})
+            self.addCleanup(lambda: [os.environ.pop(k, None) for k in ("FAKE_REPO_DIR", "FAKE_MVN_LOG")])
+            out = self.tmp / "out"
+            rc, text = run_cli("collect", "--coordinate", "com.example:lib-a:1.0", "--coordinate", "com.example:lib-a:9.9",
+                               "--coordinate", "com.example:multi:1.0", "--coordinate", "com.example:broken:1.0",
+                               "--out", out, "--repos-config", cfg_file, "--mvn-cmd", mvn,
+                               "--platforms", "linux-x86_64", "--no-cross")
+        self.assertEqual(rc, 2, text)
+        self.assertTrue((out / "com/example/lib-a/1.0/lib-a-1.0.jar").exists())
+        self.assertTrue((out / "com/example/multi/1.0/multi-1.0.jar").exists())
+        self.assertIn("[실패] 받지 못한 것 2개", text)
+        self.assertIn("오류: 버전 9.9 은(는) 없습니다: com.example:lib-a:9.9", text)
+        self.assertIn("오류: 해석하지 못했습니다: com.example:broken:1.0", text)
+        self.assertIn("no.such:dep:1.0", text)
+        self.assertNotIn("multi:1.0\n", text.split("[실패]")[1])
+        self.assertIn("[실패]", (out / "_report.txt").read_text(encoding="utf-8"))
 
     def test_coordinate_that_does_not_exist_is_reported_before_download(self):
         (self.repo_dir / "com/example/lib-a/maven-metadata.xml").write_text(

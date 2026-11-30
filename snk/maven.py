@@ -166,13 +166,29 @@ def write_reactor(directory: Path, gavs: list[GAV], pom_only: set[GAV] | None = 
     return pom
 
 
+_MODULE_FAIL_RE = re.compile(r"\[ERROR\] Failed to execute goal .*? on project (m\d+): (.+)")
+
+
+def failed_modules(log_text: str, gavs: list[GAV]) -> dict[GAV, str]:
+    """-fae 리액터 로그에서 실패한 모듈(m<번호>)을 그 모듈의 좌표와 첫 오류 문장으로 바꾼다."""
+    failed: dict[GAV, str] = {}
+    for name, message in _MODULE_FAIL_RE.findall(log_text):
+        i = int(name[1:])
+        if i < len(gavs):
+            failed.setdefault(gavs[i], message.split(" -> [Help")[0].strip())
+    return failed
+
+
 def resolve_coordinates(gavs: list[GAV], work: Path, repos: list[dict], platform: dict | None,
                         host_key: str, mvn: str, logdir: Path, tag: str,
-                        pom_only: set[GAV] | None = None, strict: bool = False) -> int:
-    """좌표 목록을 Maven 으로 해석한다. 일부가 실패해도 계속 진행(-fae)하며, strict 이면 실패 시 예외."""
+                        pom_only: set[GAV] | None = None, strict: bool = False) -> dict[GAV, str]:
+    """좌표 목록을 Maven 으로 해석한다. 일부가 실패해도 계속 진행(-fae)하고, 실패한 좌표와 이유를 돌려준다.
+
+    strict 이면 어느 좌표가 실패했는지 알 수 없는 실패(mvn 자체가 실행되지 않음 등)만 예외로 올린다.
+    """
     gavs = sorted(set(gavs))
     if not gavs:
-        return 0
+        return {}
     settings, global_settings = write_settings(work / "maven-settings", repos)
     m2 = work / "m2"
     m2.mkdir(parents=True, exist_ok=True)
@@ -182,8 +198,10 @@ def resolve_coordinates(gavs: list[GAV], work: Path, repos: list[dict], platform
     cmd = base_command(mvn, settings, global_settings, m2, platform, host_key) + [
         "-fae", "-f", str(pom), f"{MAVEN_DEPENDENCY_PLUGIN}:go-offline"]
     rc = _run_mvn(cmd, logfile=logfile)
-    if rc != 0:
-        if strict:
-            raise BundlerError(f"Maven 좌표 해석 실패 (종료 코드 {rc}). 로그: {logfile}\n{log_tail(logfile)}")
-        log.warning("Maven 좌표 해석 중 일부 실패 [%s] (로그: %s)", tag, logfile)
-    return rc
+    if rc == 0:
+        return {}
+    failed = failed_modules(logfile.read_text(encoding="utf-8", errors="replace") if logfile.exists() else "", gavs)
+    if strict and not failed:
+        raise BundlerError(f"Maven 좌표 해석 실패 (종료 코드 {rc}). 로그: {logfile}\n{log_tail(logfile)}")
+    log.warning("Maven 좌표 해석 중 일부 실패 [%s]: %d개 (로그: %s)", tag, len(failed), logfile)
+    return failed

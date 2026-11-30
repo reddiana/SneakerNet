@@ -217,10 +217,16 @@ def _get_manifest(reg: Registry, ref: ImageRef, reference: str) -> tuple[bytes, 
     return body, media or (headers.get("Content-Type") or "").split(";")[0].strip()
 
 
-def check_refs(refs: list[ImageRef], no_proxy: bool) -> None:
-    """직접 적은 이미지가 레지스트리에 있는지 먼저 확인한다 (없으면 오류)."""
+def check_refs(refs: list[ImageRef], no_proxy: bool) -> dict[ImageRef, str]:
+    """직접 적은 이미지 중 레지스트리에서 찾지 못한 것 → 설명('오류:' 로 시작하는 줄들)."""
+    missing: dict[ImageRef, str] = {}
     for ref in refs:
-        _get_manifest(Registry(no_proxy=no_proxy, timeout=30, retries=1), ref, ref.digest or ref.tag)
+        try:
+            _get_manifest(Registry(no_proxy=no_proxy, timeout=30, retries=1), ref, ref.digest or ref.tag)
+        except BundlerError as e:
+            missing[ref] = "\n".join(f"오류: {line}" if i == 0 else f"오류:   {line}"
+                                     for i, line in enumerate(str(e).splitlines()))
+    return missing
 
 
 def pull(ref: ImageRef, root: Path, cache: Path, wanted: list[str], no_proxy: bool, workers: int) -> dict:

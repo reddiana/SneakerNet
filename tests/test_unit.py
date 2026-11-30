@@ -20,6 +20,17 @@ app:input:jar:1
 
 
 class UnitTests(unittest.TestCase):
+    def test_failed_coordinates_are_mapped_back(self):
+        from snk import gradle, npm
+        gavs = [GAV.parse("a:x:1"), GAV.parse("b:y:2")]
+        log_text = ("[ERROR] Failed to execute goal org.apache.maven.plugins:maven-dependency-plugin:3.8.1:go-offline "
+                    "(default-cli) on project m1: Could not resolve dependencies for project bundler.tmp:m1:jar:1 -> [Help 1]\n")
+        self.assertEqual(maven.failed_modules(log_text, gavs), {gavs[1]: "Could not resolve dependencies for project bundler.tmp:m1:jar:1"})
+        result = gradle.GradleResult(ghome=Path("."), unresolved=["artifact (::c0) : Could not resolve q:z:3."])
+        self.assertEqual(gradle.failed_coordinates(result, gavs), {gavs[0]: "Could not resolve q:z:3."})
+        self.assertEqual(npm.spec_dependencies([("a", "1"), ("a", "2"), ("a", "1")]),
+                         {"a": "1", "a--sneakernet-1": "npm:a@2"})
+
     def test_gav(self):
         g = GAV.parse("org.foo:bar:1.2")
         self.assertEqual(g.file("jar"), "org/foo/bar/1.2/bar-1.2.jar")

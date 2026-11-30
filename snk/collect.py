@@ -97,12 +97,20 @@ def _tool(name: str, override: str | None, required: bool) -> str | None:
 
 def describe_missing(coords: list[GAV], repos: list[dict], client: HttpClient, source: str = "") -> list[str]:
     """저장소에 없는 것이 확실한(모든 저장소가 404) 좌표마다 사람이 읽을 설명을 돌려준다."""
-    missing = []
+    missing = list(missing_coordinates(coords, repos, client, source).values())
+    if missing:
+        missing.append("오류: 찾아본 저장소: " + ", ".join(r["id"] for r in repos))
+    return missing
+
+
+def missing_coordinates(coords: list[GAV], repos: list[dict], client: HttpClient, source: str = "") -> dict[GAV, str]:
+    """저장소에 없는 것이 확실한 좌표 → 설명('오류:' 로 시작하는 줄들)."""
+    missing: dict[GAV, str] = {}
     for gav in coords:
         try:
             codes = [client.head(repo["url"] + gav.file("pom")) for repo in repos]
         except BundlerError:
-            return []   # 저장소에 닿지 못하면 판단하지 않는다
+            return {}   # 저장소에 닿지 못하면 판단하지 않는다
         if any(c != 404 for c in codes):
             continue
         # 빌드 파일에서 이 좌표가 적힌 곳을 알려 준다 (artifact 이름이 있는 줄, 가능하면 버전도 가까이 있는 줄)
@@ -120,21 +128,12 @@ def describe_missing(coords: list[GAV], repos: list[dict], client: HttpClient, s
                 versions += re.findall(r"<version>\s*([^<\s]+)\s*</version>", body.decode("utf-8", errors="replace"))
         if versions:
             recent = list(dict.fromkeys(versions))[-8:]   # 메타데이터에 적힌 순서(출시 순)
-            missing.append(f"오류: 버전 {gav.version} 은(는) 없습니다: {gav}{where}\n"
-                           f"오류:   {gav.group}:{gav.artifact} 의 최근 버전: {', '.join(recent)}")
+            missing[gav] = (f"오류: 버전 {gav.version} 은(는) 없습니다: {gav}{where}\n"
+                            f"오류:   {gav.group}:{gav.artifact} 의 최근 버전: {', '.join(recent)}")
         else:
-            missing.append(f"오류: 이런 라이브러리는 없습니다: {gav}{where}\n"
-                           f"오류:   group 과 artifact 의 철자를 확인하세요.")
-    if missing:
-        missing.append("오류: 찾아본 저장소: " + ", ".join(r["id"] for r in repos))
+            missing[gav] = (f"오류: 이런 라이브러리는 없습니다: {gav}{where}\n"
+                            f"오류:   group 과 artifact 의 철자를 확인하세요.")
     return missing
-
-
-def check_coordinates(coords: list[GAV], repos: list[dict], client: HttpClient) -> None:
-    """직접 적은 좌표가 저장소에 있는지 먼저 확인하고, 없으면 바로 오류로 끝낸다."""
-    missing = describe_missing(coords, repos, client)
-    if missing:
-        raise BundlerError("저장소에 없는 좌표가 있어 다운로드를 시작하지 않았습니다.\n" + "\n".join(missing))
 
 
 # Maven / Gradle 이 "찾지 못했다"고 남기는 문장들. 프로젝트 자신의 좌표나 플러그인 goal 은 잡지 않도록 문장별로 맞춘다.
@@ -201,7 +200,8 @@ def pom_literal_gavs(source: str) -> list[GAV]:
 
 
 def _collect_java(args, cfg: dict, platforms: list[dict], host: str, inputs: list[Path], kinds: list[str],
-                  coords: list[GAV], out: Path, work: Path, checker: HttpClient, warnings: list[str]):
+                  coords: list[GAV], out: Path, work: Path, checker: HttpClient, warnings: list[str],
+                  failed: dict[str, str]):
     """Maven / Gradle 입력과 단일 좌표를 해석해 stage 에 모으고 보강한다. (stage, origins, enricher) 를 돌려준다."""
     repos = cfg["repositories"]
     logdir = work / "logs"
@@ -267,11 +267,21 @@ def _collect_java(args, cfg: dict, platforms: list[dict], host: str, inputs: lis
         (sample / "settings.gradle").write_text("rootProject.name = 'coordinates'\n", encoding="utf-8")
         if not (mvn and grd):
             warnings.append("mvn 또는 gradle 이 없어 좌표를 한 가지 도구로만 해석했습니다. 반대 도구용 메타데이터는 보강 단계에서만 채워집니다.")
+        # 좌표 하나가 실패해도 나머지는 받는다. 실패한 좌표는 도구와 이유를 붙여 끝에 모아 보여 준다.
+        reasons: dict[GAV, list[str]] = {}
         for plat in platforms:
+            tag = f"coords-{plat['key']}"
             if mvn:
-                maven.resolve_coordinates(coords, work, repos, plat, host, mvn, logdir, f"coords-{plat['key']}", strict=True)
+                for gav, why in maven.resolve_coordinates(coords, work, repos, plat, host, mvn, logdir, tag,
+                                                          strict=True).items():
+                    reasons.setdefault(gav, []).append(f"Maven [{plat['key']}]: {why} (로그: {logdir / f'maven-{tag}.log'})")
             if grd:
-                gradle.resolve_coordinates(coords, work, repos, plat, host, grd, logdir, f"coords-{plat['key']}", strict=True)
+                gres = gradle.resolve_coordinates(coords, work, repos, plat, host, grd, logdir, tag, strict=True)
+                for gav, why in gradle.failed_coordinates(gres, coords).items():
+                    reasons.setdefault(gav, []).append(f"Gradle [{plat['key']}]: {why} (로그: {logdir / f'gradle-{tag}.log'})")
+        for gav, whys in sorted(reasons.items()):
+            failed[str(gav)] = (f"오류: 해석하지 못했습니다: {gav}\n"
+                                + "\n".join(f"오류:   {w}" for w in dict.fromkeys(whys)))
         import_all()
 
     # ---- 3) 교차 해석: 입력하지 않은 쪽 도구로 직접 의존성과 탈락 버전을 해석
@@ -337,12 +347,25 @@ def run(args) -> int:
     pypi_index = cfg.get("pypi_index", "https://pypi.org/simple/").rstrip("/") + "/"
     python_versions = pypi.parse_versions(args.python_versions)
 
-    # 직접 적은 것이 저장소에 있는지 먼저 확인한다 (없으면 아무것도 받지 않고 끝낸다)
+    # 직접 적은 것이 저장소에 있는지 먼저 확인한다. 없는 것은 빼고 나머지를 받는다 (모두 없으면 받지 않고 끝낸다).
     checker = HttpClient(no_proxy=args.no_proxy, timeout=20, retries=1)
-    check_coordinates(coords, repos, checker)
-    npm.check_specs(npm_specs, npm_registry, checker)
-    pypi.check_specs(pypi_specs, pypi_index, checker)
-    docker.check_refs(images, args.no_proxy)
+    failed: dict[str, str] = {}   # 받지 못한 것 → 설명('오류:' 줄들). 끝에 모아 보여 준다.
+    checks = [(missing_coordinates(coords, repos, checker), "찾아본 저장소: " + ", ".join(r["id"] for r in repos)),
+              (npm.check_specs(npm_specs, npm_registry, checker), f"찾아본 npm 저장소: {npm_registry}"),
+              (pypi.check_specs(pypi_specs, pypi_index, checker), f"찾아본 PyPI 색인: {pypi_index}"),
+              (docker.check_refs(images, args.no_proxy), "")]
+    absent = [text for missing, _ in checks for text in missing.values()]
+    absent += [f"오류: {where}" for missing, where in checks if missing and where]
+    coords = [c for c in coords if c not in checks[0][0]]
+    npm_specs = [s for s in npm_specs if s not in checks[1][0]]
+    pypi_specs = [s for s in pypi_specs if s not in checks[2][0]]
+    images = [r for r in images if r not in checks[3][0]]
+    if absent and not (inputs or coords or npm_specs or pypi_specs or images):
+        raise BundlerError("적은 것이 모두 저장소에 없어 다운로드를 시작하지 않았습니다.\n" + "\n".join(absent))
+    for missing, _ in checks:
+        failed.update({str(k): v for k, v in missing.items()})
+    if absent:
+        log.warning("저장소에 없는 %d개는 빼고 받습니다 (끝에 다시 보여 줍니다).", len(failed))
 
     out = Path(args.out).resolve()
     if out.exists() and any(out.iterdir()):
@@ -368,7 +391,7 @@ def run(args) -> int:
     if java_inputs or coords:
         stage, origins, enricher = _collect_java(args, cfg, platforms, host, java_inputs,
                                                  [k for k in kinds if k in ("maven", "gradle")], coords, out, work,
-                                                 checker, warnings)
+                                                 checker, warnings, failed)
         shutil.copytree(stage, out, dirs_exist_ok=True)
         for f in sorted(stage.rglob("*")):
             if f.is_file():
@@ -387,8 +410,9 @@ def run(args) -> int:
         report.append(f"{label}, {sum(f.stat().st_size for f in files) / 1024 / 1024:.1f} MiB")
 
     if by_kind("npm") or npm_specs:
-        count, warns, probs = npm.collect(by_kind("npm"), npm_specs, out, work, npm_registry, platforms,
-                                          args.npm_cmd, client, args.workers, args.no_proxy)
+        count, warns, probs, npm_failed = npm.collect(by_kind("npm"), npm_specs, out, work, npm_registry, platforms,
+                                                      args.npm_cmd, client, args.workers, args.no_proxy)
+        failed.update(npm_failed)
         warnings += warns
         problems += probs
         section("_npm", f"npm 패키지 {count}개")
@@ -410,6 +434,9 @@ def run(args) -> int:
         w.writerows(rows)
     report += [f"[경고] {w}" for w in warnings]
     report += [f"[문제] {p}" for p in problems]
+    if failed:
+        report.append(f"[실패] 받지 못한 것 {len(failed)}개 (나머지는 받았습니다):")
+        report += [line for text in failed.values() for line in text.splitlines()]
     (out / "_report.txt").write_text("\n".join(report) + "\n", encoding="utf-8")
 
     print("\n".join(report))
@@ -418,6 +445,10 @@ def run(args) -> int:
         shutil.rmtree(work, ignore_errors=True)
     else:
         print(f"작업 디렉토리(로그 포함): {work}")
+    if failed:
+        print(f"\n오류: 받지 못한 것이 {len(failed)}개 있습니다. 위의 [실패] 아래 '오류:' 줄을 확인하세요. "
+              "나머지는 출력 디렉토리에 받았습니다. (종료 코드 2)")
+        return 2
     if problems:
         print(f"\n문제 {len(problems)}건이 있습니다. 위 [문제] 항목을 확인하세요. (종료 코드 2)")
         return 2
