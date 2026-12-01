@@ -1,0 +1,61 @@
+# v<버전> 태그를 push 하면 dist zip(프로그램 + Python)을 만들어 GitHub Release 에 올린다.
+# Actions 화면에서 직접 실행(workflow_dispatch)하면 release 없이 zip 을 artifact 로만 남긴다.
+name: Release dist zip
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  dist:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Read the version
+        id: version
+        run: |
+          $version = python -c "import snk; print(snk.__version__)"
+          "version=$version" >> $env:GITHUB_OUTPUT
+          if ($env:GITHUB_REF_TYPE -eq "tag" -and $env:GITHUB_REF_NAME -ne "v$version") {
+            Write-Error "Tag $env:GITHUB_REF_NAME does not match snk.__version__ $version"
+            exit 1
+          }
+
+      - name: Build the dist zip
+        run: python make_dist.py "sneakernet-${{ steps.version.outputs.version }}-dist.zip"
+
+      - name: Check the bundled Python
+        run: |
+          Expand-Archive "sneakernet-${{ steps.version.outputs.version }}-dist.zip" -DestinationPath "$env:RUNNER_TEMP\dist"
+          $py = "$env:RUNNER_TEMP\dist\python\python.exe"
+          & $py -I -c "import sys, tkinter, ssl, urllib.request; sys.path.insert(0, r'$env:RUNNER_TEMP\dist\sneakernet'); import snk; print(sys.executable, snk.__version__, ssl.OPENSSL_VERSION, tkinter.TkVersion)"
+          if ($LASTEXITCODE) { exit 1 }
+          & $py -I -m pip --version
+          if ($LASTEXITCODE) { exit 1 }
+          if (-not (Test-Path "$env:RUNNER_TEMP\dist\Start sneakernet.bat")) { Write-Error "Start sneakernet.bat is missing"; exit 1 }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sneakernet-${{ steps.version.outputs.version }}-dist
+          path: sneakernet-${{ steps.version.outputs.version }}-dist.zip
+
+      - name: Publish the release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$env:GITHUB_REF_NAME" "sneakernet-${{ steps.version.outputs.version }}-dist.zip" `
+            --title "sneakernet ${{ steps.version.outputs.version }}" `
+            --notes "Extract the zip on a 64-bit Windows PC with internet access and double-click ``Start sneakernet.bat``. Python is included."

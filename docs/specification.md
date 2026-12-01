@@ -39,7 +39,7 @@
 | `snk/` | 구현 패키지 (Python 표준 라이브러리만 사용. PyPI 수집만 pip 을 쓴다) |
 | `snk/init-resolve.groovy`, `snk/init-nexus.groovy` | Gradle init script (수집용, 검증용) |
 | `repos.json` | 저장소, 플랫폼, 네이티브 힌트, 도구 기본 버전 설정 |
-| `make_dist.py` | 배포 zip 생성 |
+| `make_dist.py` | dist zip(프로그램 배포용) 생성 |
 
 ### 1.4 공통 규칙
 
@@ -543,7 +543,7 @@ Maven / Gradle 만 대상이다.
 - 버전 칸을 채운 도구는 실행 파일 경로를 넘기지 않는다 (경로가 버전보다 우선하므로).
 - 끝나면 그 폴더를 탐색기로 연다. Docker 탭은 `_docker` 폴더를 연다 (tar 만 가져가면 된다).
 - 종료 코드 2 는 "Finished with some failures" 로 보고 폴더를 연다. 그 밖의 0 이 아닌 코드는 "Failed" 다.
-- **Create transfer zip...**: 반입용 zip 을 만든다 (7.5). **Open result folder**, **Open summary report**(`_report.txt`)도 있다.
+- **Create transfer zip...**: transfer zip(폐쇄망 반입용)을 만든다 (7.5). **Open result folder**, **Open summary report**(`_report.txt`)도 있다.
 
 ### 7.3 Step 2: Upload to Nexus
 
@@ -562,7 +562,7 @@ Maven / Gradle 만 대상이다.
   JetBrains, wrapper, chocolatey)에서 찾아 미리 채운다.
 - 선택: **Also run a complete offline Maven build** (`--offline-build`).
 
-### 7.5 반입용 zip
+### 7.5 transfer zip (폐쇄망 반입용)
 
 `Create transfer zip...` 을 눌렀을 때만 만든다.
 
@@ -585,7 +585,10 @@ Maven / Gradle 만 대상이다.
 - 이미 압축된 파일(jar, tgz, whl, Docker tar 등)은 다시 압축하지 않는다.
 - 프로그램을 `bundle/` 안이 아니라 옆에 두는 것은 내려받은 아티팩트가 있는 폴더에서 스크립트를 실행하지 않기 위해서다.
 
-**배포 zip** (`python make_dist.py`): `Start sneakernet.bat`(Step 1 부터) + `sneakernet/` + `python/`(pip 포함). 수집 결과는 없다.
+**dist zip** (프로그램 배포용, `python make_dist.py [경로]`, 기본 `sneakernet-<버전>-dist.zip`): `Start sneakernet.bat`(Step 1 부터)
++ `sneakernet/` + `python/`(pip 포함). 수집 결과는 없다. `v<버전>` 태그를 push 하면 GitHub Actions
+(`.github/workflows/release.yml`)가 Windows 에서 Python 3.13 으로 만들어 GitHub Release 에 올린다. 태그가 `__version__` 과
+다르면 실패한다. 올리기 전에 zip 을 풀어 동봉 Python 으로 tkinter, ssl, pip, `snk` 를 불러 본다.
 
 ### 7.6 저장되는 설정
 

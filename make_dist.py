@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""동료에게 나눠 줄 배포 zip 을 만든다: 프로그램 + Python(pip 포함) + Start sneakernet.bat (ADR 0001).
+"""동료에게 나눠 줄 dist zip 을 만든다: 프로그램 + Python(pip 포함) + Start sneakernet.bat (ADR 0001).
 
-    python make_dist.py [만들 zip 경로]
+    python make_dist.py [만들 zip 경로]     (기본: sneakernet-<버전>-dist.zip)
 
 받은 사람은 압축을 풀고 bat 을 더블클릭하면 된다. 이 스크립트를 실행한 Python 이 zip 에 들어간다 (Windows 전용).
 """
@@ -10,7 +10,7 @@ import zipfile
 from pathlib import Path
 
 import sneakernet_gui
-from snk import pyruntime
+from snk import __version__, pyruntime
 
 README = """\
 sneakernet
@@ -38,11 +38,11 @@ def write_dist_zip(dest: Path) -> int:
 
 
 def main(argv: list[str]) -> int:
-    dest = Path(argv[0] if argv else "sneakernet-dist.zip").resolve()
+    dest = Path(argv[0] if argv else f"sneakernet-{__version__}-dist.zip").resolve()
     try:
         count = write_dist_zip(dest)
     except OSError as e:
-        print(f"오류: 배포 zip 을 만들지 못했습니다: {e}", file=sys.stderr)
+        print(f"오류: dist zip 을 만들지 못했습니다: {e}", file=sys.stderr)
         return 1
     print(f"{dest}  (파일 {count}개, {dest.stat().st_size / 1048576:.1f} MiB)")
     return 0

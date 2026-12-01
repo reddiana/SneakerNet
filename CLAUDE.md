@@ -35,8 +35,10 @@
   - verify 는 Maven / Gradle 만 한다.
 - 단계: collect → upload → verify (업로드/검증은 폐쇄망에서 Python만으로 동작)
 - 실행 준비물 줄이기 (2026-12-01, `docs/adr/0001-reduce-prerequisites.md`; 동료 PC에는 도구가 설치돼 있지 않다)
-  - 배포 zip(`python make_dist.py`)과 반입 zip은 `Start sneakernet.bat` + `sneakernet/` + `python/` 구조.
-    반입 zip 은 `Create transfer zip...` 에서 Python 을 넣을지 묻는다 (기본 Yes). bat 은 동봉 Python 이 안 되면 설치된 것을 쓴다.
+  - dist zip(프로그램 배포용, `python make_dist.py`)과 transfer zip(폐쇄망 반입용)은 `Start sneakernet.bat` + `sneakernet/` + `python/` 구조.
+    문서에서는 이 영어 이름을 쓴다 (2026-12-01 사용자 요구, release 파일 이름과 맞춤). dist zip 은 `v<버전>` 태그를 push 하면
+    `.github/workflows/release.yml` 이 만들어 GitHub Release 에 `sneakernet-<버전>-dist.zip` 으로 올린다.
+    transfer zip 은 `Create transfer zip...` 에서 Python 을 넣을지 묻는다 (기본 Yes). bat 은 동봉 Python 이 안 되면 설치된 것을 쓴다.
   - Step 1 은 없는 JDK / Maven / Gradle / Node 를 받는다. 순서: 명시한 실행 파일 → 지정한 버전 → 설치된 것 → 기본 버전.
     GUI 에서 버전 칸을 채우면 그 도구의 실행 파일 경로는 넘기지 않는다. Step 3 은 받지 않는다.
   - 개발 중의 세부 결정은 ADR 0001 의 표에 있다 (사용자가 맡겼고, 사용자가 보고 바꿀 수 있다).
@@ -52,7 +54,7 @@
     zip이 만들어지면 그 폴더를 파일 탐색기로 연다 (zip 선택 상태).
     (다운로드 후 자동 zip 생성 + 위치 입력란 방식은 한 번 만들었다가 사용자가 되돌렸다. 다시 제안하지 말 것.)
   - Nexus 주소/저장소/계정과 zip 위치는 `%APPDATA%\sneakernet\settings.json`에 저장. 비밀번호는 저장하지 않는다.
-  - 반입용 zip의 bat은 Step 2 탭부터 연다 (`--step 2`). 프로젝트 폴더의 bat은 Step 1부터.
+  - transfer zip의 bat은 Step 2 탭부터 연다 (`--step 2`). 프로젝트 폴더의 bat은 Step 1부터.
   - 로그창은 가로 스크롤 없이 줄바꿈.
   - 창 제목과 오른쪽 위에 `Version <번호> (build <커밋>, <날짜>)` 를 보인다 (2026-12-01 사용자 요구, `version_text`).
     버전은 `snk/__init__.py` 의 `__version__` (0.1.2 부터). 같은 번호 안의 판은 커밋으로 구분한다.
@@ -76,7 +78,7 @@
   - `snk/docker.py` 레지스트리 v2 클라이언트(`Registry`), `pull` / `write_archive`(tar 생성) / `push`
 - `snk/init-resolve.groovy` 모든 resolvable configuration 강제 해석, `init-nexus.groovy` verify 용 저장소 바꿔치기
 - `snk/tools.py` 도구 찾기와 자동 받기 (`%LOCALAPPDATA%\sneakernet\tools`, 시험할 때는 `SNEAKERNET_TOOLS_DIR`)
-- `snk/pyruntime.py` zip 에 넣을 Python 파일 고르기, `make_dist.py` 배포 zip
+- `snk/pyruntime.py` zip 에 넣을 Python 파일 고르기, `make_dist.py` dist zip
 - `snk/envinfo.py` 로그에 남기는 버전 정보 (2026-12-01 사용자 요구: 복사한 로그만 받아 문제를 파악할 수 있게). 새 외부 도구나
   서버를 쓰면 `envinfo.tool` / `envinfo.note` 로 버전을 남긴다. 실패하면 `sneakernet.py` 가 끝에 모아 다시 찍는다 (비밀번호 가림).
   zip 에는 `.git` 이 없어, zip 을 만들 때 커밋을 `snk/build.txt` 에 적어 넣는다.
@@ -136,8 +138,8 @@ python -m unittest discover -s tests -t .   # 56개, 약 7분 (gradle 필요; Gr
   Python(urllib, pip)은 프록시 없이 바로 나간다.
 
 ## 실제 환경에서 확인한 것 (2026-12-01, Python 3.15.2)
-- 배포 zip 을 풀어 환경 변수를 줄인 상태로 실행: 동봉 Python 이 자기 폴더에서 로드하고 tkinter, HTTPS, pip 동작.
-  반입 zip 의 bat 정상 실행과, 동봉 Python 고장 시 설치된 Python 으로 넘어가는 것도 확인.
+- dist zip 을 풀어 환경 변수를 줄인 상태로 실행: 동봉 Python 이 자기 폴더에서 로드하고 tkinter, HTTPS, pip 동작.
+  transfer zip 의 bat 정상 실행과, 동봉 Python 고장 시 설치된 Python 으로 넘어가는 것도 확인.
 - 설치된 도구가 안 보이는 환경에서 실제 collect: JDK 17(Temurin), Maven 3.9.16, Gradle 9.8.0, Node 26.14.0 을 받아
   `samples/pom.xml` (491 GAV), npm, PyPI 수집 통과.
 
@@ -178,7 +180,7 @@ python -m unittest discover -s tests -t .   # 56개, 약 7분 (gradle 필요; Gr
 - 테스트가 실패하면 먼저 `logs/` (collect 의 `--work-dir`)와 `_report.txt` 를 본다.
 - Gradle init script 의 lenient 해석은 다운로드 실패를 삼킨다. 실패는 `artifactView(...).artifacts.failures` 로 별도 기록한다 (과거 결함).
 - 다운로드한 아티팩트가 담긴 디렉토리에서 스크립트를 실행하지 말 것. 경로는 인자로 넘긴다.
-  같은 이유로 반입용 zip은 프로그램을 `bundle/` 안이 아니라 옆(`sneakernet/`)에 둔다.
+  같은 이유로 transfer zip은 프로그램을 `bundle/` 안이 아니라 옆(`sneakernet/`)에 둔다.
 - Nexus는 폐쇄망에만 있다. upload/verify/빌드 결과는 사용자가 알려 줘야 하고, GUI를 고치면 zip을 다시 만들어 반입해야 반영된다.
 - 이 PC의 기본 `JAVA_HOME`은 사용자 변수로 JDK 17(`%USERPROFILE%\.jdks\azul-17.0.18`)이다 (시스템 변수는 JDK 11).
 - GUI를 고친 뒤에는 떠 있는 창을 닫고 다시 열어야 반영된다.

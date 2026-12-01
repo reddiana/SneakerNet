@@ -6,30 +6,32 @@
 같은 방식으로 **npm 패키지, Python(PyPI) 패키지, Docker 이미지**도 함께 받아 Nexus의 npm / pypi / docker 저장소에 올립니다.
 
 ```
-[인터넷 PC]  Step 1 다운로드 ──► zip 하나 ── 반입(USB 등) ──►  [폐쇄망]  Step 2 업로드 ──► Nexus ──► Step 3 확인
+[인터넷 PC]  Step 1 다운로드 ──► transfer zip ── 반입(USB 등) ──►  [폐쇄망]  Step 2 업로드 ──► Nexus ──► Step 3 확인
 ```
 
 ## 준비물
 
 이 프로그램은 zip 파일 두 가지로 옮겨 다닙니다. 둘 다 압축을 풀고 안의 `Start sneakernet.bat`을 더블클릭해 씁니다.
 
-| zip | 들어 있는 것 | 만드는 때 | 쓰는 곳 |
-|---|---|---|---|
-| **배포 zip** | 이 프로그램, Python | 프로그램을 나눠 줄 때 (아래 명령) | 인터넷 PC에서 Step 1 다운로드 |
-| **반입 zip** | 이 프로그램, Step 1에서 받은 라이브러리, (고르면) Python | Step 1 끝에 GUI의 `Create transfer zip...` | 폐쇄망 PC로 옮겨(USB 등) Step 2 업로드, Step 3 확인 |
+| zip | 파일 이름 | 들어 있는 것 | 얻는 곳 | 쓰는 곳 |
+|---|---|---|---|---|
+| **dist zip** (프로그램 배포용) | `sneakernet-<버전>-dist.zip` | 이 프로그램, Python | [GitHub Releases](https://github.com/reddiana/SneakerNet/releases)에서 받거나 직접 만듦 (아래) | 인터넷 PC에서 Step 1 다운로드 |
+| **transfer zip** (폐쇄망 반입용) | `sneakernet-<날짜_시각>-transfer.zip` | 이 프로그램, Step 1에서 받은 라이브러리, (고르면) Python | Step 1 끝에 GUI의 `Create transfer zip...` | 폐쇄망 PC로 옮겨(USB 등) Step 2 업로드, Step 3 확인 |
 
 | 단계 | 어디서 | 필요한 것 |
 |---|---|---|
-| Step 1 다운로드 (collect) | 인터넷 PC | 배포 zip을 쓰는 Windows 64비트는 **없음** (zip에 Python이 있고, 나머지 도구는 자동으로 받음). 그 밖에는 Python 3과 받을 종류에 맞는 도구 |
-| Step 2 업로드 (upload) | 폐쇄망 PC | 반입 zip에 Python을 넣었으면 **없음** (Windows 64비트), 아니면 Python 3 |
+| Step 1 다운로드 (collect) | 인터넷 PC | dist zip을 쓰는 Windows 64비트는 **없음** (zip에 Python이 있고, 나머지 도구는 자동으로 받음). 그 밖에는 Python 3과 받을 종류에 맞는 도구 |
+| Step 2 업로드 (upload) | 폐쇄망 PC | transfer zip에 Python을 넣었으면 **없음** (Windows 64비트), 아니면 Python 3 |
 | Step 3 확인 (verify, 선택) | 폐쇄망 PC | JDK, `mvn` 및/또는 `gradle` (Python은 Step 2와 같음). 도구를 자동으로 받지 않음 |
 
-- **배포 zip 만들기**: Python이 설치된 Windows PC에서 이 저장소 폴더에서 아래 명령을 실행합니다 (약 22MB).
+- **dist zip 받기**: [GitHub Releases](https://github.com/reddiana/SneakerNet/releases)의 최신 버전에서 `sneakernet-<버전>-dist.zip`을 받습니다.
+  `v<버전>` 태그를 push하면 GitHub Actions가 만들어 올립니다 (`.github/workflows/release.yml`).
+- **dist zip 직접 만들기**: Python이 설치된 Windows PC에서 이 저장소 폴더에서 아래 명령을 실행합니다 (약 22MB).
   실행한 Python이 zip에 들어갑니다. 받은 사람은 Python을 설치하지 않아도 됩니다.
   (Python이 설치되지 않은 PC에서의 실행은 아직 확인하지 못했습니다.)
 
   ```bash
-  python make_dist.py sneakernet-dist.zip
+  python make_dist.py          # sneakernet-<버전>-dist.zip 을 만듦 (다른 경로를 인자로 줄 수 있음)
   ```
 
 - **도구 자동 받기** (Step 1, Windows 64비트): 필요한 도구가 없으면 처음 한 번 공식 배포처에서 받아
@@ -110,7 +112,7 @@ Step 탭에는 그 종류에 필요한 칸만 나옵니다 (Step 3 확인은 Mav
    다 받으면 받은 폴더가 탐색기로 열립니다. **Docker 이미지만 받았다면** `_docker` 폴더가 열리고, 그 안의 `.tar` 파일만
    가져가서 `docker load -i <파일>.tar`로 읽으면 되므로 zip을 만들 필요가 없습니다 (Nexus에 올리려면 zip을 만드세요).
 4. `Open summary report`로 `_report.txt`를 열어 `[문제]`가 없는지 확인합니다.
-5. `Create transfer zip...`을 누릅니다. 먼저 **zip에 Python을 넣을지** 묻습니다. 폐쇄망 PC에 Python 3이 있는 것을 아는 경우에만
+5. `Create transfer zip...`을 누릅니다. 먼저 **transfer zip에 Python을 넣을지** 묻습니다. 폐쇄망 PC에 Python 3이 있는 것을 아는 경우에만
    `No`를 고르세요 (`Yes`면 zip이 약 20MB 커지고, 폐쇄망 PC가 Windows 64비트여야 합니다).
    이어서 zip을 저장할 곳(USB 드라이브 등)을 고릅니다. 마지막으로 고른 위치에서 시작합니다.
    zip이 만들어지면 그 폴더가 파일 탐색기로 열리고 zip이 선택되어 있습니다.
@@ -119,15 +121,15 @@ Step 탭에는 그 종류에 필요한 칸만 나옵니다 (Step 3 확인은 Mav
 |---|---|---|
 | 내려받은 라이브러리 | "다운로드" 폴더의 `sneakernet-<날짜_시각>\` (매번 새 폴더) | `Start download` |
 | Maven/Gradle 로그 | "다운로드" 폴더의 `sneakernet-<날짜_시각>-work\` | `Start download` |
-| **반입용 zip** | 직접 고른 곳의 `sneakernet-<날짜_시각>-transfer.zip` | `Create transfer zip...` |
+| **transfer zip** | 직접 고른 곳의 `sneakernet-<날짜_시각>-transfer.zip` | `Create transfer zip...` |
 
-반입할 것은 **zip 파일 하나**입니다. 그 안에 이 프로그램과 라이브러리가 함께 들어 있습니다.
+반입할 것은 **transfer zip 파일 하나**입니다. 그 안에 이 프로그램과 라이브러리가 함께 들어 있습니다.
 프로그램을 새로 켠 뒤 `Create transfer zip...`을 누르면 "다운로드" 폴더에서 이전에 받은 `sneakernet-<날짜_시각>` 폴더를 먼저 고르게 합니다.
 `Open result folder`는 탐색기에서 zip(아직 없으면 다운로드 폴더)을 보여 줍니다.
 
 ### Step 2: Upload to Nexus — 폐쇄망 PC에서
 
-1. zip을 폐쇄망 PC로 옮겨 압축을 풀고 `Start sneakernet.bat`을 더블클릭합니다.
+1. transfer zip을 폐쇄망 PC로 옮겨 압축을 풀고 `Start sneakernet.bat`을 더블클릭합니다.
 2. zip에 든 종류의 `Step 2` 탭이 바로 열립니다. `Downloaded folder`는 압축 푼 곳의 `bundle` 폴더로 자동으로 채워집니다.
 3. `Nexus address`, `User name`, `Password`와, 그 종류의 저장소를 넣습니다. 비밀번호를 뺀 값은 이 PC에 기억됩니다.
    - `Maven repository` (maven2 hosted), `npm repository` (npm hosted), `PyPI repository` (pypi hosted): 저장소 **이름**
