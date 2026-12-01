@@ -80,7 +80,10 @@ Step 탭에는 그 종류에 필요한 칸만 나옵니다 (Step 3 확인은 Mav
 - **Docker**: Linux 이미지를 받습니다 (`linux-x86_64` → linux/amd64, `linux-aarch64` → linux/arm64).
   이미지(플랫폼)마다 `_docker/<이름>_<태그>_<os>-<arch>.tar` 파일 하나로 받으며, Nexus 없이 `docker load -i <파일>.tar`로
   바로 읽을 수 있습니다 (읽으면 `nginx:1.27`처럼 원래 이름이 붙습니다). Nexus에는 원래 레지스트리 주소를 뺀 이름으로 올라갑니다 (`nginx:1.27`, `org/app:1.0`).
-- 어느 종류든 직접 적은 이름이나 버전이 저장소에 없으면 다운로드를 시작하지 않고 오류로 알려 줍니다.
+- 어느 종류든 직접 적은 것(좌표, 패키지, 이미지) 중 저장소에 없거나 받다가 실패한 것이 있어도 **나머지는 받습니다.**
+  받지 못한 것은 로그 끝과 `_report.txt`의 `[실패]` 아래에 이유와 함께 빨간 `오류:` 줄로 모아 보여 주고,
+  로그 창에는 `Finished with some failures`가 나옵니다 (명령줄 종료 코드 2). 저장소에 없는 버전이면 있는 최근 버전 목록을,
+  없는 이름이면 철자를 확인하라는 안내를 붙입니다. 적은 것이 **모두** 없을 때만 다운로드를 시작하지 않고 끝냅니다.
 
 아래는 `Maven / Gradle` 탭 기준 설명입니다.
 
@@ -89,10 +92,14 @@ Step 탭에는 그 종류에 필요한 칸만 나옵니다 (Step 3 확인은 Mav
    - 여러 개를 한 번에 넣을 수 있고, 파일 이름은 자유입니다 (예: `pom23.xml`, `pom26.xml`). 확장자로 종류를 구분합니다
      (`.xml`/`.pom` → Maven, `.gradle`/`.gradle.kts` → Gradle). 각 파일은 서로 독립된 프로젝트로 해석됩니다.
    - 파일 없이 라이브러리만 받으려면 `Single libraries`에 `group:artifact:version`을 한 줄에 하나씩 적습니다.
-     저장소에 없는 버전이나 이름을 적으면 다운로드를 시작하지 않고, 있는 최근 버전 목록과 함께 오류를 보여 줍니다.
+     저장소에 없는 버전이나 이름은 빼고 나머지를 받으며, 뺀 것은 위와 같이 `오류:` 줄로 알려 줍니다.
+     jar가 없는 좌표(parent POM, BOM)도 적을 수 있습니다 (Maven은 `pom` 타입, Gradle은 `platform(...)`으로 받습니다).
+     좌표가 아주 많아도(수백 개) 그대로 붙여 넣으면 됩니다.
    - `pom.xml`/`build.gradle` 안에 저장소에 없는 버전이나 이름이 있어도 같은 형식의 오류가 나오고, 파일의 몇 번째 줄인지 알려 줍니다.
 2. `Target systems`에서 라이브러리를 쓸 운영체제를 고릅니다 (기본: linux-x86_64, windows-x86_64).
 3. `Start download`를 누릅니다. 샘플 기준 2분 안팎이 걸립니다. 저장 위치는 묻지 않습니다.
+   받는 동안 로그 창에 `좌표 k/N 완료, 지금: <좌표> (받은 크기, 경과 시간)` 같은 진행 상황이 몇 초마다 나옵니다
+   (전체 크기는 해석이 끝나야 알 수 있어 보여 주지 않습니다).
    다 받으면 받은 폴더가 탐색기로 열립니다. **Docker 이미지만 받았다면** `_docker` 폴더가 열리고, 그 안의 `.tar` 파일만
    가져가서 `docker load -i <파일>.tar`로 읽으면 되므로 zip을 만들 필요가 없습니다 (Nexus에 올리려면 zip을 만드세요).
 4. `Open summary report`로 `_report.txt`를 열어 `[문제]`가 없는지 확인합니다.
@@ -138,7 +145,8 @@ Step 탭에는 그 종류에 필요한 칸만 나옵니다 (Step 3 확인은 Mav
 
 ### 문제를 알릴 때
 
-로그창의 내용을 복사해 보내면 됩니다. 실행할 때마다 앞부분에 프로그램의 커밋, Windows, Python 버전이 찍히고,
+로그창의 내용을 복사해 보내면 됩니다. 프로그램 버전은 창 제목과 오른쪽 위에 `Version <번호> (build <커밋>, <날짜>)`로 보입니다.
+실행할 때마다 앞부분에 프로그램의 커밋, Windows, Python 버전이 찍히고,
 도구를 쓸 때 JDK / Maven / Gradle / Node.js / pip 버전과 위치가, 업로드와 확인에서는 Nexus 버전(서버가 알려 주는 값)이 찍힙니다.
 실패하면 끝의 `---- 실행 환경 ----` 아래에 이 정보와 실행한 명령(비밀번호는 가림)을 다시 모아 보여 주므로, 뒷부분만 복사해도 됩니다.
 다운로드 폴더의 `_report.txt`에도 `[실행 환경]`이 남습니다. 로그에는 파일 경로(Windows 사용자 이름 포함)와 Nexus 주소가 들어 있습니다.
@@ -307,11 +315,14 @@ bundle/
 ## 테스트
 
 ```bash
-python -m unittest discover -s tests -t .   # 51개, 약 6분 (gradle 과 JDK 17+ 필요)
+python -m unittest discover -s tests -t .   # 56개, 약 7분 (gradle 과 JDK 17+ 필요)
 ```
 
 가짜 Maven 저장소와 가짜 Nexus를 로컬에 띄워 enrich / upload / Gradle 수집 / verify를 end-to-end로 검증합니다.
 Maven 수집은 플러그인 다운로드가 필요해서 테스트에서는 `mvn`을 대체하는 스텁을 사용합니다.
 npm / Python / Docker도 가짜 저장소, 가짜 레지스트리, 가짜 Nexus로 수집과 업로드를 검증합니다 (`tests/test_packages.py`).
 실제 `mvn`/`gradle` 수집과 실제 Nexus 3 업로드(Maven)는 별도로 확인했고, 실제 Nexus를 상대로 한 verify는 아직 확인하지 못했습니다.
-npm / Python / Docker는 실제 저장소에서 받는 것까지 확인했고, **실제 Nexus에 올리는 것은 아직 확인하지 못했습니다.**
+npm / Python / Docker는 실제 저장소에서 받는 것까지 확인했습니다. 실제 Nexus 업로드는 npm만 예전 방식(components API)으로
+확인했고, **지금의 `npm publish` 방식과 Python / Docker 업로드는 실제 Nexus로 아직 확인하지 못했습니다.**
+
+기능별 자세한 동작은 [docs/specification.md](docs/specification.md)에 있습니다.
