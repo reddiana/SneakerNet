@@ -9,9 +9,10 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from . import docker, gradle, maven, normalize, npm, pypi
-from .common import (GAV, BundlerError, HttpClient, find_tool, host_platform_key, load_config, log,
+from .common import (GAV, BundlerError, HttpClient, host_platform_key, load_config, log,
                      select_platforms)
 from .enrich import Enricher
+from .tools import Toolchain
 
 
 # ----------------------------------------------------------------------- 입력 처리
@@ -86,11 +87,13 @@ def _copy_sample(proj: Path, out: Path, name: str) -> None:
 
 # ------------------------------------------------------------------------- 본 처리
 
-def _tool(name: str, override: str | None, required: bool) -> str | None:
+def _tool(chain: Toolchain, name: str, override: str | None, required: bool, wanted: bool) -> str | None:
+    """required: 없으면 오류. wanted: 자동 받기가 켜져 있으면 받아서라도 갖춘다."""
+    needed = required or (wanted and chain.download)
     try:
-        return find_tool(name, override)
+        return chain.program(name, override, needed=needed)
     except BundlerError:
-        if required:
+        if needed:
             raise
         return None
 
@@ -201,15 +204,17 @@ def pom_literal_gavs(source: str) -> list[GAV]:
 
 def _collect_java(args, cfg: dict, platforms: list[dict], host: str, inputs: list[Path], kinds: list[str],
                   coords: list[GAV], out: Path, work: Path, checker: HttpClient, warnings: list[str],
-                  failed: dict[str, str]):
+                  failed: dict[str, str], chain: Toolchain):
     """Maven / Gradle 입력과 단일 좌표를 해석해 stage 에 모으고 보강한다. (stage, origins, enricher) 를 돌려준다."""
     repos = cfg["repositories"]
     logdir = work / "logs"
     stage = work / "stage"
     stage.mkdir()
     cross = not args.no_cross
-    mvn = _tool("mvn", args.mvn_cmd, required="maven" in kinds)
-    grd = _tool("gradle", args.gradle_cmd, required="gradle" in kinds)
+    both = cross or bool(coords)   # 교차 해석과 좌표 해석에는 두 도구가 다 필요하다
+    chain.use_java()
+    mvn = _tool(chain, "mvn", args.mvn_cmd, required="maven" in kinds, wanted=both)
+    grd = _tool(chain, "gradle", args.gradle_cmd, required="gradle" in kinds, wanted=both)
     if coords and not (mvn or grd):
         raise BundlerError("--coordinate 는 mvn 또는 gradle 이 필요합니다.")
 
@@ -385,13 +390,16 @@ def run(args) -> int:
     report = [f"플랫폼: {', '.join(p['key'] for p in platforms)}"]
     rows = []
     client = HttpClient(no_proxy=args.no_proxy)
+    chain = Toolchain(cfg, {"jdk": args.jdk_version, "maven": args.maven_version, "gradle": args.gradle_version,
+                            "node": args.node_version},
+                      download=not args.no_tool_download, no_proxy=args.no_proxy)
 
     # ---- Maven / Gradle
     java_inputs = by_kind("maven", "gradle")
     if java_inputs or coords:
         stage, origins, enricher = _collect_java(args, cfg, platforms, host, java_inputs,
                                                  [k for k in kinds if k in ("maven", "gradle")], coords, out, work,
-                                                 checker, warnings, failed)
+                                                 checker, warnings, failed, chain)
         shutil.copytree(stage, out, dirs_exist_ok=True)
         for f in sorted(stage.rglob("*")):
             if f.is_file():
@@ -411,7 +419,8 @@ def run(args) -> int:
 
     if by_kind("npm") or npm_specs:
         count, warns, probs, npm_failed = npm.collect(by_kind("npm"), npm_specs, out, work, npm_registry, platforms,
-                                                      args.npm_cmd, client, args.workers, args.no_proxy)
+                                                      lambda: chain.program("npm", args.npm_cmd), client,
+                                                      args.workers, args.no_proxy)
         failed.update(npm_failed)
         warnings += warns
         problems += probs
@@ -432,6 +441,7 @@ def run(args) -> int:
         w = csv.writer(fh)
         w.writerow(["path", "size", "origin"])
         w.writerows(rows)
+    report += [f"자동으로 받아 둔 도구 사용: {t}" for t in dict.fromkeys(chain.used)]
     report += [f"[경고] {w}" for w in warnings]
     report += [f"[문제] {p}" for p in problems]
     if failed:

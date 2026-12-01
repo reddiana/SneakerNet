@@ -34,6 +34,12 @@
     `tests/helpers.py` 의 `check_docker_archive` 가 docker load 의 검사(diff_ids, digest)를 흉내 낸다.
   - verify 는 Maven / Gradle 만 한다.
 - 단계: collect → upload → verify (업로드/검증은 폐쇄망에서 Python만으로 동작)
+- 실행 준비물 줄이기 (2026-12-01, `docs/adr/0001-reduce-prerequisites.md`; 동료 PC에는 도구가 설치돼 있지 않다)
+  - 배포 zip(`python make_dist.py`)과 반입 zip은 `Start sneakernet.bat` + `sneakernet/` + `python/` 구조.
+    반입 zip 은 `Create transfer zip...` 에서 Python 을 넣을지 묻는다 (기본 Yes). bat 은 동봉 Python 이 안 되면 설치된 것을 쓴다.
+  - Step 1 은 없는 JDK / Maven / Gradle / Node 를 받는다. 순서: 명시한 실행 파일 → 지정한 버전 → 설치된 것 → 기본 버전.
+    GUI 에서 버전 칸을 채우면 그 도구의 실행 파일 경로는 넘기지 않는다. Step 3 은 받지 않는다.
+  - 개발 중의 세부 결정은 ADR 0001 의 표에 있다 (사용자가 맡겼고, 사용자가 보고 바꿀 수 있다).
 - GUI (사용자 요구로 확정된 것)
   - 화면 문구는 영어. 설명 없이 쓸 수 있도록 탭마다 안내문, 입력란마다 회색 설명을 둔다. 새 입력란을 추가할 때도 지킨다.
   - 최상위 탭이 종류(Maven / Gradle, npm, Python, Docker), 그 안에 Step 탭 (2026-10-20 사용자 요구). 각 Step 에는 그 종류에
@@ -61,7 +67,9 @@
   - `snk/pypi.py` + `snk/pip_target.py` `pip download` 를 대상 플랫폼의 환경 마커로 실행 (`python -m snk.pip_target`, cwd 는 프로그램 폴더)
   - `snk/docker.py` 레지스트리 v2 클라이언트(`Registry`), `pull` / `write_archive`(tar 생성) / `push`
 - `snk/init-resolve.groovy` 모든 resolvable configuration 강제 해석, `init-nexus.groovy` verify 용 저장소 바꿔치기
-- `repos.json` 저장소, 플랫폼, `native_hints` 설정. `npm_registry`, `pypi_index`, 플랫폼별 `pip_platforms` / `docker_platform` 도 여기 있다.
+- `snk/tools.py` 도구 찾기와 자동 받기 (`%LOCALAPPDATA%\sneakernet\tools`, 시험할 때는 `SNEAKERNET_TOOLS_DIR`)
+- `snk/pyruntime.py` zip 에 넣을 Python 파일 고르기, `make_dist.py` 배포 zip
+- `repos.json` 저장소, 플랫폼, `native_hints`, `tools`(기본 버전과 받는 곳) 설정. `npm_registry`, `pypi_index`, 플랫폼별 `pip_platforms` / `docker_platform` 도 여기 있다.
 - `tests/` 단위 테스트 + 가짜 Maven 저장소/가짜 Nexus/가짜 mvn 기반 end-to-end 테스트 (GUI 테스트는 없음)
   - `tests/test_packages.py` npm / PyPI / Docker (가짜 npm 저장소, 가짜 PyPI 색인 + 실제 pip, `FakeRegistry`)
 - 좌표 모드의 Gradle configuration 에는 java 런타임 속성(Usage, Category, LibraryElements, Bundling, TargetJvmEnvironment)을
@@ -77,7 +85,7 @@
 
 ## 테스트
 ```bash
-python -m unittest discover -s tests -t .   # 38개, 약 3분 (gradle 필요; Gradle 9 는 JDK 17+)
+python -m unittest discover -s tests -t .   # 45개, 약 4분 (gradle 필요; Gradle 9 는 JDK 17+)
 ```
 
 ## 실제 환경에서 확인한 것 (2026-10-13, Windows 11, Maven 3.9.16, Gradle 9.8, JDK 17, Python 3.15)
@@ -100,7 +108,16 @@ python -m unittest discover -s tests -t .   # 38개, 약 3분 (gradle 필요; Gr
 - 이 PC 의 npm 설정(.npmrc)에는 지금 네트워크에서 닿지 않는 프록시가 들어 있다. `npm.make_lock` 이 네트워크 오류를 보면 프록시 없이 다시 실행한다.
   Python(urllib, pip)은 프록시 없이 바로 나간다.
 
+## 실제 환경에서 확인한 것 (2026-12-01, Python 3.15.2)
+- 배포 zip 을 풀어 환경 변수를 줄인 상태로 실행: 동봉 Python 이 자기 폴더에서 로드하고 tkinter, HTTPS, pip 동작.
+  반입 zip 의 bat 정상 실행과, 동봉 Python 고장 시 설치된 Python 으로 넘어가는 것도 확인.
+- 설치된 도구가 안 보이는 환경에서 실제 collect: JDK 17(Temurin), Maven 3.9.16, Gradle 9.8.0, Node 26.14.0 을 받아
+  `samples/pom.xml` (491 GAV), npm, PyPI 수집 통과.
+
 ## 아직 검증하지 못한 것 (이어서 할 일)
+- **먼저: Python 이 설치되지 않은 PC 에서 동봉 Python 실행, 폐쇄망 반입 검사 통과** (당장 시험할 곳이 없다. 폐쇄망 PC 에는
+  Python 이 있어 동봉 Python 을 지정해 실행해도 부분 확인만 된다. 이 PC 에는 Windows Sandbox 가 없다).
+  동료 PC 에서 도구 배포처에 접속되는지도 확인하지 못했다. 새 GUI 화면(버전 칸, Python 질문)은 사용자가 아직 보지 않았다.
 테스트에서 `mvn`은 스텁(`tests/helpers.py`의 `FAKE_MVN`)이다.
 0. **PyPI / Docker 를 실제 Nexus 에 올리는 것.** 가짜 서버로만 시험했다. 확인할 것: `pypi.asset` 필드와 응답 코드,
    Docker 커넥터에 Basic 인증으로 올라가는지, Nexus 가 새로 만든 index 를 받아 주는지, 받은 tar 가 실제 `docker load` 로 읽히는지.
