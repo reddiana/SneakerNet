@@ -158,6 +158,22 @@ class PythonBundleTest(unittest.TestCase):
         packages = {n.split("site-packages/")[1].split("/")[0] for n in with_pip if "site-packages/" in n}
         self.assertTrue(all(p == "pip" or p.startswith("pip-") for p in packages), packages)
 
+    def test_leaves_out_installer_and_test_files(self):
+        # GitHub Actions 의 Python 폴더처럼 설치 프로그램 등이 섞인 폴더
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in (*pyruntime._REQUIRED, "python313.dll", "LICENSE.txt", "NEWS.txt", "python3.exe",
+                         "python-3.13.17-amd64.exe", "DLLs/_testcapi.pyd", "DLLs/_ssl.pyd",
+                         "Lib/ensurepip/__init__.py", "Lib/json/__init__.py"):
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text("")
+            names = {name for _, name in pyruntime.files(root=root)}
+        for kept in ("python/python313.dll", "python/LICENSE.txt", "python/DLLs/_ssl.pyd", "python/Lib/json/__init__.py"):
+            self.assertIn(kept, names)
+        for left_out in ("python/NEWS.txt", "python/python3.exe", "python/python-3.13.17-amd64.exe",
+                         "python/DLLs/_testcapi.pyd", "python/Lib/ensurepip/__init__.py"):
+            self.assertNotIn(left_out, names)
+
     def test_transfer_zip_with_and_without_python(self):
         import sneakernet_gui
         with tempfile.TemporaryDirectory() as tmp:
