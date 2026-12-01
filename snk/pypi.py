@@ -12,6 +12,7 @@ import sys
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from . import envinfo
 from .common import ROOT_DIR, BundlerError, HttpClient, log, log_tail, run_cmd, version_key
 
 _SPEC_RE = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._\-]*)(?:\[[^\]]*\])?\s*(?:==\s*([^\s;,*]+))?$")
@@ -93,6 +94,7 @@ def marker_env(platform: dict, python_version: str) -> dict:
 def collect(inputs: list[Path], specs: list[str], out: Path, work: Path, index: str, platforms: list[dict],
             python_versions: list[str], no_proxy: bool) -> tuple[int, list[str], list[str]]:
     """out/_pypi 에 wheel 을 모은다. (파일 수, 경고, 문제) 를 돌려준다."""
+    envinfo.pip()
     dest = out / "_pypi"
     dest.mkdir(parents=True, exist_ok=True)
     warnings: list[str] = []

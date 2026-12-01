@@ -19,7 +19,7 @@ import zipfile
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
-from snk import pyruntime
+from snk import envinfo, pyruntime
 
 HERE = Path(__file__).resolve().parent
 CLI = HERE / "sneakernet.py"
@@ -202,7 +202,12 @@ def program_files() -> list[tuple[Path, str]]:
     """zip 에 넣을 프로그램 파일과 zip 안의 이름."""
     program = [(HERE / n, f"sneakernet/{n}") for n in PROGRAM_FILES if (HERE / n).is_file()]
     return program + [(p, "sneakernet/" + p.relative_to(HERE).as_posix()) for p in sorted((HERE / "snk").rglob("*"))
-                      if p.is_file() and "__pycache__" not in p.parts]
+                      if p.is_file() and "__pycache__" not in p.parts and p.name != envinfo.BUILD_FILE]
+
+
+def write_build_id(z: zipfile.ZipFile) -> None:
+    """zip 에서 실행해도 로그에 어느 소스인지 나오게 커밋을 적어 넣는다."""
+    z.writestr(f"sneakernet/snk/{envinfo.BUILD_FILE}", envinfo.build_id() + "\n")
 
 
 def write_transfer_zip(bundle: Path, dest: Path, progress=lambda text: None, cancelled=lambda: False,
@@ -215,6 +220,7 @@ def write_transfer_zip(bundle: Path, dest: Path, progress=lambda text: None, can
     with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("READ ME FIRST.txt", transfer_readme(with_python))
         z.writestr("Start sneakernet.bat", start_bat(2))
+        write_build_id(z)
         for i, (path, name) in enumerate(program + files, 1):
             if cancelled():
                 raise InterruptedError

@@ -8,7 +8,7 @@ import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from . import docker, gradle, maven, normalize, npm, pypi
+from . import docker, envinfo, gradle, maven, normalize, npm, pypi
 from .common import (GAV, BundlerError, HttpClient, host_platform_key, load_config, log,
                      select_platforms)
 from .enrich import Enricher
@@ -447,7 +447,9 @@ def run(args) -> int:
     if failed:
         report.append(f"[실패] 받지 못한 것 {len(failed)}개 (나머지는 받았습니다):")
         report += [line for text in failed.values() for line in text.splitlines()]
-    (out / "_report.txt").write_text("\n".join(report) + "\n", encoding="utf-8")
+    # 파일에는 실행 환경도 남긴다 (화면에는 앞부분에, 실패하면 끝에도 찍힌다)
+    (out / "_report.txt").write_text("\n".join(report + ["", "[실행 환경]", *envinfo.lines()]) + "\n",
+                                     encoding="utf-8")
 
     print("\n".join(report))
     print(f"\n출력 디렉토리: {out}")

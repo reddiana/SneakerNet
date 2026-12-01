@@ -17,7 +17,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import quote
 
-from . import docker
+from . import docker, envinfo
 from .common import BundlerError, HttpClient, is_junk, log
 
 _SKIP_RE = re.compile(r"does not allow updating|cannot be updated|already exists", re.I)
@@ -198,6 +198,7 @@ def run(args) -> int:
 
     targets = {repo: fmt for have, repo, fmt in (
         (files, args.repo, "maven2"), (npm_files, args.npm_repo, "npm"), (pypi_files, args.pypi_repo, "pypi")) if have}
+    envinfo.nexus(HttpClient(no_proxy=args.no_proxy, user=args.user, password=password, timeout=20, retries=0), url)
     if targets:
         preflight(client, url, targets)
 

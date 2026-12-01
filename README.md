@@ -119,8 +119,9 @@ Step 탭에는 그 종류에 필요한 칸만 나옵니다 (Step 3 확인은 Mav
    - `Maven repository` (maven2 hosted), `npm repository` (npm hosted), `PyPI repository` (pypi hosted): 저장소 **이름**
    - `Docker registry address`: docker hosted 저장소의 커넥터 **주소** (예: `http://nexus:8082`). Nexus 주소와 다릅니다.
    - 폴더에 다른 종류가 섞여 있어도 지금 탭의 종류만 올립니다 (CLI 의 `upload --kinds`).
-4. 먼저 `Trial run`을 체크하고 `Start upload`를 눌러 주소·계정·저장소가 맞는지 확인합니다.
-5. 체크를 풀고 `Start upload`를 다시 누릅니다. 로그 끝에 `업로드 N, 건너뜀 N, 실패 0`이 나오면 끝입니다.
+4. (선택) `Trial run`을 체크하고 `Start upload`를 누르면 올릴 파일 수와 대상 주소만 보여 줍니다.
+   **Nexus에는 접속하지 않으므로 주소·계정·비밀번호·저장소가 맞는지는 확인하지 못합니다.**
+5. 체크를 풀고 `Start upload`를 누릅니다. 로그 끝에 `업로드 N, 건너뜀 N, 실패 0`이 나오면 끝입니다.
 
 ### Step 3: Check — 폐쇄망 PC에서 (선택)
 
@@ -131,6 +132,13 @@ Step 탭에는 그 종류에 필요한 칸만 나옵니다 (Step 3 확인은 Mav
 2. `Maven program`, `Gradle program`은 PATH에 없어도 흔한 설치 위치에서 찾아 채워집니다.
    비어 있으면 `Choose...`로 설치 폴더의 `bin\mvn.cmd`, `bin\gradle.bat`을 지정합니다. 없는 도구는 `Check with`에서 체크를 풉니다.
 3. 비밀번호를 넣고 `Start check`를 누릅니다.
+
+### 문제를 알릴 때
+
+로그창의 내용을 복사해 보내면 됩니다. 실행할 때마다 앞부분에 프로그램의 커밋, Windows, Python 버전이 찍히고,
+도구를 쓸 때 JDK / Maven / Gradle / Node.js / pip 버전과 위치가, 업로드와 확인에서는 Nexus 버전(서버가 알려 주는 값)이 찍힙니다.
+실패하면 끝의 `---- 실행 환경 ----` 아래에 이 정보와 실행한 명령(비밀번호는 가림)을 다시 모아 보여 주므로, 뒷부분만 복사해도 됩니다.
+다운로드 폴더의 `_report.txt`에도 `[실행 환경]`이 남습니다. 로그에는 파일 경로(Windows 사용자 이름 포함)와 Nexus 주소가 들어 있습니다.
 
 ### 알아 둘 것
 
@@ -224,7 +232,7 @@ python sneakernet.py verify --url http://nexus:8081 --repo maven-hosted --user a
 | `upload --docker-url` | docker hosted 저장소의 레지스트리 주소, 예: `http://nexus:8082` |
 | `upload --kinds maven,npm,pypi,docker` | 고른 종류만 올림 (기본: 폴더에 있는 것 전부). 고르지 않은 종류의 저장소는 필요 없음 |
 | `upload --check-exists` | 올리기 전에 존재 여부를 확인해 이미 있는 Maven 파일은 건너뜀 |
-| `upload --dry-run` | 대상 파일만 세고 올리지 않음 |
+| `upload --dry-run` | 대상 파일만 세고 올리지 않음 (Nexus에 접속하지 않음) |
 | `upload --report FILE` | 결과 보고서 경로 (기본 `upload-report.json`) |
 | `verify --tools maven,gradle` | 검증할 도구 (설치된 것만 지정) |
 | `verify --offline-build` | Maven은 해석 후 `-o package -DskipTests`까지 수행 |
@@ -296,7 +304,7 @@ bundle/
 ## 테스트
 
 ```bash
-python -m unittest discover -s tests -t .   # 47개, 약 4분 (gradle 과 JDK 17+ 필요)
+python -m unittest discover -s tests -t .   # 50개, 약 6분 (gradle 과 JDK 17+ 필요)
 ```
 
 가짜 Maven 저장소와 가짜 Nexus를 로컬에 띄워 enrich / upload / Gradle 수집 / verify를 end-to-end로 검증합니다.

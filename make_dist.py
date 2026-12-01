@@ -31,6 +31,7 @@ def write_dist_zip(dest: Path) -> int:
     with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("READ ME FIRST.txt", README)
         z.writestr("Start sneakernet.bat", sneakernet_gui.start_bat(1))
+        sneakernet_gui.write_build_id(z)
         for path, name in entries:
             z.write(path, name)
     return len(entries)

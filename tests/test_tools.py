@@ -4,6 +4,9 @@ import hashlib
 import http.server
 import io
 import os
+import platform
+import subprocess
+import sys
 import tempfile
 import threading
 import unittest
@@ -11,7 +14,7 @@ import zipfile
 from pathlib import Path
 from unittest import mock
 
-from snk import common, pyruntime, tools
+from snk import common, envinfo, pyruntime, tools
 from snk.common import BundlerError
 
 
@@ -110,6 +113,37 @@ class ToolchainTest(unittest.TestCase):
             self.chain({"jdk": "17.0.1"})
 
 
+class EnvironmentLogTest(unittest.TestCase):
+    """복사한 로그만으로 환경을 알 수 있어야 한다."""
+
+    def run_cli(self, *args):
+        done = subprocess.run([sys.executable, str(common.ROOT_DIR / "sneakernet.py"), *args], capture_output=True,
+                              encoding="utf-8", env=dict(os.environ, PYTHONIOENCODING="utf-8"))
+        return done.returncode, done.stdout, done.stderr
+
+    def test_versions_at_start_and_again_after_a_failure(self):
+        rc, _, log = self.run_cli("collect", "-c", "bad", "-o", "unused")
+        self.assertEqual(rc, 1)
+        start, _, end = log.partition("---- 실행 환경")
+        for part in (start, end):
+            for needed in ("sneakernet 0.1.0, 커밋 ", "OS: ", f"Python {platform.python_version()} "):
+                self.assertIn(needed, part)
+        self.assertIn("명령: sneakernet collect -c bad", end)
+
+    def test_password_is_not_in_the_log(self):
+        for secret in (["--password", "S3CRET"], ["--pass=S3CRET"], ["-p", "S3CRET"], ["-pS3CRET"]):
+            rc, out, log = self.run_cli("upload", "-d", "no-such-dir", "--url", "http://me:S3CRET@nexus", *secret)
+            self.assertEqual(rc, 1, secret)
+            self.assertIn("****", log)
+            self.assertNotIn("S3CRET", out + log.partition("---- 실행 환경")[2], secret)
+
+    def test_tool_that_cannot_run_is_reported(self):
+        envinfo.reset()
+        self.addCleanup(envinfo.reset)
+        envinfo.tool("mvn", str(Path("no-such-folder") / "mvn.cmd"))
+        self.assertIn("mvn: 버전을 확인하지 못했습니다", envinfo.lines()[0])
+
+
 @unittest.skipIf(pyruntime.problem(), "동봉할 수 있는 Windows Python 이 아니다")
 class PythonBundleTest(unittest.TestCase):
     def test_files_to_bundle(self):
@@ -138,6 +172,7 @@ class PythonBundleTest(unittest.TestCase):
                     bat = z.read("Start sneakernet.bat").decode()
                 self.assertEqual("python/python.exe" in names, with_python)
                 self.assertIn("sneakernet/snk/tools.py", names)
+                self.assertEqual(names.count("sneakernet/snk/build.txt"), 1)
                 self.assertEqual("Python is included" in readme, with_python)
                 self.assertIn("..\\python\\pythonw.exe", bat)
                 self.assertIn("--step 2", bat)

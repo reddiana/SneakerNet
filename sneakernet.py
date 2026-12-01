@@ -7,12 +7,14 @@
 """
 import argparse
 import logging
+import re
 import sys
+import traceback
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from snk import __version__  # noqa: E402
+from snk import __version__, envinfo  # noqa: E402
 from snk.common import BundlerError  # noqa: E402
 
 
@@ -89,25 +91,62 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _command_line(argv: list[str]) -> str:
+    """로그를 남에게 보내도 되도록 비밀번호를 가린 명령줄."""
+    shown, hide = [], False
+    for token in argv:
+        name, eq, _ = token.partition("=")
+        if hide:
+            token, hide = "****", False
+        elif len(name) >= 4 and "--password".startswith(name):   # 줄여 쓴 --pass 도 argparse 가 받는다
+            token, hide = (f"{name}=****", False) if eq else (token, True)
+        elif token.startswith("-p"):
+            token, hide = ("-p****", False) if len(token) > 2 else (token, True)
+        shown.append(re.sub(r"(://)[^/@\s]+@", r"\1****@", token))   # 주소에 넣은 계정
+    return " ".join(shown)
+
+
+def _print_environment(argv: list[str]) -> None:
+    """실패했을 때 끝에 다시 보여 준다. 로그의 뒷부분만 복사해 보내도 환경을 알 수 있게."""
+    sys.stdout.flush()
+    print("\n---- 실행 환경 (문제를 알릴 때는 여기까지 함께 복사해 주세요) ----", file=sys.stderr)
+    for line in envinfo.lines():
+        print(f"  {line}", file=sys.stderr)
+    print(f"  명령: sneakernet {_command_line(argv)}", file=sys.stderr, flush=True)
+
+
 def main(argv=None) -> int:
+    argv = sys.argv[1:] if argv is None else list(argv)
     args = build_parser().parse_args(argv)
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
                         format="%(levelname)s %(message)s")
+    envinfo.reset()
+    envinfo.basic()
     try:
-        if args.command == "collect":
-            from snk import collect
-            return collect.run(args)
-        if args.command == "upload":
-            from snk import upload
-            return upload.run(args)
-        from snk import verify
-        return verify.run(args)
+        rc = _dispatch(args)
     except BundlerError as e:
         print(f"오류: {e}", file=sys.stderr)
-        return 1
+        rc = 1
     except KeyboardInterrupt:
         print("중단되었습니다.", file=sys.stderr)
         return 130
+    except Exception:   # noqa: BLE001 - 예상하지 못한 오류도 환경 정보와 함께 보여 준다
+        traceback.print_exc()
+        rc = 1
+    if rc:
+        _print_environment(argv)
+    return rc
+
+
+def _dispatch(args) -> int:
+    if args.command == "collect":
+        from snk import collect
+        return collect.run(args)
+    if args.command == "upload":
+        from snk import upload
+        return upload.run(args)
+    from snk import verify
+    return verify.run(args)
 
 
 if __name__ == "__main__":

@@ -165,6 +165,7 @@ class HttpClient:
         self.timeout = timeout
         self.retries = retries
         self.auth_header = None
+        self.server = ""   # 마지막 응답의 Server 헤더 (Nexus 는 여기에 버전을 담는다)
         if user is not None:
             token = base64.b64encode(f"{user}:{password or ''}".encode("utf-8")).decode("ascii")
             self.auth_header = f"Basic {token}"
@@ -186,8 +187,10 @@ class HttpClient:
             req = urllib.request.Request(url, data=body, method=method, headers=hdrs)
             try:
                 with self.opener.open(req, timeout=self.timeout) as resp:
+                    self.server = resp.headers.get("Server") or ""
                     return resp.status, resp.read()
             except urllib.error.HTTPError as e:
+                self.server = (e.headers.get("Server") if e.headers else "") or ""
                 payload = e.read() if hasattr(e, "read") else b""
                 if e.code >= 500 or e.code == 429:
                     last_exc = e

@@ -17,6 +17,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
+from . import envinfo
 from .common import BundlerError, HttpClient, host_platform_key
 from .common import find_tool as find_program
 
@@ -68,8 +69,13 @@ def installed_java() -> Path | None:
         candidates.append(Path(shutil.which("java")))
     for java in candidates:
         info = java_info(java)
-        # javac 가 없으면 JRE 다
-        if info and info[0] >= MIN_JAVA and any((info[1] / "bin" / n).is_file() for n in ("javac.exe", "javac")):
+        if not info:
+            envinfo.note(f"설치된 Java 는 실행할 수 없어 쓰지 않습니다: {java}")
+        elif info[0] < MIN_JAVA:
+            envinfo.note(f"설치된 Java {info[0]} 은(는) {MIN_JAVA} 미만이라 쓰지 않습니다: {info[1]}")
+        elif not any((info[1] / "bin" / n).is_file() for n in ("javac.exe", "javac")):
+            envinfo.note(f"설치된 Java {info[0]} 은(는) javac 가 없는 JRE 라 쓰지 않습니다: {info[1]}")
+        else:
             return info[1]
     return None
 
@@ -92,20 +98,28 @@ class Toolchain:
     # ------------------------------------------------------------ 고르기
 
     def program(self, name: str, override: str | None = None, *, needed: bool = True) -> str | None:
-        """mvn / gradle / npm 실행 파일. needed 가 아니면 이미 있는 것만 찾고 받지 않는다."""
+        """mvn / gradle / npm 실행 파일. needed 가 아니면 이미 있는 것만 찾고 받지 않는다. 고른 것의 버전을 로그에 남긴다."""
+        path, how = self._choose(name, override, needed)
+        if path:
+            envinfo.tool(name, path, how)
+            if name == "npm":
+                envinfo.node_for(path)
+        return path
+
+    def _choose(self, name: str, override: str | None, needed: bool) -> tuple[str | None, str]:
         tool = {"mvn": "maven", "gradle": "gradle", "npm": "node"}[name]
         if override:
-            return find_program(name, override) if needed else shutil.which(override)
+            return find_program(name, override) if needed else shutil.which(override), "지정한 실행 파일"
         if self.download and needed and tool in self.versions:
-            return self._managed(tool, self.versions[tool])
+            return self._managed(tool, self.versions[tool]), "지정한 버전을 받은 것"
         found = shutil.which(name)
         if found:
-            return found
+            return found, "PATH 에 있는 것"
         if not needed:
-            return None
+            return None, ""
         if self.download:
-            return self._managed(tool, self.config[tool]["version"])
-        return find_program(name)   # 없다는 오류를 낸다
+            return self._managed(tool, self.config[tool]["version"]), "자동으로 받은 기본 버전"
+        return find_program(name), ""   # 없다는 오류를 낸다
 
     def use_java(self) -> None:
         """mvn / gradle 이 쓸 JDK 를 정해 이 프로세스의 JAVA_HOME 과 PATH 에 넣는다 (하위 프로세스가 물려받는다)."""
@@ -116,7 +130,7 @@ class Toolchain:
             home = self.ensure("jdk", self.versions.get("jdk") or self.config["jdk"]["version"])
         os.environ["JAVA_HOME"] = str(home)
         os.environ["PATH"] = str(home / "bin") + os.pathsep + os.environ.get("PATH", "")
-        log.info("JDK: %s", home)
+        envinfo.tool("java", str(home / "bin" / ("java.exe" if os.name == "nt" else "java")), "mvn / gradle 이 쓰는 JDK")
         self._java_ready = True
 
     def _managed(self, tool: str, version: str) -> str:

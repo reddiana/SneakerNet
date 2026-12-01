@@ -60,7 +60,7 @@
   - `write_transfer_zip`: 프로그램(`sneakernet/`) + 수집 결과(`bundle/`) + `Start sneakernet.bat` + `READ ME FIRST.txt` 를 zip 하나로
   - `find_bundle`: 프로그램 주변에서 `_artifacts.csv`가 있는 폴더를 찾아 Step 2에 채움
   - `find_tool`: PATH에 없는 mvn/gradle을 흔한 설치 위치에서 탐색 (Step 1, 3에 `--mvn-cmd`/`--gradle-cmd`로 전달)
-- `Start sneakernet.bat` 이 PC에서 GUI 실행 (zip 안의 bat은 `sneakernet_gui.py`의 `START_BAT`에서 생성하며 내용이 다르다)
+- `Start sneakernet.bat` 이 PC에서 GUI 실행 (zip 안의 bat은 `sneakernet_gui.py`의 `start_bat`에서 생성하며 내용이 다르다)
 - `sneakernet.py` CLI 진입점, `snk/` 패키지 (`collect`, `maven`, `gradle`, `normalize`, `enrich`, `upload`, `verify`, `common`)
   - `collect.run` 이 종류별로 나눠 부른다: `_collect_java`(Maven/Gradle), `npm.collect`, `pypi.collect`, `docker.collect`
   - `snk/npm.py` lock 파일의 tarball 을 받는다 (lock 이 없으면 `npm install --package-lock-only`)
@@ -69,6 +69,11 @@
 - `snk/init-resolve.groovy` 모든 resolvable configuration 강제 해석, `init-nexus.groovy` verify 용 저장소 바꿔치기
 - `snk/tools.py` 도구 찾기와 자동 받기 (`%LOCALAPPDATA%\sneakernet\tools`, 시험할 때는 `SNEAKERNET_TOOLS_DIR`)
 - `snk/pyruntime.py` zip 에 넣을 Python 파일 고르기, `make_dist.py` 배포 zip
+- `snk/envinfo.py` 로그에 남기는 버전 정보 (2026-12-01 사용자 요구: 복사한 로그만 받아 문제를 파악할 수 있게). 새 외부 도구나
+  서버를 쓰면 `envinfo.tool` / `envinfo.note` 로 버전을 남긴다. 실패하면 `sneakernet.py` 가 끝에 모아 다시 찍는다 (비밀번호 가림).
+  zip 에는 `.git` 이 없어, zip 을 만들 때 커밋을 `snk/build.txt` 에 적어 넣는다.
+- `upload --dry-run` (GUI `Trial run`) 은 Nexus 에 접속하지 않는다. 실제 업로드의 `preflight` 도 목록 조회가 401/403 이면
+  경고만 하므로, 계정과 비밀번호는 첫 파일을 올릴 때 확인된다.
 - `repos.json` 저장소, 플랫폼, `native_hints`, `tools`(기본 버전과 받는 곳) 설정. `npm_registry`, `pypi_index`, 플랫폼별 `pip_platforms` / `docker_platform` 도 여기 있다.
 - `tests/` 단위 테스트 + 가짜 Maven 저장소/가짜 Nexus/가짜 mvn 기반 end-to-end 테스트 (GUI 테스트는 없음)
   - `tests/test_packages.py` npm / PyPI / Docker (가짜 npm 저장소, 가짜 PyPI 색인 + 실제 pip, `FakeRegistry`)
@@ -90,7 +95,7 @@
 
 ## 테스트
 ```bash
-python -m unittest discover -s tests -t .   # 47개, 약 4분 (gradle 필요; Gradle 9 는 JDK 17+)
+python -m unittest discover -s tests -t .   # 50개, 약 6분 (gradle 필요; Gradle 9 는 JDK 17+)
 ```
 
 ## 실제 환경에서 확인한 것 (2026-10-13, Windows 11, Maven 3.9.16, Gradle 9.8, JDK 17, Python 3.15)

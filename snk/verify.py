@@ -11,8 +11,8 @@ import tempfile
 from pathlib import Path
 from xml.sax.saxutils import escape
 
-from . import gradle, maven
-from .common import (MAVEN_DEPENDENCY_PLUGIN, BundlerError, find_tool, host_platform_key, log,
+from . import envinfo, gradle, maven
+from .common import (MAVEN_DEPENDENCY_PLUGIN, BundlerError, HttpClient, find_tool, host_platform_key, log,
                      log_tail, run_java_cmd)
 
 
@@ -117,6 +117,10 @@ def run(args) -> int:
     tools = [t.strip() for t in args.tools.split(",") if t.strip()]
     mvn = find_tool("mvn", args.mvn_cmd) if "maven" in tools else None
     grd = find_tool("gradle", args.gradle_cmd) if "gradle" in tools else None
+    for tool_name, program in (("mvn", mvn), ("gradle", grd)):
+        if program:
+            envinfo.tool(tool_name, program)
+    envinfo.nexus(HttpClient(user=args.user, password=password, timeout=20, retries=0), args.url)
 
     keep = bool(args.work_dir)
     work = Path(args.work_dir).resolve() if args.work_dir else Path(tempfile.mkdtemp(prefix="snk-verify-"))

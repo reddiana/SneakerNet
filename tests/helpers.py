@@ -403,6 +403,9 @@ import os, re, shutil, sys
 from pathlib import Path
 
 args = sys.argv[1:]
+if args == ["-version"]:
+    print("Apache Maven 0.0.0 (fake)")
+    sys.exit(0)
 repo_src = Path(os.environ["FAKE_REPO_DIR"])
 log = Path(os.environ["FAKE_MVN_LOG"])
 with open(log, "a") as f:
