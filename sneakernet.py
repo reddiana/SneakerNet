@@ -91,6 +91,30 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+ARGS_FILE = "--args-file"
+
+
+def expand_args_file(argv: list[str]) -> list[str]:
+    """`--args-file 파일` 을 그 파일의 줄(한 줄에 인자 하나)로 바꾼다.
+
+    Windows 명령줄은 32767자까지라 좌표 수백 개를 인자로 넘기면 프로그램이 아예 시작되지 않는다 (GUI 가 이것을 쓴다).
+    """
+    out: list[str] = []
+    it = iter(argv)
+    for token in it:
+        if token != ARGS_FILE:
+            out.append(token)
+            continue
+        path = next(it, None)
+        if path is None:
+            raise SystemExit(f"오류: {ARGS_FILE} 뒤에 파일 경로가 필요합니다.")
+        try:
+            out += Path(path).read_text(encoding="utf-8").splitlines()
+        except OSError as e:
+            raise SystemExit(f"오류: 인자 파일을 읽지 못했습니다: {path}: {e}") from None
+    return out
+
+
 def _command_line(argv: list[str]) -> str:
     """로그를 남에게 보내도 되도록 비밀번호를 가린 명령줄."""
     shown, hide = [], False
@@ -112,11 +136,13 @@ def _print_environment(argv: list[str]) -> None:
     print("\n---- 실행 환경 (문제를 알릴 때는 여기까지 함께 복사해 주세요) ----", file=sys.stderr)
     for line in envinfo.lines():
         print(f"  {line}", file=sys.stderr)
+    if len(argv) > 60:   # 좌표 수백 개를 다 찍으면 정작 필요한 부분이 묻힌다
+        argv = argv[:40] + [f"... (인자 {len(argv) - 40}개 더)"]
     print(f"  명령: sneakernet {_command_line(argv)}", file=sys.stderr, flush=True)
 
 
 def main(argv=None) -> int:
-    argv = sys.argv[1:] if argv is None else list(argv)
+    argv = expand_args_file(sys.argv[1:] if argv is None else list(argv))
     args = build_parser().parse_args(argv)
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
                         format="%(levelname)s %(message)s")

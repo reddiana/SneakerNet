@@ -61,6 +61,9 @@
   - `write_transfer_zip`: 프로그램(`sneakernet/`) + 수집 결과(`bundle/`) + `Start sneakernet.bat` + `READ ME FIRST.txt` 를 zip 하나로
   - `find_bundle`: 프로그램 주변에서 `_artifacts.csv`가 있는 폴더를 찾아 Step 2에 채움
   - `find_tool`: PATH에 없는 mvn/gradle을 흔한 설치 위치에서 탐색 (Step 1, 3에 `--mvn-cmd`/`--gradle-cmd`로 전달)
+  - `cli_command`: 명령줄이 8000자를 넘으면 인자를 임시 파일에 한 줄씩 적어 `sneakernet.py --args-file` 로 넘긴다.
+    Windows 명령줄 한도(32767자) 때문에 좌표 581개에서 CLI 가 아예 시작되지 않았고(WinError 206), pythonw 라 오류도
+    보이지 않아 먹통처럼 보였다 (2026-12-01). CLI 를 띄우지 못하면 로그창에 `ERROR` 로 보여 준다.
 - `Start sneakernet.bat` 이 PC에서 GUI 실행 (zip 안의 bat은 `sneakernet_gui.py`의 `start_bat`에서 생성하며 내용이 다르다)
 - `sneakernet.py` CLI 진입점, `snk/` 패키지 (`collect`, `maven`, `gradle`, `normalize`, `enrich`, `upload`, `verify`, `common`)
   - `collect.run` 이 종류별로 나눠 부른다: `_collect_java`(Maven/Gradle), `npm.collect`, `pypi.collect`, `docker.collect`
@@ -100,7 +103,7 @@
 
 ## 테스트
 ```bash
-python -m unittest discover -s tests -t .   # 51개, 약 6분 (gradle 필요; Gradle 9 는 JDK 17+)
+python -m unittest discover -s tests -t .   # 54개, 약 7분 (gradle 필요; Gradle 9 는 JDK 17+)
 ```
 
 ## 실제 환경에서 확인한 것 (2026-10-13, Windows 11, Maven 3.9.16, Gradle 9.8, JDK 17, Python 3.15)

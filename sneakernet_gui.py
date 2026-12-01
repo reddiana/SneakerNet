@@ -12,6 +12,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import tkinter as tk
@@ -92,6 +93,21 @@ def save_settings(values: dict) -> None:
         SETTINGS.write_text(json.dumps(values, indent=2), encoding="utf-8")
     except OSError:
         pass   # 저장하지 못해도 동작에는 지장이 없다
+
+
+def cli_command(args: list[str]) -> tuple[list[str], Path | None]:
+    """CLI 실행 명령과, 인자를 파일로 넘겼으면 그 파일 (끝나면 지운다).
+
+    Windows 명령줄은 32767자까지라 좌표 수백 개를 인자로 넘기면 프로그램이 아예 시작되지 않는다
+    (WinError 206). 길면 인자를 파일에 한 줄씩 적어 `--args-file` 로 넘긴다.
+    """
+    cmd = [sys.executable, str(CLI)] + args
+    if len(subprocess.list2cmdline(cmd)) <= 8000:
+        return cmd, None
+    fd, name = tempfile.mkstemp(prefix="sneakernet-args-", suffix=".txt")
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(args) + "\n")
+    return [sys.executable, str(CLI), "--args-file", name], Path(name)
 
 
 def downloads_dir() -> Path:
@@ -898,21 +914,33 @@ class App(tk.Tk):
         env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUNBUFFERED="1")
         if self.password.get():
             env["NEXUS_PASSWORD"] = self.password.get()   # 명령줄에 비밀번호가 남지 않게 환경 변수로 넘긴다
-        self._append("$ sneakernet " + " ".join(args) + "\n")
+        shown = args if len(args) <= 60 else args[:40] + [f"... ({len(args) - 40} more arguments)"]
+        self._append("$ sneakernet " + " ".join(shown) + "\n")
         flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
-        self.proc = subprocess.Popen([sys.executable, str(CLI)] + args, cwd=HERE, env=env,
-                                     stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                     encoding="utf-8", errors="replace", creationflags=flags)
+        cmd, args_file = cli_command(args)
+        try:
+            self.proc = subprocess.Popen(cmd, cwd=HERE, env=env,
+                                         stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                         encoding="utf-8", errors="replace", creationflags=flags)
+        except OSError as e:   # 창 없는 GUI 라 여기서 알리지 않으면 아무 반응이 없는 것처럼 보인다
+            if args_file:
+                args_file.unlink(missing_ok=True)
+            self._append(f"ERROR Could not start the program: {e}\n")
+            self.status.configure(text="Failed to start. See the red line in the log below.")
+            return
         self.on_success = on_success
         self.success_text = success_text
         self.partial_ok = partial_ok
         self._busy(True)
-        threading.Thread(target=self._pump, args=(self.proc,), daemon=True).start()
+        threading.Thread(target=self._pump, args=(self.proc, args_file), daemon=True).start()
 
-    def _pump(self, proc: subprocess.Popen) -> None:
+    def _pump(self, proc: subprocess.Popen, args_file: Path | None = None) -> None:
         for line in proc.stdout:
             self.lines.put(line)
-        self.lines.put(proc.wait())
+        rc = proc.wait()
+        if args_file:
+            args_file.unlink(missing_ok=True)
+        self.lines.put(rc)
 
     def _drain(self) -> None:
         try:
