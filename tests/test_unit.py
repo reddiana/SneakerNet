@@ -151,6 +151,7 @@ class UnitTests(unittest.TestCase):
             self.assertIn("repo.maven.apache.org", text)
             self.assertIn("maven.google.com", text)
             self.assertIn("plugins.gradle.org", text)
+            self.assertIn("maven.repository.redhat.com", text)
             self.assertIn("<pluginRepositories>", text)
 
     def test_pom_only_coordinates(self):

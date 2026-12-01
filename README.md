@@ -234,7 +234,7 @@ python sneakernet.py verify --url http://nexus:8081 --repo maven-hosted --user a
 | `--image NAME:TAG` | Docker 이미지 (여러 번 지정 가능) |
 | `--out DIR` | 결과 디렉토리 (비어 있어야 함. `--force`를 주면 비우고 다시 만듦) |
 | `--platforms` | 기본 `linux-x86_64,windows-x86_64`. `repos.json`의 `platforms`에 정의된 이름 사용 |
-| `--repos-config` | 저장소/플랫폼/네이티브 힌트 설정 (기본 `repos.json`: Central, Google, Gradle Plugin Portal) |
+| `--repos-config` | 저장소/플랫폼/네이티브 힌트 설정 (기본 `repos.json`: Central, Google, Gradle Plugin Portal, Red Hat GA) |
 | `--mvn-cmd`, `--gradle-cmd`, `--npm-cmd` | PATH에 없는 `mvn` / `gradle` / `npm`의 경로 (버전 옵션보다 우선) |
 | `--jdk-version`, `--maven-version`, `--gradle-version`, `--node-version` | 그 버전을 자동으로 받아 사용 (설치된 도구보다 우선, Windows 64비트) |
 | `--no-tool-download` | 도구를 자동으로 받지 않고 설치된 것만 사용 |
