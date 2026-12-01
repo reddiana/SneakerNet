@@ -18,7 +18,8 @@
   pom에 버전까지 적힌 좌표(`pom_literal_gavs`, Maven은 첫 실패만 알려 주므로)를 저장소에 직접 확인해 같은 형식으로 보여 준다
   (파일의 줄 번호 포함). 저장소에 없는 것이 확인되지 않으면 원래 오류(로그 끝부분)를 그대로 낸다.
 - Nexus는 범용 저장소: 어느 도구로 입력하든 Maven/Gradle 양쪽에서 해석되도록 최대한 보강
-- 저장소: Maven Central, Google, Gradle Plugin Portal (SNAPSHOT, 사내 저장소 제외)
+- 저장소: Maven Central, Google, Gradle Plugin Portal, Red Hat GA (SNAPSHOT, 사내 저장소 제외)
+  - Red Hat GA 는 2026-12-01 사용자 요구로 추가 (`commons-digester:commons-digester:2.1.0.redhat-00004` 처럼 `.redhat-` 버전은 Central 에 없다)
 - 플랫폼: `linux-x86_64`, `windows-x86_64` (`--platforms`로 확장)
 - 수집 파일: jar, pom, `.module`, 탈락 버전의 POM/jar (sources, javadoc, Gradle Wrapper 제외)
 - 반입: 매번 전체 반입, 체크섬 매니페스트/증분/라이선스 점검 없음 (`_artifacts.csv`만 동봉)

@@ -67,7 +67,7 @@
 
 | 키 | 내용 | 기본값 |
 |---|---|---|
-| `repositories` | Maven 저장소 목록 (`id`, `url`). 비어 있으면 오류 | Maven Central, Google, Gradle Plugin Portal |
+| `repositories` | Maven 저장소 목록 (`id`, `url`). 비어 있으면 오류 | Maven Central, Google, Gradle Plugin Portal, Red Hat GA (`.redhat-` 버전) |
 | `npm_registry` | npm 저장소 | `https://registry.npmjs.org/` |
 | `pypi_index` | PyPI simple 색인 | `https://pypi.org/simple/` |
 | `tools` | 자동으로 받을 도구의 기본 버전과 받는 곳 | JDK 17, Maven 3.9.16, Gradle 9.8.0, Node.js 26.14.0 |
