@@ -19,6 +19,8 @@ import zipfile
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
+from snk import pyruntime
+
 HERE = Path(__file__).resolve().parent
 CLI = HERE / "sneakernet.py"
 HINT_COLOR = "#5f6368"
@@ -134,36 +136,74 @@ def find_tool(name: str) -> str:
 
 
 PROGRAM_FILES = ["sneakernet.py", "sneakernet_gui.py", "repos.json", "README.md"]
-START_BAT = ('@echo off\r\ncd /d "%~dp0sneakernet"\r\n'
-             'where pythonw >nul 2>&1 && (start "" pythonw sneakernet_gui.py --step 2) '
-             '|| (python sneakernet_gui.py --step 2)\r\n')
-TRANSFER_README = """\
+
+
+def start_bat(step: int) -> str:
+    """zip 맨 위의 Start sneakernet.bat: 동봉한 Python 이 실행되면 그것을, 아니면 PC 에 설치된 Python 을 쓴다."""
+    args = f" --step {step}" if step != 1 else ""
+    return "\r\n".join([
+        "@echo off",
+        'cd /d "%~dp0sneakernet"',
+        'set "PYTHONHOME="',
+        'set "PYTHONPATH="',
+        'if not exist "..\\python\\pythonw.exe" goto installed',
+        'set "PYTHONNOUSERSITE=1"',
+        '"..\\python\\python.exe" -c "import tkinter; tkinter.Tcl()" >nul 2>&1',
+        "if errorlevel 1 goto broken",
+        f'start "" "..\\python\\pythonw.exe" sneakernet_gui.py{args}',
+        "exit /b 0",
+        ":broken",
+        "echo The Python in this folder does not run on this PC. Trying the Python installed on this PC...",
+        'set "PYTHONNOUSERSITE="',
+        ":installed",
+        f'where pythonw >nul 2>&1 && (start "" pythonw sneakernet_gui.py{args} & exit /b 0)',
+        f"python sneakernet_gui.py{args}",
+        "if errorlevel 1 (echo Could not start. Install Python 3, or make the zip again with Python included. & pause)",
+        "",
+    ])
+
+
+_README = """\
 sneakernet transfer package
 ===========================
 
-1. Extract this zip anywhere on a PC inside the air-gapped network (Python 3 required).
-2. Double-click "Start sneakernet.bat"  (or run: python sneakernet\\sneakernet_gui.py).
+1. Extract this zip anywhere on a PC inside the air-gapped network ({need}).
+2. Double-click "Start sneakernet.bat"{manual}.
    It opens "Step 2: Upload to Nexus" in the tab of what this zip contains
    (Maven / Gradle, npm, Python or Docker images).
 3. Check that "Downloaded folder" is the "bundle" folder next to this file, fill in Nexus, press Start upload.
 4. Maven / Gradle only, optional: "Step 3: Check" proves that Maven / Gradle can build using only Nexus.
 
-  sneakernet\\   the program
-  bundle\\       the downloaded libraries, packages and Docker images
+  sneakernet\\    the program
+{python_line}  bundle\\        the downloaded libraries, packages and Docker images
 """
 
 
-def write_transfer_zip(bundle: Path, dest: Path, progress=lambda text: None, cancelled=lambda: False) -> int:
-    """프로그램(sneakernet/)과 수집 결과(bundle/)를 zip 하나로 묶는다. 넣은 파일 수를 돌려준다."""
+def transfer_readme(with_python: bool) -> str:
+    if with_python:
+        return _README.format(need="64-bit Windows; Python is included", manual="",
+                              python_line="  python\\        Python, used to run the program\n")
+    return _README.format(need="Python 3 required",
+                          manual="  (or run: python sneakernet\\sneakernet_gui.py)", python_line="")
+
+
+def program_files() -> list[tuple[Path, str]]:
+    """zip 에 넣을 프로그램 파일과 zip 안의 이름."""
     program = [(HERE / n, f"sneakernet/{n}") for n in PROGRAM_FILES if (HERE / n).is_file()]
-    program += [(p, "sneakernet/" + p.relative_to(HERE).as_posix()) for p in sorted((HERE / "snk").rglob("*"))
-                if p.is_file() and "__pycache__" not in p.parts]
+    return program + [(p, "sneakernet/" + p.relative_to(HERE).as_posix()) for p in sorted((HERE / "snk").rglob("*"))
+                      if p.is_file() and "__pycache__" not in p.parts]
+
+
+def write_transfer_zip(bundle: Path, dest: Path, progress=lambda text: None, cancelled=lambda: False,
+                       with_python: bool = False) -> int:
+    """프로그램(sneakernet/)과 수집 결과(bundle/), 필요하면 Python(python/)을 zip 하나로 묶는다. 넣은 파일 수를 돌려준다."""
+    program = program_files() + (pyruntime.files() if with_python else [])
     files = [(p, "bundle/" + p.relative_to(bundle).as_posix()) for p in sorted(bundle.rglob("*")) if p.is_file()]
     stored = (".jar", ".aar", ".war", ".zip", ".exe", ".tgz", ".gz", ".whl")   # 이미 압축된 파일은 다시 압축하지 않는다
     packed = lambda name: name.endswith(stored) or "/_docker/" in name   # noqa: E731
     with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED) as z:
-        z.writestr("READ ME FIRST.txt", TRANSFER_README)
-        z.writestr("Start sneakernet.bat", START_BAT)
+        z.writestr("READ ME FIRST.txt", transfer_readme(with_python))
+        z.writestr("Start sneakernet.bat", start_bat(2))
         for i, (path, name) in enumerate(program + files, 1):
             if cancelled():
                 raise InterruptedError
@@ -663,6 +703,9 @@ class App(tk.Tk):
             self.auto_out = str(Path(folder))   # 다음 Start download 는 다시 새 폴더에 받는다
             self.out.set(self.auto_out)
         bundle = Path(self.out.get().strip())
+        with_python = self._ask_python()
+        if with_python is None:
+            return
         start = self.zip_dir.get().strip()
         dest = filedialog.asksaveasfilename(
             title="Save the transfer zip as (for example on your USB drive)",
@@ -675,9 +718,23 @@ class App(tk.Tk):
             return self._need("Save the zip file outside the download folder, otherwise it would be uploaded to Nexus too.")
         self.zip_dir.set(str(dest.parent))   # 다음에는 같은 곳에서 시작한다
         self._save_settings()
-        self.make_package(bundle, dest)
+        self.make_package(bundle, dest, with_python)
 
-    def make_package(self, bundle: Path, dest: Path) -> None:
+    def _ask_python(self) -> bool | None:
+        """반입 zip 에 Python 을 넣을지 묻는다. 취소하면 None."""
+        reason = pyruntime.problem()
+        if reason:
+            self._append(f"WARNING Python is not included in the zip: {reason}. "
+                         "The air-gapped PC needs Python 3 installed.\n")
+            return False
+        return messagebox.askyesnocancel(
+            "Include Python in the zip?",
+            "Include Python in the zip?\n\n"
+            "Yes: choose this if the air-gapped PC may not have Python. The zip gets about 20 MB bigger. "
+            "The included Python runs on 64-bit Windows only.\n\n"
+            "No: only if you know that Python 3 is installed on that PC.", default="yes")
+
+    def make_package(self, bundle: Path, dest: Path, with_python: bool = False) -> None:
         self.last_zip = dest
         self.cancel.clear()
         self.on_success = self._open_result   # 만든 zip 을 탐색기에서 보여 준다
@@ -687,7 +744,7 @@ class App(tk.Tk):
 
         def work():
             try:
-                count = write_transfer_zip(bundle, dest, self.lines.put, self.cancel.is_set)
+                count = write_transfer_zip(bundle, dest, self.lines.put, self.cancel.is_set, with_python)
                 self.lines.put(f"  {count} files, {dest.stat().st_size / 1048576:.1f} MiB\n")
                 self.lines.put(0)
             except (OSError, InterruptedError) as e:
