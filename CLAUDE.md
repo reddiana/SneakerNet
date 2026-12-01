@@ -89,6 +89,10 @@
   - `tests/test_packages.py` npm / PyPI / Docker (가짜 npm 저장소, 가짜 PyPI 색인 + 실제 pip, `FakeRegistry`)
 - 좌표 모드의 Gradle configuration 에는 java 런타임 속성(Usage, Category, LibraryElements, Bundling, TargetJvmEnvironment)을
   준다. 속성이 없으면 guava 처럼 .module 에 jre/android 변형이 있는 라이브러리를 고르지 못해 실패한다 (2026-11-30, selenium-java 에서 발견).
+- jar 가 없는 좌표(parent / BOM, packaging pom)는 Maven 에 `<type>pom</type>`, Gradle 에 `platform(...)` 으로 넘긴다.
+  packaging 은 다운로드 전 존재 확인(`collect.missing_coordinates(packaging=...)`)에서 POM 을 받아 읽는다.
+  2026-12-01 좌표 581개 중 parent / BOM 231개가 `Could not find artifact ...:jar` 로 실패로 나왔고, Gradle 은 junit-bom 처럼
+  .module 에 platform 변형만 있는 BOM 에서 실패했다. 수정 후 실제 mvn / gradle 로는 좌표 4개만 확인했다 (581개 전체는 다시 돌려 보지 않음).
 - npm `이름@버전` 은 패키지마다 따로 lock 을 만든다 (동시에 4개). 한 package.json 에 모으면 같은 패키지의 다른 메이저 버전이
   peer 의존성으로 충돌한다 (@babel 7/8). npm 을 돌리기 전에 npm 설정의 프록시에 TCP 로 닿는지 먼저 보고, 안 닿으면
   바로 프록시 없이 실행한다 (안 그러면 fetch-timeout 5분 × 재시도로 수십 분 동안 아무 출력 없이 멈춘다).
