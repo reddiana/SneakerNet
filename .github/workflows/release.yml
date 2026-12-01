@@ -13,6 +13,8 @@ permissions:
 jobs:
   dist:
     runs-on: windows-latest
+    env:
+      PYTHONUTF8: "1"   # make_dist.py 가 한글을 출력한다. 러너의 기본 출력 인코딩(cp1252)이면 UnicodeEncodeError
     defaults:
       run:
         shell: pwsh
