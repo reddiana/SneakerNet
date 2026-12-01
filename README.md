@@ -11,14 +11,21 @@
 
 ## 준비물
 
+이 프로그램은 zip 파일 두 가지로 옮겨 다닙니다. 둘 다 압축을 풀고 안의 `Start sneakernet.bat`을 더블클릭해 씁니다.
+
+| zip | 들어 있는 것 | 만드는 때 | 쓰는 곳 |
+|---|---|---|---|
+| **배포 zip** | 이 프로그램, Python | 프로그램을 나눠 줄 때 (아래 명령) | 인터넷 PC에서 Step 1 다운로드 |
+| **반입 zip** | 이 프로그램, Step 1에서 받은 라이브러리, (고르면) Python | Step 1 끝에 GUI의 `Create transfer zip...` | 폐쇄망 PC로 옮겨(USB 등) Step 2 업로드, Step 3 확인 |
+
 | 단계 | 어디서 | 필요한 것 |
 |---|---|---|
 | Step 1 다운로드 (collect) | 인터넷 PC | 배포 zip을 쓰는 Windows 64비트는 **없음** (zip에 Python이 있고, 나머지 도구는 자동으로 받음). 그 밖에는 Python 3과 받을 종류에 맞는 도구 |
 | Step 2 업로드 (upload) | 폐쇄망 PC | 반입 zip에 Python을 넣었으면 **없음** (Windows 64비트), 아니면 Python 3 |
 | Step 3 확인 (verify, 선택) | 폐쇄망 PC | JDK, `mvn` 및/또는 `gradle` (Python은 Step 2와 같음). 도구를 자동으로 받지 않음 |
 
-- **동료에게 나눠 주기**: Python이 설치된 Windows PC에서 아래 명령으로 배포 zip(약 22MB)을 만듭니다. 실행한 Python이 zip에 들어갑니다.
-  받은 사람은 압축을 풀고 `Start sneakernet.bat`을 더블클릭하면 됩니다.
+- **배포 zip 만들기**: Python이 설치된 Windows PC에서 이 저장소 폴더에서 아래 명령을 실행합니다 (약 22MB).
+  실행한 Python이 zip에 들어갑니다. 받은 사람은 Python을 설치하지 않아도 됩니다.
   (Python이 설치되지 않은 PC에서의 실행은 아직 확인하지 못했습니다.)
 
   ```bash
