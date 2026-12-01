@@ -85,6 +85,7 @@
   Nexus 가 틀린 계정에 401 을 준다는 전제이며 **실제 Nexus 로는 아직 확인하지 않았다** (가짜 서버로만 시험).
   실제 업로드의 `preflight` 는 예전대로 목록 조회가 401/403 이면 경고만 한다.
 - `repos.json` 저장소, 플랫폼, `native_hints`, `tools`(기본 버전과 받는 곳) 설정. `npm_registry`, `pypi_index`, 플랫폼별 `pip_platforms` / `docker_platform` 도 여기 있다.
+- `docs/specification.md` 기능 동작 명세 (2026-12-01 사용자 요청). 동작을 바꾸면 함께 고친다.
 - `tests/` 단위 테스트 + 가짜 Maven 저장소/가짜 Nexus/가짜 mvn 기반 end-to-end 테스트 (GUI 테스트는 없음)
   - `tests/test_packages.py` npm / PyPI / Docker (가짜 npm 저장소, 가짜 PyPI 색인 + 실제 pip, `FakeRegistry`)
 - 좌표 모드의 Gradle configuration 에는 java 런타임 속성(Usage, Category, LibraryElements, Bundling, TargetJvmEnvironment)을
