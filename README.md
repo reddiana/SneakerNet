@@ -287,13 +287,16 @@ bundle/
 - **탈락 버전은 POM/jar/.module까지만** 받습니다. 그 버전의 전이 의존성은 교차 해석이 닿는 범위에서만 포함됩니다.
 - **Maven 테스트 provider**(surefire-junit-platform 등)는 테스트가 실제로 실행될 때 해석되므로 `go-offline`만으로는 빠질 수 있습니다.
   이런 경우 `--maven-goals "verify"` (GUI: advanced options의 `Extra Maven goals`)로 실제 빌드를 한 번 돌려 받아 두세요.
+- **HTTPS 인증서 오류(`PKIX path building failed`)**: Java 1.7처럼 오래된 JDK로 Maven을 실행하면 납니다
+  (Step 1은 17 미만의 설치된 JDK를 쓰지 않고 JDK 17을 받아 씁니다). 회사 SSL 검사로 같은 오류가 나면
+  Windows 인증서 저장소(`-Djavax.net.ssl.trustStoreType=Windows-ROOT`)를 쓰도록 해서 자동으로 한 번 더 실행합니다.
 - SNAPSHOT, 인증이 필요한 사내 저장소, Gradle Wrapper 배포본, sources/javadoc은 포함하지 않습니다.
 - 라이선스/보안 점검은 하지 않습니다 (`_artifacts.csv`를 점검 도구에 넘길 수 있습니다).
 
 ## 테스트
 
 ```bash
-python -m unittest discover -s tests -t .   # 45개, 약 4분 (gradle 과 JDK 17+ 필요)
+python -m unittest discover -s tests -t .   # 47개, 약 4분 (gradle 과 JDK 17+ 필요)
 ```
 
 가짜 Maven 저장소와 가짜 Nexus를 로컬에 띄워 enrich / upload / Gradle 수집 / verify를 end-to-end로 검증합니다.
