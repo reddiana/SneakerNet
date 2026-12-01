@@ -110,6 +110,14 @@ def cli_command(args: list[str]) -> tuple[list[str], Path | None]:
     return [sys.executable, str(CLI), "--args-file", name], Path(name)
 
 
+def version_text() -> str:
+    """화면에 보여 줄 버전: "0.1.2 (build 33e0d92, 2026-12-01)". 판은 버전 번호가 아니라 커밋으로 구분한다."""
+    build = envinfo.build_id().replace(" + 커밋하지 않은 수정", " + local changes").replace("알 수 없음", "unknown")
+    m = re.fullmatch(r"(\w+) \(([\d-]+)\)(.*)", build)
+    build = f"{m.group(1)}, {m.group(2)}{m.group(3)}" if m else build
+    return f"{envinfo.__version__} (build {build})"
+
+
 def downloads_dir() -> Path:
     """사용자의 '다운로드' 폴더 (Windows 는 위치를 옮겼을 수 있어 레지스트리에서 읽는다)."""
     if os.name == "nt":
@@ -250,7 +258,9 @@ def write_transfer_zip(bundle: Path, dest: Path, progress=lambda text: None, can
 class App(tk.Tk):
     def __init__(self, step: int = 1):
         super().__init__()
-        self.title("sneakernet - bring Maven / Gradle, npm, Python libraries and Docker images into an air-gapped Nexus")
+        self.version_text = version_text()
+        self.title(f"sneakernet {self.version_text} - bring Maven / Gradle, npm, Python libraries and Docker images "
+                   "into an air-gapped Nexus")
         self.geometry("900x920")
         self.minsize(760, 600)
         self.proc: subprocess.Popen | None = None
@@ -296,9 +306,12 @@ class App(tk.Tk):
         self.specs: dict[str, tk.Text] = {}
         self.platforms: dict[str, dict[str, tk.BooleanVar]] = {}
 
-        ttk.Label(self, text="First choose what you want to bring into the air-gapped network, then follow its steps "
-                             "from left to right.", wraplength=WRAP + 200, justify="left").pack(
-            anchor="w", padx=12, pady=(8, 2))
+        top = ttk.Frame(self)
+        top.pack(fill="x", padx=12, pady=(8, 2))
+        # 문제를 알려 줄 때 어느 판인지 바로 말할 수 있게 눈에 띄는 곳에 둔다 (버전 번호만으로는 구분되지 않아 커밋도)
+        ttk.Label(top, text=f"Version {self.version_text}", foreground=HINT_COLOR).pack(side="right", anchor="n")
+        ttk.Label(top, text="First choose what you want to bring into the air-gapped network, then follow its steps "
+                            "from left to right.", wraplength=WRAP, justify="left").pack(side="left", anchor="w")
         self._tab_styles()
         kinds = ttk.Notebook(self, style="Kind.TNotebook")
         kinds.pack(fill="x", padx=8, pady=(2, 4))

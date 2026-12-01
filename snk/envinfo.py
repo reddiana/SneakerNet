@@ -51,8 +51,10 @@ def reset() -> None:
 
 
 def _output(cmd: list[str], cwd: Path | None = None) -> tuple[int, str]:
+    # GUI(pythonw)에서 불러도 콘솔 창이 번쩍이지 않게 한다
+    flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
     done = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=120, cwd=cwd,
-                          stdin=subprocess.DEVNULL)
+                          stdin=subprocess.DEVNULL, creationflags=flags)
     return done.returncode, (done.stdout + "\n" + done.stderr).strip()
 
 

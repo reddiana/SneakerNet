@@ -5,6 +5,7 @@ import http.server
 import io
 import os
 import platform
+import snk
 import subprocess
 import sys
 import tempfile
@@ -126,7 +127,7 @@ class EnvironmentLogTest(unittest.TestCase):
         self.assertEqual(rc, 1)
         start, _, end = log.partition("---- 실행 환경")
         for part in (start, end):
-            for needed in ("sneakernet 0.1.0, 커밋 ", "OS: ", f"Python {platform.python_version()} "):
+            for needed in (f"sneakernet {snk.__version__}, 커밋 ", "OS: ", f"Python {platform.python_version()} "):
                 self.assertIn(needed, part)
         self.assertIn("명령: sneakernet collect -c bad", end)
 
