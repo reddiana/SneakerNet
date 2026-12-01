@@ -98,6 +98,8 @@ class FakeServer:
         self.nexus_repo = nexus_repo
         self.other_repos = other_repos or {}          # {저장소 이름: 형식} (npm, pypi)
         self.components: list[tuple[str, str, str]] = []   # components API 로 받은 (저장소, 필드, 파일 이름)
+        self.npm_docs: dict[tuple[str, str], dict] = {}     # npm publish 로 받은 (저장소, 이름) → 패키지 정보
+        self.npm_tags: list[tuple[str, str]] = []            # publish 마다 받은 (버전, 태그)
         self.allow_redeploy = allow_redeploy
         self.auth = auth
         self.put_log: list[str] = []
@@ -120,6 +122,14 @@ class FakeServer:
                 self.send_header("Content-Length", "0")
                 self.end_headers()
                 return False
+
+            def _npm_name(self) -> tuple[str, str] | None:
+                """npm 저장소의 패키지 정보 경로면 (저장소, 이름)."""
+                from urllib.parse import unquote
+                m = re.match(r"/repository/([^/]+)/(@[^/]+%2[fF][^/]+|[^@/][^/]*)$", self.path)
+                if m and outer.other_repos.get(m.group(1)) == "npm":
+                    return m.group(1), unquote(m.group(2))
+                return None
 
             def _file_for(self) -> Path | None:
                 path = self.path.split("?")[0]
@@ -149,6 +159,12 @@ class FakeServer:
                     repos += [{"name": n, "format": f, "type": "hosted"} for n, f in outer.other_repos.items()]
                     body = json.dumps(repos).encode()
                     return self._send(200, body, "application/json", head)
+                npm_key = self._npm_name()
+                if npm_key:
+                    doc = outer.npm_docs.get(npm_key)
+                    if doc is None:
+                        return self._send(404, b"not found", head=head)
+                    return self._send(200, json.dumps(doc).encode(), "application/json", head)
                 f = self._file_for()
                 if f is not None and f.is_file():
                     return self._send(200, f.read_bytes(), head=head)
@@ -180,6 +196,21 @@ class FakeServer:
                 data = self.rfile.read(length)
                 if not self._check_auth():
                     return
+                npm_key = self._npm_name()
+                if npm_key:   # npm publish: 패키지 정보 + base64 tgz 를 한 번에 받는다
+                    import base64
+                    body = json.loads(data)
+                    (version, manifest), = body["versions"].items()
+                    (fname, att), = body["_attachments"].items()
+                    assert base64.b64decode(att["data"]) and manifest["dist"]["shasum"], "tgz 가 비었다"
+                    doc = outer.npm_docs.setdefault(npm_key, {"name": npm_key[1], "versions": {}, "dist-tags": {}})
+                    if version in doc["versions"]:
+                        return self._send(403, b"cannot modify pre-existing version")
+                    doc["versions"][version] = manifest
+                    doc["dist-tags"].update(body["dist-tags"])
+                    outer.npm_tags += [(version, t) for t in body["dist-tags"]]
+                    outer.components.append((npm_key[0], "npm.publish", fname))
+                    return self._send(201)
                 f = self._file_for()
                 if f is None:
                     return self._send(404, b"no repo")

@@ -44,6 +44,35 @@ class ParseTests(unittest.TestCase):
         self.assertTrue(npm.wanted({"os": ["!win32"]}, platforms))      # linux 에는 맞는다
         self.assertFalse(npm.wanted({"os": ["!win32", "!linux"]}, platforms))
 
+    def test_npm_publish_versions_and_tags(self):
+        # 한 패키지의 여러 버전: 낮은 버전부터 올리고, 이미 있는 더 높은 버전을 latest 에서 밀어내지 않는다
+        from snk import upload
+        from snk.common import HttpClient
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            with FakeServer(d / "nx", nexus_repo="maven-hosted", other_repos={"npm-hosted": "npm"}) as nexus:
+                client = HttpClient()
+
+                def items(*versions, name="@scope/pkg"):
+                    out = []
+                    for v in versions:
+                        p = d / f"pkg-{v}.tgz"
+                        p.write_bytes(npm_tarball(name, v))
+                        out.append((f"_npm/{p.name}", p, *upload.npm_manifest(p)))
+                    return out
+
+                res = upload.publish_npm_package(client, nexus.url, "npm-hosted", "@scope/pkg",
+                                                 items("2.0.0", "1.0.0", "3.0.0-rc.1"))
+                self.assertEqual([r[1] for r in res], ["uploaded"] * 3)
+                self.assertEqual(nexus.npm_tags, [("1.0.0", "latest"), ("2.0.0", "latest"),
+                                                  ("3.0.0-rc.1", upload.NPM_OLDER_TAG)])
+                res = upload.publish_npm_package(client, nexus.url, "npm-hosted", "@scope/pkg",
+                                                 items("1.0.0", "1.5.0"))
+                self.assertEqual([r[1] for r in res], ["skipped", "uploaded"])
+                self.assertEqual(nexus.npm_tags[-1], ("1.5.0", upload.NPM_OLDER_TAG))
+                self.assertEqual(nexus.npm_docs[("npm-hosted", "@scope/pkg")]["dist-tags"]["latest"], "2.0.0")
+                self.assertTrue(any(p.endswith("/@scope%2fpkg") for m, p in nexus.requests if m == "PUT"))
+
     def test_npm_lock_versions(self):
         v3 = {"lockfileVersion": 3, "packages": {
             "": {"name": "app"},
@@ -148,11 +177,13 @@ class NpmTests(Base):
             self.assertIn("npm hosted 가 아닙니다", text)
             rc, text = run_cli(*args, "--npm-repo", "npm-hosted")
             self.assertEqual(rc, 0, text)
-            self.assertEqual(sorted(nexus.components), [("npm-hosted", "npm.asset", "left-1.0.0.tgz"),
-                                                        ("npm-hosted", "npm.asset", "native-linux-x64-1.0.0.tgz")])
-            rc, text = run_cli(*args, "--npm-repo", "npm-hosted")     # 재배포 금지: 건너뛰고 성공
+            self.assertEqual(sorted(nexus.components), [("npm-hosted", "npm.publish", "left-1.0.0.tgz"),
+                                                        ("npm-hosted", "npm.publish", "native-linux-x64-1.0.0.tgz")])
+            self.assertEqual(nexus.npm_docs[("npm-hosted", "left")]["dist-tags"], {"latest": "1.0.0"})
+            rc, text = run_cli(*args, "--npm-repo", "npm-hosted")     # 이미 있는 버전은 올리지 않고 건너뛴다
             self.assertEqual(rc, 0, text)
             self.assertEqual(len(json.loads((self.tmp / "r.json").read_text())["skipped"]), 2)
+            self.assertEqual(len(nexus.components), 2)
 
             # GUI 의 종류별 탭: 폴더에 다른 종류가 섞여 있어도 고른 종류만 올리고, 다른 저장소는 묻지 않는다
             jar = self.out / "org/demo/demo/1.0/demo-1.0.pom"

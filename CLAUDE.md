@@ -105,7 +105,7 @@
 
 ## 테스트
 ```bash
-python -m unittest discover -s tests -t .   # 54개, 약 7분 (gradle 필요; Gradle 9 는 JDK 17+)
+python -m unittest discover -s tests -t .   # 56개, 약 7분 (gradle 필요; Gradle 9 는 JDK 17+)
 ```
 
 ## 실제 환경에서 확인한 것 (2026-10-13, Windows 11, Maven 3.9.16, Gradle 9.8, JDK 17, Python 3.15)
@@ -143,6 +143,11 @@ python -m unittest discover -s tests -t .   # 54개, 약 7분 (gradle 필요; Gr
    Docker 커넥터에 Basic 인증으로 올라가는지, Nexus 가 새로 만든 index 를 받아 주는지, 받은 tar 가 실제 `docker load` 로 읽히는지.
    npm 은 2026-11-30 사용자의 폐쇄망 Nexus 에서 확인했다: 219개 중 업로드 196, 건너뜀 23, 실패 0.
    건너뛴 것은 이미 있던 jspdf 4.2.1 묶음 등이며, 실제 Nexus 의 400 문구가 `upload._SKIP_RE` 에 맞았다.
+   그런데 components API 로 올린 npm 은 Nexus 메타데이터가 없어 Nexus 에서 작업을 돌려야 했다는 보고가 있어 (2026-12-01),
+   `npm publish` 와 같은 방식(`upload.publish_npm_package`: 패키지 정보 + base64 tgz 를 `PUT /repository/<repo>/<이름>`)으로
+   바꿨다. **실제 Nexus 로는 아직 확인하지 않았다** (가짜 서버로만 시험). 이미 있는 버전은 GET 으로 보고 올리지 않는다.
+   한 패키지의 버전은 낮은 것부터 올리고, 이미 있는 latest 보다 낮거나 prerelease 이면 `latest` 대신
+   `sneakernet-older` 태그로 올린다 (레지스트리는 dist-tags 가 하나는 있어야 받는다).
 1. **폐쇄망 빌드 실패 원인 확정**: 사용자의 Docker 빌드(`mvn clean package -DskipTests -B -o`)가 실패했다.
    처음에는 다른 프로젝트(Keycloak 26.0.0)의 pom으로 수집했던 것이 원인 중 하나였고, 올바른 pom으로 다시 한 뒤에도 실패한다고 한다.
    새 오류 로그는 아직 받지 못했다. 후보: (a) `-o` 오프라인 모드, (b) 업로드한 hosted 저장소가 빌드가 쓰는 group(`maven-public`)의

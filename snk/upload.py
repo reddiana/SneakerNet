@@ -1,16 +1,20 @@
 """upload 서브커맨드: 반입 디렉토리를 Nexus Repository 3 의 hosted 저장소에 올린다.
 
-Maven 레이아웃 파일은 maven2 저장소에 HTTP PUT, _npm / _pypi 는 components API, _docker 는 레지스트리 API 로 올린다.
+Maven 레이아웃 파일은 maven2 저장소에 HTTP PUT, _npm 은 npm publish 와 같은 방식(패키지 정보 + tgz 를 PUT),
+_pypi 는 components API, _docker 는 레지스트리 API 로 올린다.
 
 표준 라이브러리만 사용하므로 폐쇄망 PC 에 별도 설치가 필요 없다.
 """
 from __future__ import annotations
 
+import base64
 import getpass
+import hashlib
 import json
 import os
 import re
 import sys
+import tarfile
 import threading
 import uuid
 from concurrent.futures import ThreadPoolExecutor
@@ -20,7 +24,8 @@ from urllib.parse import quote
 from . import docker, envinfo
 from .common import BundlerError, HttpClient, is_junk, log
 
-_SKIP_RE = re.compile(r"does not allow updating|cannot be updated|already exists", re.I)
+_SKIP_RE = re.compile(r"does not allow updating|cannot be updated|already exists|pre-existing version|"
+                      r"cannot publish over", re.I)
 
 
 class FatalUploadError(BundlerError):
@@ -175,7 +180,7 @@ def put_file(client: HttpClient, base: str, rel: str, path: Path, check_exists: 
 
 
 def post_component(client: HttpClient, url: str, repo: str, fmt: str, path: Path) -> tuple[str, str]:
-    """npm tarball / Python 배포 파일을 components API 로 올린다 (Nexus 가 파일 안의 이름과 버전을 읽는다)."""
+    """Python 배포 파일을 components API 로 올린다 (Nexus 가 파일 안의 이름과 버전을 읽는다)."""
     boundary = "----sneakernet" + uuid.uuid4().hex
     head = (f'--{boundary}\r\nContent-Disposition: form-data; name="{fmt}.asset"; filename="{path.name}"\r\n'
             "Content-Type: application/octet-stream\r\n\r\n").encode("utf-8")
@@ -205,6 +210,117 @@ def post_component(client: HttpClient, url: str, repo: str, fmt: str, path: Path
     if status == 404:
         raise FatalUploadError(f"HTTP 404: 저장소 {repo!r} 를 찾을 수 없습니다.")
     return "failed", f"HTTP {status} {msg}"
+
+
+# ----------------------------------------------------------- npm: npm publish 와 같은 방식
+
+# 이미 올라가 있는 더 높은 버전을 latest 에서 밀어내지 않도록, 낮은 버전은 이 태그로 올린다
+# (npm publish --tag 와 같다. 레지스트리는 dist-tags 가 하나는 있어야 받는다).
+NPM_OLDER_TAG = "sneakernet-older"
+
+
+def npm_manifest(path: Path) -> tuple[dict, str]:
+    """tgz 안의 package.json 과 README 내용. package.json 이 없으면 BundlerError."""
+    try:
+        with tarfile.open(path, "r:gz") as tar:
+            members = [m for m in tar.getmembers() if m.isfile() and m.name.count("/") == 1]
+            pkg_m = next((m for m in members if m.name.endswith("/package.json")), None)
+            if pkg_m is None:
+                raise BundlerError(f"tgz 안에 package.json 이 없습니다: {path.name}")
+            pkg = json.loads(tar.extractfile(pkg_m).read().decode("utf-8-sig"))
+            readme_m = next((m for m in members if m.name.split("/", 1)[1].lower().startswith("readme")), None)
+            readme = tar.extractfile(readme_m).read()[:65536].decode("utf-8", errors="replace") if readme_m else ""
+    except (tarfile.TarError, OSError, ValueError, UnicodeDecodeError) as e:
+        raise BundlerError(f"npm tgz 를 읽지 못했습니다 {path.name}: {e}") from None
+    if not pkg.get("name") or not pkg.get("version"):
+        raise BundlerError(f"package.json 에 name / version 이 없습니다: {path.name}")
+    return pkg, readme
+
+
+def semver_key(version: str) -> tuple:
+    """정식 버전이 같은 번호의 prerelease 보다 높다. 숫자 식별자는 숫자로, 나머지는 글자로 비교한다."""
+    core, _, pre = version.split("+", 1)[0].partition("-")
+    nums = tuple(int(x) if x.isdigit() else 0 for x in (core.split(".") + ["0", "0"])[:3])
+    if not pre:
+        return nums + (1,)
+    ids = tuple((0, int(x), "") if x.isdigit() else (1, 0, x) for x in pre.split("."))
+    return nums + (0,) + ids
+
+
+def npm_packument_url(url: str, repo: str, name: str) -> str:
+    return f"{url}/repository/{quote(repo, safe='')}/{quote(name, safe='@/').replace('/', '%2f')}"
+
+
+def publish_npm_package(client: HttpClient, url: str, repo: str, name: str,
+                        items: list[tuple[str, Path, dict, str]]) -> list[tuple[str, str, str]]:
+    """한 패키지의 여러 버전을 낮은 버전부터 차례로 올린다. [(rel, 상태, 설명)].
+
+    npm publish 처럼 패키지 정보(JSON)와 tgz(base64)를 한 번에 PUT 해서 Nexus 가 메타데이터를 바로 갱신하게 한다.
+    (components API 로 올리면 Nexus 의 메타데이터 작업을 따로 돌려야 했다, 2026-12-01 보고.)
+    이미 있는 버전은 올리지 않는다.
+    """
+    doc_url = npm_packument_url(url, repo, name)
+    status, body = client.get(doc_url)
+    if status in (401, 403):
+        raise FatalUploadError(f"HTTP {status}: 인증/권한 오류입니다. 계정과 저장소 {repo!r} 의 권한을 확인하세요.")
+    existing: dict = {}
+    latest = ""
+    if status == 200:
+        try:
+            doc = json.loads(body.decode("utf-8"))
+            existing = doc.get("versions") or {}
+            latest = (doc.get("dist-tags") or {}).get("latest", "")
+        except ValueError:
+            pass
+    out = []
+    base_name = name.rsplit("/", 1)[-1]
+    for rel, path, pkg, readme in sorted(items, key=lambda it: semver_key(it[2]["version"])):
+        version = pkg["version"]
+        if version in existing:
+            out.append((rel, "skipped", "이미 존재"))
+            continue
+        is_pre = "-" in version.split("+", 1)[0]
+        latest_is_pre = "-" in latest.split("+", 1)[0]
+        if not latest or (latest_is_pre and not is_pre) or (
+                is_pre == latest_is_pre and semver_key(version) > semver_key(latest)):
+            tag = "latest"
+        else:
+            tag = NPM_OLDER_TAG
+        data = path.read_bytes()
+        b64 = base64.b64encode(data).decode("ascii")
+        manifest = dict(pkg)
+        manifest.update({
+            "_id": f"{name}@{version}",
+            "dist": {"shasum": hashlib.sha1(data).hexdigest(),
+                     "integrity": "sha512-" + base64.b64encode(hashlib.sha512(data).digest()).decode("ascii"),
+                     "tarball": f"{url}/repository/{repo}/{name}/-/{base_name}-{version}.tgz"},
+        })
+        if readme:
+            manifest.setdefault("readme", readme)
+        payload = {"_id": name, "name": name, "description": pkg.get("description", ""),
+                   "dist-tags": {tag: version}, "versions": {version: manifest},
+                   "_attachments": {f"{name}-{version}.tgz": {"content_type": "application/octet-stream",
+                                                              "data": b64, "length": len(data)}}}
+        if readme:
+            payload["readme"] = readme
+        raw = json.dumps(payload).encode("utf-8")
+        status, resp = client.request("PUT", doc_url, data=raw,
+                                      headers={"Content-Type": "application/json", "npm-command": "publish"})
+        msg = resp.decode("utf-8", errors="replace").strip().replace("\n", " ")[:200]
+        if status in (200, 201, 204):
+            out.append((rel, "uploaded", ""))
+            existing[version] = True
+            if tag == "latest":
+                latest = version
+        elif status in (400, 403, 409) and _SKIP_RE.search(msg):
+            out.append((rel, "skipped", "재배포 금지 저장소에 이미 존재"))
+        elif status in (401, 403):
+            raise FatalUploadError(f"HTTP {status}: 인증/권한 오류입니다. 계정과 저장소 {repo!r} 의 업로드 권한을 확인하세요.")
+        elif status == 404:
+            raise FatalUploadError(f"HTTP 404: 저장소 {repo!r} 를 찾을 수 없습니다.")
+        else:
+            out.append((rel, "failed", f"HTTP {status} {msg}"))
+    return out
 
 
 KINDS = {"maven": "Maven / Gradle 라이브러리", "npm": "npm 패키지", "pypi": "Python 패키지", "docker": "Docker 이미지"}
@@ -291,25 +407,21 @@ def run(args) -> int:
     lock = threading.Lock()
     stop = threading.Event()
     done = [0]
-    components = [(p.relative_to(root).as_posix(), p) for p in npm_files + pypi_files]
-    total = len(files) + len(components)
-
-    def work(item):
-        rel, path = item
-        if stop.is_set():
-            return
+    components = [(p.relative_to(root).as_posix(), p) for p in pypi_files]
+    # npm 은 패키지마다 한 작업으로 묶는다 (한 패키지의 버전들을 낮은 것부터 차례로 올려야 latest 가 맞다)
+    npm_groups: dict[str, list] = {}
+    for p in npm_files:
+        rel = p.relative_to(root).as_posix()
         try:
-            if rel.startswith("_npm/"):
-                state, detail = post_component(client, url, args.npm_repo, "npm", path)
-            elif rel.startswith("_pypi/"):
-                state, detail = post_component(client, url, args.pypi_repo, "pypi", path)
-            else:
-                state, detail = put_file(client, base, rel, path, args.check_exists)
-        except FatalUploadError as e:
-            stop.set()
-            raise e
+            pkg, readme = npm_manifest(p)
         except BundlerError as e:
-            state, detail = "failed", str(e)
+            results["failed"].append({"path": rel, "detail": str(e)})
+            log.error("실패: %s (%s)", rel, e)
+            continue
+        npm_groups.setdefault(pkg["name"], []).append((rel, p, pkg, readme))
+    total = len(files) + len(components) + len(npm_files)
+
+    def record(rel: str, state: str, detail: str) -> None:
         with lock:
             results[state].append({"path": rel, "detail": detail})
             done[0] += 1
@@ -318,11 +430,37 @@ def run(args) -> int:
             if done[0] % 200 == 0:
                 print(f"  진행 {done[0]}/{total}")
 
+    def work(item):
+        rel, path = item
+        if stop.is_set():
+            return
+        try:
+            if rel.startswith("_npm/"):
+                try:
+                    outcome = publish_npm_package(client, url, args.npm_repo, rel[len("_npm/"):], path)
+                except BundlerError as e:
+                    if isinstance(e, FatalUploadError):
+                        raise
+                    outcome = [(r, "failed", str(e)) for r, *_ in path]
+                for r, state, detail in outcome:
+                    record(r, state, detail)
+                return
+            if rel.startswith("_pypi/"):
+                state, detail = post_component(client, url, args.pypi_repo, "pypi", path)
+            else:
+                state, detail = put_file(client, base, rel, path, args.check_exists)
+        except FatalUploadError as e:
+            stop.set()
+            raise e
+        except BundlerError as e:
+            state, detail = "failed", str(e)
+        record(rel, state, detail)
+
     phases: dict[int, list] = {}
     for item in files:
         phases.setdefault(priority(item[0]), []).append(item)
-    if components:
-        phases[9] = components
+    if components or npm_groups:
+        phases[9] = components + [(f"_npm/{name}", items) for name, items in sorted(npm_groups.items())]
     fatal = None
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
         for prio in sorted(phases):

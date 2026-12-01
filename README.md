@@ -280,7 +280,7 @@ bundle/
   tar로 묶습니다: OCI 이미지 레이아웃(`oci-layout`, `index.json`, `blobs/sha256/`)에 옛 Docker가 읽는 `manifest.json`을 함께
   넣습니다. 레이어는 받은 압축 상태 그대로입니다. 업로드는 이 tar에서 블롭을 꺼내 올리며, 여러 플랫폼을 받았으면
   받은 것만 담은 목록(index)을 새로 만들어 올립니다.
-- **업로드**: npm / Python은 Nexus의 components API(`/service/rest/v1/components`), Docker는 레지스트리 API로 올립니다.
+- **업로드**: npm은 `npm publish`와 같은 방식(패키지 정보와 tgz를 함께 `PUT`)으로 올려 Nexus가 메타데이터를 바로 만듭니다. 이미 있는 버전은 건너뛰고, 이미 있는 더 높은 버전이 `latest`에서 밀려나지 않도록 낮은 버전은 `sneakernet-older` 태그로 올립니다. Python은 Nexus의 components API(`/service/rest/v1/components`), Docker는 레지스트리 API로 올립니다.
 
 ## 한계 (알아 두세요)
 
