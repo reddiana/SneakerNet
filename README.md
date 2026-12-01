@@ -318,6 +318,9 @@ bundle/
 - **HTTPS 인증서 오류(`PKIX path building failed`)**: Java 1.7처럼 오래된 JDK로 Maven을 실행하면 납니다
   (Step 1은 17 미만의 설치된 JDK를 쓰지 않고 JDK 17을 받아 씁니다). 회사 SSL 검사로 같은 오류가 나면
   Windows 인증서 저장소(`-Djavax.net.ssl.trustStoreType=Windows-ROOT`)를 쓰도록 해서 자동으로 한 번 더 실행합니다.
+- **Red Hat 빌드(`.redhat-` 버전)**: Red Hat GA 저장소에서 받습니다. 다만 Red Hat POM 이 공개되지 않은 버전을 가리키는 경우가 있어
+  (예: `commons-digester 2.1.0.redhat-00004` → `commons-beanutils 1.8.3.redhat-7`) 그 의존성은 받지 못합니다.
+  프로젝트 pom 으로 받으면 BOM 이 버전을 정해 주어 괜찮을 수 있고, 아니면 공개된 버전을 좌표로 따로 받으세요.
 - SNAPSHOT, 인증이 필요한 사내 저장소, Gradle Wrapper 배포본, sources/javadoc은 포함하지 않습니다.
 - 라이선스/보안 점검은 하지 않습니다 (`_artifacts.csv`를 점검 도구에 넘길 수 있습니다).
 

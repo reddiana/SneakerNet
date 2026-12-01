@@ -178,6 +178,8 @@ python -m unittest discover -s tests -t .   # 56개, 약 7분 (gradle 필요; Gr
 - 탈락 버전은 POM/jar/.module 까지만 수집 (그 버전의 전이 의존성은 교차 해석 범위에서만)
 - `pom.xml`에 버전이 없는 기본 플러그인은 수집한 PC의 Maven 버전 기준으로 받는다
 - Python 3.13, 3.15 에서만 테스트함
+- Red Hat POM 은 공개되지 않은 `.redhat-` 버전을 가리키기도 한다 (2026-12-02: digester 2.1.0.redhat-00004 →
+  beanutils 1.8.3.redhat-7, Red Hat GA / early-access / JBoss 공개 저장소 어디에도 없음). 저장소 추가로 풀 수 없다.
 
 ## 작업 시 주의
 - 테스트가 실패하면 먼저 `logs/` (collect 의 `--work-dir`)와 `_report.txt` 를 본다.
