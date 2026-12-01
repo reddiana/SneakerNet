@@ -83,7 +83,9 @@
   전체 크기는 해석이 끝나기 전에는 알 수 없어 보여 주지 않는다. npm 은 패키지별 해석과 다운로드 10% 마다 찍는다.
 - 회사 SSL 검사가 있으면 Python(Windows 인증서 저장소)은 되는데 Java 는 `PKIX path building failed` 로 실패한다.
   `common.run_java_cmd`(mvn/gradle 실행)가 이를 보면 `-Djavax.net.ssl.trustStoreType=Windows-ROOT` 를 넣어 다시 실행하고,
-  이후 실행에는 처음부터 넣는다 (2026-12-01, 동료 PC 에서 Java 1.7 + Maven 3.6.3 으로 발생. 동료 버전은 자동 JDK 선택 전이었다).
+  이후 실행에는 처음부터 넣는다 (대비용, 실제 SSL 검사 환경에서는 아직 시험하지 못했다).
+  2026-12-01 동료 PC 의 같은 오류는 자동 JDK 선택 전 버전이 설치된 Java 1.7 을 써서 생긴 것이었다
+  (Java 1.8 + 권장 Maven 으로 올리자 해결). 지금은 `tools.MIN_JAVA` 미만이면 JDK 17 을 받아 쓴다.
 - `tests/data/pom.xml`, `tests/data/mvn_build_result.txt` 는 테스트가 아니라 사용자가 문제 분석용으로 넣어 둔 자료다.
 
 ## 테스트
