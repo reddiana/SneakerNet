@@ -97,12 +97,14 @@ def resolve_project(project_dir: Path, work: Path, repos: list[dict], platform: 
 
 # ----------------------------------------------------------- 좌표 목록 해석
 
-def synthetic_build(gavs: list[GAV]) -> str:
+def synthetic_build(gavs: list[GAV], pom_only: set[GAV] | None = None) -> str:
     """좌표 하나당 configuration 하나 (서로 독립적으로 해석).
 
     configuration 에 java 런타임 클래스패스와 같은 속성을 준다. 속성이 없으면 Gradle 모듈 메타데이터에
     변형이 여럿인 라이브러리(guava 의 jre / android 등)에서 변형을 고르지 못해 해석이 실패한다.
     java-base 는 그 속성들의 호환/우선순위 규칙을 등록할 뿐 configuration 을 만들지 않는다.
+    jar 가 없는 좌표(parent / BOM, pom_only)는 platform() 으로 넣는다. junit-bom 처럼 .module 에 platform 변형만
+    있는 BOM 은 library 속성으로는 고를 변형이 없어 실패한다.
     """
     lines = ["// 자동 생성: 좌표 목록 해석용", "apply plugin: 'java-base'",
              "def jvmRuntime = { Configuration c ->",
@@ -121,7 +123,8 @@ def synthetic_build(gavs: list[GAV]) -> str:
         lines.append(f"    create('c{i}') {{ jvmRuntime(it) }}")
     lines += ["}", "dependencies {"]
     for i, g in enumerate(safe):
-        lines.append(f"    add('c{i}', '{g}')")
+        dep = f"platform('{g}')" if g in (pom_only or set()) else f"'{g}'"
+        lines.append(f"    add('c{i}', {dep})")
     lines.append("}")
     return "\n".join(lines) + "\n"
 
@@ -134,7 +137,7 @@ def single_build(gav: GAV) -> str:
 
 def resolve_coordinates(gavs: list[GAV], work: Path, repos: list[dict], platform: dict | None,
                         host_key: str, gradle: str, logdir: Path, tag: str,
-                        strict: bool = False) -> GradleResult | None:
+                        pom_only: set[GAV] | None = None, strict: bool = False) -> GradleResult | None:
     """좌표 목록을 Gradle 로 해석한다. strict 가 아니면 실패해도 경고만 남긴다(교차 해석 단계)."""
     gavs = sorted(set(gavs))
     if not gavs:
@@ -143,7 +146,7 @@ def resolve_coordinates(gavs: list[GAV], work: Path, repos: list[dict], platform
     shutil.rmtree(proj, ignore_errors=True)
     proj.mkdir(parents=True)
     (proj / "settings.gradle").write_text("rootProject.name = 'bundler-coords'\n", encoding="utf-8")
-    (proj / "build.gradle").write_text(synthetic_build(gavs), encoding="utf-8")
+    (proj / "build.gradle").write_text(synthetic_build(gavs, pom_only), encoding="utf-8")
     try:
         names = [str(g) for g in gavs if all(_SAFE_PART.match(p) for p in (g.group, g.artifact, g.version))]
         result = _run(proj, work, repos, platform, host_key, gradle, logdir, tag, names)

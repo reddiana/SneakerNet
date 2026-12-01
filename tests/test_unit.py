@@ -5,7 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from snk import enrich, maven, normalize  # noqa: E402
+from snk import enrich, gradle, maven, normalize  # noqa: E402
 from snk.common import (GAV, BundlerError, file_matches_platforms, is_junk, load_config,  # noqa: E402
                              select_platforms, version_key)
 
@@ -152,6 +152,18 @@ class UnitTests(unittest.TestCase):
             self.assertIn("maven.google.com", text)
             self.assertIn("plugins.gradle.org", text)
             self.assertIn("<pluginRepositories>", text)
+
+    def test_pom_only_coordinates(self):
+        # parent / BOM (packaging pom) 좌표: Gradle 은 platform() 으로, 패키징은 POM 에서 읽는다
+        gavs = [GAV("a", "b", "1"), GAV("org.junit", "junit-bom", "5.11.4")]
+        build = gradle.synthetic_build(gavs, pom_only={gavs[1]})
+        self.assertIn("add('c0', 'a:b:1')", build)
+        self.assertIn("add('c1', platform('org.junit:junit-bom:5.11.4'))", build)
+        pom = (b'<project xmlns="http://maven.apache.org/POM/4.0.0"><parent><groupId>p</groupId>'
+               b'<artifactId>q</artifactId><version>1</version></parent><artifactId>x</artifactId>'
+               b'<packaging>pom</packaging></project>')
+        self.assertEqual(enrich.parse_pom_bytes(pom).packaging, "pom")
+        self.assertEqual(enrich.parse_pom_bytes(b"<project><artifactId>y</artifactId></project>").packaging, "jar")
 
 
 if __name__ == "__main__":

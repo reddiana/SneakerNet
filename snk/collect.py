@@ -12,7 +12,7 @@ from pathlib import Path
 from . import docker, envinfo, gradle, maven, normalize, npm, pypi
 from .common import (GAV, BundlerError, HttpClient, Ticker, host_platform_key, load_config, log,
                      select_platforms)
-from .enrich import Enricher
+from .enrich import Enricher, parse_pom_bytes
 from .tools import Toolchain
 
 
@@ -107,8 +107,13 @@ def describe_missing(coords: list[GAV], repos: list[dict], client: HttpClient, s
     return missing
 
 
-def missing_coordinates(coords: list[GAV], repos: list[dict], client: HttpClient, source: str = "") -> dict[GAV, str]:
-    """저장소에 없는 것이 확실한 좌표 → 설명('오류:' 로 시작하는 줄들)."""
+def missing_coordinates(coords: list[GAV], repos: list[dict], client: HttpClient, source: str = "",
+                        packaging: dict[GAV, str] | None = None) -> dict[GAV, str]:
+    """저장소에 없는 것이 확실한 좌표 → 설명('오류:' 로 시작하는 줄들).
+
+    packaging 을 주면 POM 을 받아 읽어 좌표의 <packaging> 을 채운다. parent / BOM 처럼 jar 가 없는(pom) 좌표는
+    Maven 에서 <type>pom</type>, Gradle 에서 platform() 으로 해석해야 하기 때문이다.
+    """
     missing: dict[GAV, str] = {}
     ticker = Ticker("저장소에 있는지 확인: 좌표", len(coords)) if len(coords) > 20 else None
     if ticker:
@@ -117,7 +122,15 @@ def missing_coordinates(coords: list[GAV], repos: list[dict], client: HttpClient
     def absent(gav: GAV) -> bool:
         try:
             for repo in repos:   # 한 곳에라도 있으면 더 묻지 않는다
-                if client.head(repo["url"] + gav.file("pom")) != 404:
+                url = repo["url"] + gav.file("pom")
+                if packaging is None:
+                    if client.head(url) != 404:
+                        return False
+                    continue
+                code, body = client.get(url)
+                if code == 200 and (info := parse_pom_bytes(body, url)):
+                    packaging[gav] = info.packaging
+                if code != 404:
                     return False
             return True
         finally:
@@ -220,7 +233,7 @@ def pom_literal_gavs(source: str) -> list[GAV]:
 
 def _collect_java(args, cfg: dict, platforms: list[dict], host: str, inputs: list[Path], kinds: list[str],
                   coords: list[GAV], out: Path, work: Path, checker: HttpClient, warnings: list[str],
-                  failed: dict[str, str], chain: Toolchain):
+                  failed: dict[str, str], chain: Toolchain, pom_only: set[GAV] | None = None):
     """Maven / Gradle 입력과 단일 좌표를 해석해 stage 에 모으고 보강한다. (stage, origins, enricher) 를 돌려준다."""
     repos = cfg["repositories"]
     logdir = work / "logs"
@@ -295,10 +308,11 @@ def _collect_java(args, cfg: dict, platforms: list[dict], host: str, inputs: lis
             tag = f"coords-{plat['key']}"
             if mvn:
                 for gav, why in maven.resolve_coordinates(coords, work, repos, plat, host, mvn, logdir, tag,
-                                                          strict=True).items():
+                                                          pom_only=pom_only, strict=True).items():
                     reasons.setdefault(gav, []).append(f"Maven [{plat['key']}]: {why} (로그: {logdir / f'maven-{tag}.log'})")
             if grd:
-                gres = gradle.resolve_coordinates(coords, work, repos, plat, host, grd, logdir, tag, strict=True)
+                gres = gradle.resolve_coordinates(coords, work, repos, plat, host, grd, logdir, tag,
+                                                  pom_only=pom_only, strict=True)
                 for gav, why in gradle.failed_coordinates(gres, coords).items():
                     reasons.setdefault(gav, []).append(f"Gradle [{plat['key']}]: {why} (로그: {logdir / f'gradle-{tag}.log'})")
         for gav, whys in sorted(reasons.items()):
@@ -311,17 +325,17 @@ def _collect_java(args, cfg: dict, platforms: list[dict], host: str, inputs: lis
         gradle_losers = gradle_requested - gradle_selected
         roots_for_maven |= gradle_losers
         have = normalize.scan_gavs(stage)
+        no_jar = {g for g in have if not any(f.endswith((".jar", ".aar", ".war")) for f in have[g])}
         if roots_for_gradle:
             if grd:
-                gradle.resolve_coordinates(sorted(roots_for_gradle), work, repos, None, host, grd, logdir, "cross")
+                gradle.resolve_coordinates(sorted(roots_for_gradle), work, repos, None, host, grd, logdir, "cross",
+                                           pom_only=roots_for_gradle & no_jar)
             else:
                 warnings.append("gradle 이 없어 Gradle 소비자용 교차 해석을 건너뛰었습니다.")
         if roots_for_maven:
             if mvn:
-                pom_only = {g for g in roots_for_maven
-                            if g in have and not any(f.endswith((".jar", ".aar", ".war")) for f in have[g])}
                 maven.resolve_coordinates(sorted(roots_for_maven), work, repos, None, host, mvn, logdir, "cross",
-                                          pom_only=pom_only)
+                                          pom_only=roots_for_maven & no_jar)
             else:
                 warnings.append("mvn 이 없어 Maven 소비자용 교차 해석을 건너뛰었습니다.")
         import_all()
@@ -372,7 +386,8 @@ def run(args) -> int:
     # 직접 적은 것이 저장소에 있는지 먼저 확인한다. 없는 것은 빼고 나머지를 받는다 (모두 없으면 받지 않고 끝낸다).
     checker = HttpClient(no_proxy=args.no_proxy, timeout=20, retries=1)
     failed: dict[str, str] = {}   # 받지 못한 것 → 설명('오류:' 줄들). 끝에 모아 보여 준다.
-    checks = [(missing_coordinates(coords, repos, checker), "찾아본 저장소: " + ", ".join(r["id"] for r in repos)),
+    coord_packaging: dict[GAV, str] = {}
+    checks = [(missing_coordinates(coords, repos, checker, packaging=coord_packaging), "찾아본 저장소: " + ", ".join(r["id"] for r in repos)),
               (npm.check_specs(npm_specs, npm_registry, checker), f"찾아본 npm 저장소: {npm_registry}"),
               (pypi.check_specs(pypi_specs, pypi_index, checker), f"찾아본 PyPI 색인: {pypi_index}"),
               (docker.check_refs(images, args.no_proxy), "")]
@@ -416,7 +431,8 @@ def run(args) -> int:
     if java_inputs or coords:
         stage, origins, enricher = _collect_java(args, cfg, platforms, host, java_inputs,
                                                  [k for k in kinds if k in ("maven", "gradle")], coords, out, work,
-                                                 checker, warnings, failed, chain)
+                                                 checker, warnings, failed, chain,
+                                                 pom_only={g for g, p in coord_packaging.items() if p == "pom"})
         shutil.copytree(stage, out, dirs_exist_ok=True)
         for f in sorted(stage.rglob("*")):
             if f.is_file():

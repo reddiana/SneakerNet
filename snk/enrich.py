@@ -70,13 +70,21 @@ class PomInfo:
 def parse_pom(path: Path) -> PomInfo | None:
     try:
         data = path.read_bytes()
+    except OSError as e:
+        log.warning("POM 파싱 실패 %s: %s", path, e)
+        return None
+    return parse_pom_bytes(data, str(path))
+
+
+def parse_pom_bytes(data: bytes, name: str = "") -> PomInfo | None:
+    try:
         try:
             root = ET.fromstring(data)
         except ET.ParseError:
             # 오래된 POM 은 &oslash; 같은 HTML 엔티티를 쓴다 (Maven 은 관대하게 읽는다).
             root = ET.fromstring(_ENTITY_RE.sub(_html_entity_to_charref, data))
-    except (ET.ParseError, OSError) as e:
-        log.warning("POM 파싱 실패 %s: %s", path, e)
+    except ET.ParseError as e:
+        log.warning("POM 파싱 실패 %s: %s", name, e)
         return None
     parent_el = _child(root, "parent")
     parent = None
