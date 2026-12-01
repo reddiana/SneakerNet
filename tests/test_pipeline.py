@@ -322,6 +322,8 @@ class CollectEndToEnd(PipelineBase):
         self.assertIn("오류: 버전 9.9 은(는) 없습니다: com.example:lib-a:9.9", text)
         self.assertIn("오류: 해석하지 못했습니다: com.example:broken:1.0", text)
         self.assertIn("no.such:dep:1.0", text)
+        self.assertIn("com.example:broken:1.0 이(가) 요구하는 것이 설정된 저장소 어디에도 없습니다", text)
+        self.assertIn("이런 라이브러리는 없습니다: no.such:dep:1.0", text)
         self.assertNotIn("multi:1.0\n", text.split("[실패]")[1])
         self.assertIn("[실패]", (out / "_report.txt").read_text(encoding="utf-8"))
 
@@ -369,6 +371,29 @@ class CollectEndToEnd(PipelineBase):
         self.assertNotIn("my:app", text)                           # 프로젝트 자신과 goal 은 좌표로 보지 않는다
         self.assertNotIn("go-offline 은", text)
         self.assertNotIn("lib-c", text)
+
+    def test_missing_transitive_dependency_is_checked_in_every_repo(self):
+        # 실제 Maven 은 저장소 하나(central)만 적는다. 다른 저장소에도 없다는 것과 있는 버전을 직접 확인해 보여 준다.
+        from snk import collect
+        from snk.common import GAV, HttpClient
+        (self.repo_dir / "com/example/lib-a/maven-metadata.xml").write_text(
+            "<metadata><versioning><versions><version>1.0</version><version>7.7.redhat-6</version>"
+            + "".join(f"<version>{n}.0</version>" for n in range(2, 12)) + "</versions></versioning></metadata>")
+        whys = ["Maven [linux-x86_64]: The following artifacts could not be resolved: com.example:lib-a:jar:7.7 (absent): "
+                "Could not find artifact com.example:lib-a:jar:7.7 in central (https://repo.maven.apache.org/maven2/)",
+                "Gradle [linux-x86_64]: Could not find com.example:lib-a:7.7."]
+        top = GAV("com.example", "lib-b", "1.0")
+        with FakeServer(self.repo_dir) as srv:
+            repos = [{"id": "fake", "url": srv.url + "/"}, {"id": "other", "url": srv.url + "/"}]
+            lines = collect.missing_dependencies(top, whys, repos, HttpClient(no_proxy=True))
+            whys_found = ["Could not find com.example:lib-a:1.0."]   # 저장소에 있으면 아무것도 덧붙이지 않는다
+            self.assertEqual(collect.missing_dependencies(top, whys_found, repos, HttpClient(no_proxy=True)), [])
+        text = "\n".join(lines)
+        self.assertTrue(all(line.startswith("오류:") for line in lines), text)
+        self.assertIn("com.example:lib-b:1.0 이(가) 요구하는 것이 설정된 저장소 어디에도 없습니다 (찾아본 저장소: fake, other)", text)
+        self.assertIn("버전 7.7 은(는) 없습니다: com.example:lib-a:7.7", text)
+        self.assertIn("최근 버전: 4.0, 5.0", text)
+        self.assertIn("7.7 의 다른 판: 7.7.redhat-6", text)   # 최근 8개에 들지 못해도 같은 번호의 판은 보여 준다
 
     def test_unresolvable_dependency_is_an_error(self):
         bad = self.tmp / "bad/build.gradle"

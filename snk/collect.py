@@ -162,6 +162,12 @@ def missing_coordinates(coords: list[GAV], repos: list[dict], client: HttpClient
             recent = list(dict.fromkeys(versions))[-8:]   # 메타데이터에 적힌 순서(출시 순)
             missing[gav] = (f"오류: 버전 {gav.version} 은(는) 없습니다: {gav}{where}\n"
                             f"오류:   {gav.group}:{gav.artifact} 의 최근 버전: {', '.join(recent)}")
+            # 1.8.3.redhat-7 처럼 빌드 번호만 다른 판이 있으면 그것도 보여 준다 (최근 버전 목록에는 잘 안 나온다)
+            if (base := re.match(r"\d+(?:\.\d+)*", gav.version)) and "." in base.group():
+                same = [v for v in dict.fromkeys(versions)
+                        if v not in recent and re.match(rf"{re.escape(base.group())}(?![\d])", v)]
+                if same:
+                    missing[gav] += f"\n오류:   {base.group()} 의 다른 판: {', '.join(same[-8:])}"
         else:
             missing[gav] = (f"오류: 이런 라이브러리는 없습니다: {gav}{where}\n"
                             f"오류:   group 과 artifact 의 철자를 확인하세요.")
@@ -188,6 +194,22 @@ def not_found_gavs(text: str) -> list[GAV]:
             if gav not in found:
                 found.append(gav)
     return found
+
+
+def missing_dependencies(gav: GAV, whys: list[str], repos: list[dict], client: HttpClient) -> list[str]:
+    """좌표 해석이 실패한 이유에 나온 "찾지 못한" 좌표 중 저장소에 정말 없는 것을 설명하는 줄들.
+
+    Maven 은 오류에 저장소 하나(central 등)만 적어 다른 저장소는 안 본 것처럼 보이므로, 모든 저장소에 직접 물어본다.
+    """
+    suspects = [g for g in not_found_gavs("\n".join(whys)) if g != gav]
+    missing = missing_coordinates(suspects, repos, client)
+    if not missing:
+        return []
+    lines = [f"오류:   {gav} 이(가) 요구하는 것이 설정된 저장소 어디에도 없습니다 "
+             f"(찾아본 저장소: {', '.join(r['id'] for r in repos)}):"]
+    for text in missing.values():
+        lines += ["오류:     " + line.removeprefix("오류:").strip() for line in text.splitlines()]
+    return lines
 
 
 def explain_failure(error: BundlerError, path: Path, logfile: Path, repos: list[dict], client: HttpClient) -> BundlerError:
@@ -317,6 +339,7 @@ def _collect_java(args, cfg: dict, platforms: list[dict], host: str, inputs: lis
                     reasons.setdefault(gav, []).append(f"Gradle [{plat['key']}]: {why} (로그: {logdir / f'gradle-{tag}.log'})")
         for gav, whys in sorted(reasons.items()):
             failed[str(gav)] = (f"오류: 해석하지 못했습니다: {gav}\n"
+                                + "".join(f"{m}\n" for m in missing_dependencies(gav, whys, repos, checker))
                                 + "\n".join(f"오류:   {w}" for w in dict.fromkeys(whys)))
         import_all()
 
