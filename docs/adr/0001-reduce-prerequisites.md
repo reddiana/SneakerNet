@@ -47,8 +47,20 @@ JDK, Maven, Gradle, Node가 없으면 첫 다운로드 때 공식 배포처에�
 
 ### B. 도구를 Python과 함께 배포하기 (양쪽 PC)
 
-프로그램을 Python과 함께 배포 zip으로 나눠 주고, 반입용 zip에도 같은 Python을 넣는다.
-`Start sneakernet.bat`이 그것을 실행한다.
+프로그램을 Python과 함께 배포 zip으로 나눠 주고, 반입용 zip에는 같은 Python을 넣을지 물어서 넣는다.
+`Start sneakernet.bat`은 동봉한 Python이 있으면 그것을, 없으면 PC에 설치된 Python을 실행한다.
+
+반입용 zip에 Python을 넣을지 묻기:
+
+- 폐쇄망 PC에 Python이 있는지는 상황마다 다르고, 있으면 빼서 zip 크기를 줄일 수 있다.
+- `Create transfer zip...`을 누르면 저장 위치를 고르기 전에 묻는다. GUI 문구는 영어로 한다. 예:
+  "Include Python in the zip? Choose Yes if the air-gapped PC may not have Python. The zip gets about 20 MB bigger."
+- 기본값은 **포함**이다. 빼고 반입했는데 Python이 없으면 다시 반입해야 한다.
+- zip의 `READ ME FIRST.txt`는 지금 "Python 3 required"라고 적혀 있으므로, 선택에 맞게 바꾼다.
+- 포함한 zip과 뺀 zip을 모두 시험해야 한다.
+- 배포 zip에는 이 질문이 없다. Python이 없으면 GUI가 뜨지 않으므로, 동료에게 줄 때는 Python을 넣는 것을 기본으로 한다.
+
+나머지:
 
 - 압축을 풀고 더블클릭하면 실행된다. 동료 PC에 Python이 있는지, 어느 버전인지에 영향받지 않고, 쓰는 Python 버전이 고정된다.
 - 인터넷 PC에서 Python 패키지를 받으려면 동봉한 Python에 `pip`이 있어야 한다. 폐쇄망 업로드에는 필요 없다.
@@ -59,9 +71,9 @@ JDK, Maven, Gradle, Node가 없으면 첫 다운로드 때 공식 배포처에�
 - 크기 측정 (2026-12-01, 작성자 PC의 Python 3.15 폴더를 파일별로 압축한 합계): 전체 약 109MB,
   테스트, 문서, `site-packages`, `include`, `libs`, `idlelib`, `Scripts` 등을 빼면 약 21MB.
   줄인 폴더가 실행되는지는 시험하지 않았다. `site-packages`를 뺐으므로 `pip`은 포함되지 않은 크기다.
-- 매번 전체를 반입하므로 반입 zip이 그만큼 늘어난다.
+- 매번 전체를 반입하므로, Python을 넣으면 반입 zip이 매번 그만큼 늘어난다.
 - 실행 파일과 DLL이 든 zip이 폐쇄망 반입 검사를 통과하는지 확인해야 한다.
-- 지금 반입 zip의 bat은 PATH의 Python을 부르므로(`sneakernet_gui.py`의 `START_BAT`), 동봉한 Python을 먼저 쓰도록 바꿔야 한다.
+- 지금 반입 zip의 bat은 PATH의 Python만 부르므로(`sneakernet_gui.py`의 `START_BAT`), 위의 실행 순서대로 바꿔야 한다.
 
 ### 권하지 않는 방법
 
