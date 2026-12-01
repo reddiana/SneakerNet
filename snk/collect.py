@@ -6,10 +6,11 @@ import re
 import shutil
 import tempfile
 import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from . import docker, envinfo, gradle, maven, normalize, npm, pypi
-from .common import (GAV, BundlerError, HttpClient, host_platform_key, load_config, log,
+from .common import (GAV, BundlerError, HttpClient, Ticker, host_platform_key, load_config, log,
                      select_platforms)
 from .enrich import Enricher
 from .tools import Toolchain
@@ -109,12 +110,27 @@ def describe_missing(coords: list[GAV], repos: list[dict], client: HttpClient, s
 def missing_coordinates(coords: list[GAV], repos: list[dict], client: HttpClient, source: str = "") -> dict[GAV, str]:
     """저장소에 없는 것이 확실한 좌표 → 설명('오류:' 로 시작하는 줄들)."""
     missing: dict[GAV, str] = {}
-    for gav in coords:
+    ticker = Ticker("저장소에 있는지 확인: 좌표", len(coords)) if len(coords) > 20 else None
+    if ticker:
+        log.info("저장소에 있는지 확인: 좌표 %d개", len(coords))
+
+    def absent(gav: GAV) -> bool:
         try:
-            codes = [client.head(repo["url"] + gav.file("pom")) for repo in repos]
-        except BundlerError:
-            return {}   # 저장소에 닿지 못하면 판단하지 않는다
-        if any(c != 404 for c in codes):
+            for repo in repos:   # 한 곳에라도 있으면 더 묻지 않는다
+                if client.head(repo["url"] + gav.file("pom")) != 404:
+                    return False
+            return True
+        finally:
+            if ticker:
+                ticker.step()
+
+    try:
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            flags = list(pool.map(absent, coords))
+    except BundlerError:
+        return {}   # 저장소에 닿지 못하면 판단하지 않는다
+    for gav, gone in zip(coords, flags):
+        if not gone:
             continue
         # 빌드 파일에서 이 좌표가 적힌 곳을 알려 준다 (artifact 이름이 있는 줄, 가능하면 버전도 가까이 있는 줄)
         lines = source.splitlines()
@@ -227,6 +243,7 @@ def _collect_java(args, cfg: dict, platforms: list[dict], host: str, inputs: lis
     roots_for_maven: set[GAV] = set()    # Gradle 입력 → Maven 소비자를 위해 Maven 으로 교차 해석
 
     def import_all() -> None:
+        log.info("받은 파일을 반입 폴더 구조로 모으는 중")
         for ghome_or_m2, fn in ((work / "m2", normalize.import_maven_local),
                                 (work / "gradle-home", normalize.import_gradle_cache)):
             _, snaps = fn(ghome_or_m2, stage, origins)

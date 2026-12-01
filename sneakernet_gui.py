@@ -18,6 +18,7 @@ import tkinter as tk
 import zipfile
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
+from tkinter import font as tkfont
 
 from snk import envinfo, pyruntime
 
@@ -282,7 +283,8 @@ class App(tk.Tk):
         ttk.Label(self, text="First choose what you want to bring into the air-gapped network, then follow its steps "
                              "from left to right.", wraplength=WRAP + 200, justify="left").pack(
             anchor="w", padx=12, pady=(8, 2))
-        kinds = ttk.Notebook(self)
+        self._tab_styles()
+        kinds = ttk.Notebook(self, style="Kind.TNotebook")
         kinds.pack(fill="x", padx=8, pady=(2, 4))
         self.run_buttons: list[ttk.Button] = []
         self.kind_tabs: dict[str, tuple[ttk.Frame, ttk.Notebook]] = {}
@@ -291,7 +293,7 @@ class App(tk.Tk):
             kinds.add(page, text=f"  {title}  ")
             ttk.Label(page, text=intro, foreground=HINT_COLOR, wraplength=WRAP + 200, justify="left").pack(
                 anchor="w", pady=(0, 6))
-            steps = ttk.Notebook(page)
+            steps = ttk.Notebook(page, style="Step.TNotebook")
             steps.pack(fill="x")
             steps.add(self._collect_tab(steps, kind), text="  Step 1: Download (PC with internet)  ")
             steps.add(self._upload_tab(steps, kind), text="  Step 2: Upload to Nexus (air-gapped)  ")
@@ -471,6 +473,27 @@ class App(tk.Tk):
         button = ttk.Button(button_parent, text="Show advanced options", command=toggle)
         button.pack(anchor="w", pady=(4, 2))
         return frame
+
+    def _tab_styles(self) -> None:
+        """고른 탭이 잘 보이도록 칠한다. Windows 기본 테마의 탭은 바탕색을 바꿀 수 없어 'default' 테마의 탭 모양을 빌려 쓴다.
+        종류 탭(Kind)은 파랑, 그 안의 Step 탭은 초록."""
+        style = ttk.Style(self)
+        if "plain.tab" not in style.element_names():
+            style.element_create("plain.tab", "from", "default")
+        layout = [("plain.tab", {"sticky": "nswe", "children": [
+            ("Notebook.padding", {"side": "top", "sticky": "nswe", "children": [
+                ("Notebook.label", {"side": "top", "sticky": ""})]})]})]
+        base = tkfont.nametofont("TkDefaultFont").actual()
+        normal = (base["family"], abs(base["size"]) or 9)
+        bold = (*normal, "bold")
+        for name, color, hover in (("Kind", "#0a58ca", "#cfe0fa"), ("Step", "#1a7f37", "#d3f0dc")):
+            style.layout(f"{name}.TNotebook.Tab", layout)
+            style.configure(f"{name}.TNotebook.Tab", padding=(12, 5), background="#e4e4e4", foreground="#555555",
+                            font=normal, borderwidth=1)
+            style.map(f"{name}.TNotebook.Tab",
+                      background=[("selected", color), ("active", hover)],
+                      foreground=[("selected", "white"), ("active", "black")],
+                      font=[("selected", bold)])
 
     def _collect_tab(self, tabs, kind: str) -> ttk.Frame:
         what = {"maven": "libraries", "npm": "packages", "pypi": "packages", "docker": "images"}[kind]

@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 from html.entities import name2codepoint
 from pathlib import Path
 
-from .common import GAV, BundlerError, HttpClient, file_matches_platforms, log, sha1_hex
+from .common import GAV, BundlerError, HttpClient, Ticker, file_matches_platforms, log, sha1_hex
 
 # POM <packaging> → 대표 아티팩트 확장자 (None 이면 파일 없음)
 _PACKAGING_EXT = {
@@ -262,11 +262,21 @@ class Enricher:
 
     def run(self, seeds: set[GAV]) -> "Enricher":
         queue = sorted(seeds)
+        ticker = Ticker("보강: GAV", 0)   # 처리하다 새로 찾은 parent / BOM 이 붙으면 전체 수가 늘어난다
+
+        def work(gav: GAV) -> list[GAV]:
+            try:
+                return self._safe_process(gav)
+            finally:
+                ticker.step()
+
         with ThreadPoolExecutor(max_workers=self.workers) as pool:
             while queue:
-                batch = [g for g in queue if g not in self.seen]
+                batch = list(dict.fromkeys(g for g in queue if g not in self.seen))
                 self.seen.update(batch)
+                ticker.add(len(batch))
                 queue = []
-                for discovered in pool.map(self._safe_process, batch):
+                for discovered in pool.map(work, batch):
                     queue.extend(discovered)
+        log.info("%s", ticker.message())
         return self

@@ -54,6 +54,7 @@
   - Nexus 주소/저장소/계정과 zip 위치는 `%APPDATA%\sneakernet\settings.json`에 저장. 비밀번호는 저장하지 않는다.
   - 반입용 zip의 bat은 Step 2 탭부터 연다 (`--step 2`). 프로젝트 폴더의 bat은 Step 1부터.
   - 로그창은 가로 스크롤 없이 줄바꿈.
+  - 고른 탭은 칠해서 보인다 (종류 탭 파랑, Step 탭 초록, 흰 굵은 글씨. 2026-12-01 사용자 요구, `_tab_styles`).
 
 ## 구조
 - `sneakernet_gui.py` tkinter GUI. CLI를 하위 프로세스로 실행하고 출력을 로그창에 보여 준다.
@@ -88,6 +89,8 @@
   "좌표 k/N 완료, 지금: <좌표> (받은 크기, 경과 시간)" 을 INFO 로 찍는다. Maven 은 리액터의 `Building m<번호>` 줄,
   Gradle 은 init script 가 찍는 `[bundler] resolving ::c<번호>` 줄을 읽는다. 받은 크기는 m2 / gradle-home 캐시 크기의 증가분이다.
   전체 크기는 해석이 끝나기 전에는 알 수 없어 보여 주지 않는다. npm 은 패키지별 해석과 다운로드 10% 마다 찍는다.
+  mvn/gradle 밖에서 오래 도는 곳(다운로드 전 좌표 존재 확인, 보강)은 `common.Ticker` 로 10초마다 "k/N 완료" 를 찍는다
+  (2026-12-01, 좌표 581개가 멈춘 것처럼 보인다는 사용자 보고. 존재 확인은 이때 8개 병렬로 바꿨다).
 - 회사 SSL 검사가 있으면 Python(Windows 인증서 저장소)은 되는데 Java 는 `PKIX path building failed` 로 실패한다.
   `common.run_java_cmd`(mvn/gradle 실행)가 이를 보면 `-Djavax.net.ssl.trustStoreType=Windows-ROOT` 를 넣어 다시 실행하고,
   이후 실행에는 처음부터 넣는다 (대비용, 실제 SSL 검사 환경에서는 아직 시험하지 못했다).

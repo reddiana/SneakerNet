@@ -11,6 +11,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -277,6 +278,35 @@ class Progress:
             log.info("%s 끝 (받은 크기 %.1f MiB)", self.label, size)
         else:
             log.info("%s 끝, 일부 실패 (종료 코드 %d, 받은 크기 %.1f MiB)", self.label, rc, size)
+
+
+class Ticker:
+    """오래 걸리는 반복 작업이 멈춘 것처럼 보이지 않도록, 일정 간격마다 "label k/N 완료 (경과 시간)" 을 INFO 로 찍는다.
+
+    여러 스레드에서 step() 을 불러도 된다. total 은 하는 도중 늘어날 수 있다 (보강처럼 새로 찾은 것이 붙는 경우).
+    """
+
+    def __init__(self, label: str, total: int, every: float = 10.0):
+        self.label, self.total, self.every = label, total, every
+        self.done = 0
+        self.start = self.last = time.monotonic()
+        self.lock = threading.Lock()
+
+    def step(self, n: int = 1) -> None:
+        with self.lock:
+            self.done += n
+            now = time.monotonic()
+            if now - self.last >= self.every:
+                self.last = now
+                log.info("%s", self.message())
+
+    def add(self, n: int) -> None:
+        with self.lock:
+            self.total += n
+
+    def message(self) -> str:
+        secs = int(time.monotonic() - self.start)
+        return f"{self.label} {self.done}/{self.total} 완료 ({secs // 60}분 {secs % 60:02d}초)"
 
 
 def run_cmd(cmd: list[str], *, logfile: Path, cwd: Path | None = None, env: dict | None = None,
