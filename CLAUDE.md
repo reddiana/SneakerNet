@@ -72,8 +72,10 @@
 - `snk/envinfo.py` 로그에 남기는 버전 정보 (2026-12-01 사용자 요구: 복사한 로그만 받아 문제를 파악할 수 있게). 새 외부 도구나
   서버를 쓰면 `envinfo.tool` / `envinfo.note` 로 버전을 남긴다. 실패하면 `sneakernet.py` 가 끝에 모아 다시 찍는다 (비밀번호 가림).
   zip 에는 `.git` 이 없어, zip 을 만들 때 커밋을 `snk/build.txt` 에 적어 넣는다.
-- `upload --dry-run` (GUI `Trial run`) 은 Nexus 에 접속하지 않는다. 실제 업로드의 `preflight` 도 목록 조회가 401/403 이면
-  경고만 하므로, 계정과 비밀번호는 첫 파일을 올릴 때 확인된다.
+- `upload --dry-run` (GUI `Trial run`) 은 접속, 로그인, 저장소(Docker 는 `/v2/` 접속과 로그인)를 확인하고 올리지 않는다
+  (2026-12-01 사용자 요구, `upload.check_nexus` / `check_docker`). 업로드 권한은 확인하지 못한다. "401 이 아니면 로그인 성공"은
+  Nexus 가 틀린 계정에 401 을 준다는 전제이며 **실제 Nexus 로는 아직 확인하지 않았다** (가짜 서버로만 시험).
+  실제 업로드의 `preflight` 는 예전대로 목록 조회가 401/403 이면 경고만 한다.
 - `repos.json` 저장소, 플랫폼, `native_hints`, `tools`(기본 버전과 받는 곳) 설정. `npm_registry`, `pypi_index`, 플랫폼별 `pip_platforms` / `docker_platform` 도 여기 있다.
 - `tests/` 단위 테스트 + 가짜 Maven 저장소/가짜 Nexus/가짜 mvn 기반 end-to-end 테스트 (GUI 테스트는 없음)
   - `tests/test_packages.py` npm / PyPI / Docker (가짜 npm 저장소, 가짜 PyPI 색인 + 실제 pip, `FakeRegistry`)
@@ -95,7 +97,7 @@
 
 ## 테스트
 ```bash
-python -m unittest discover -s tests -t .   # 50개, 약 6분 (gradle 필요; Gradle 9 는 JDK 17+)
+python -m unittest discover -s tests -t .   # 51개, 약 6분 (gradle 필요; Gradle 9 는 JDK 17+)
 ```
 
 ## 실제 환경에서 확인한 것 (2026-10-13, Windows 11, Maven 3.9.16, Gradle 9.8, JDK 17, Python 3.15)

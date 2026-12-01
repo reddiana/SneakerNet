@@ -51,6 +51,87 @@ def priority(rel: str) -> int:
     return 0
 
 
+def repo_problem(repos: list[dict], repo: str, fmt: str) -> str:
+    """Nexus 의 저장소 목록에서 repo 가 올릴 수 있는 곳이 아닌 이유. 문제가 없으면 빈 문자열."""
+    match = next((r for r in repos if r.get("name") == repo), None)
+    if match is None:
+        same = [r.get("name", "?") for r in repos if r.get("format") == fmt and r.get("type") == "hosted"]
+        return f"Nexus 에 저장소 {repo!r} 가 없습니다. {fmt} hosted 저장소: {', '.join(same) or '없음'}"
+    if match.get("format") != fmt or match.get("type") != "hosted":
+        return (f"저장소 {repo!r} 는 {fmt} hosted 가 아닙니다 "
+                f"(format={match.get('format')}, type={match.get('type')}).")
+    return ""
+
+
+Check = tuple[str, str]   # ("확인" | "확인 못함" | "실패", 설명)
+
+
+def check_nexus(client: HttpClient, url: str, wanted: dict[str, str], user: str | None) -> list[Check]:
+    """시험 실행: 아무것도 올리지 않고 접속, 로그인, 저장소를 확인한다. wanted: {저장소 이름: 형식}."""
+    bad_login = ("실패", f"로그인: 계정 {user!r} 또는 비밀번호가 맞지 않습니다 (HTTP 401)." if user else
+                 "로그인: Nexus 가 로그인을 요구합니다 (HTTP 401). 계정과 비밀번호를 넣으세요.")
+    try:
+        status, _ = client.get(f"{url}/service/rest/v1/status")
+        if status == 401:
+            return [("확인", f"Nexus 접속: {url}"), bad_login]
+        if status != 200:
+            return [("실패", f"Nexus 접속: HTTP {status} 응답입니다. Nexus 3 주소가 맞는지 확인하세요: {url}")]
+        checks = [("확인", f"Nexus 접속: {url}")]
+        status, body = client.get(f"{url}/service/rest/v1/repositories")
+    except BundlerError as e:
+        return [("실패", f"Nexus 접속: 연결하지 못했습니다. 주소, 네트워크, 프록시를 확인하세요. ({e})")]
+    if status == 401:
+        return checks + [bad_login]
+    # Nexus 는 틀린 계정을 보내면 누구나 볼 수 있는 요청에도 401 을 돌려주므로, 401 이 아니면 로그인은 된 것이다.
+    checks.append(("확인", f"로그인: 계정 {user!r}") if user else
+                  ("확인 못함", "로그인: 계정 없이 접속했습니다. 업로드에 로그인이 필요한지는 알 수 없습니다."))
+    repos = None
+    if status == 200:
+        try:
+            repos = [r for r in json.loads(body.decode("utf-8")) if isinstance(r, dict)]
+        except (ValueError, TypeError):
+            return checks + [("실패", f"저장소 목록: Nexus 의 응답이 아닙니다. 주소를 확인하세요: {url}")]
+    for repo, fmt in wanted.items():
+        if repos is None:
+            checks.append(("확인 못함", f"저장소 {repo!r}: 저장소 목록을 조회하지 못했습니다 (HTTP {status})."))
+            continue
+        problem = repo_problem(repos, repo, fmt)
+        if problem:   # 이 계정에 보이지 않는 저장소는 목록에 없다
+            checks.append(("실패", f"저장소: {problem} (이 계정에 볼 권한이 없어도 목록에 나오지 않습니다)"))
+        else:
+            checks.append(("확인", f"저장소 {repo!r}: {fmt} hosted"))
+    return checks
+
+
+def check_docker(registry, url: str, user: str | None) -> list[Check]:
+    """시험 실행: 레지스트리의 /v2/ 에 접속해 주소와 로그인을 확인한다."""
+    try:
+        code, _, _ = registry.fetch("GET", f"{url}/v2/")
+    except (BundlerError, ValueError) as e:
+        return [("실패", f"Docker 레지스트리 접속: 연결하지 못했습니다. ({e})")]
+    if code == 200:
+        return [("확인", f"Docker 레지스트리 접속: {url}"),
+                ("확인", f"Docker 로그인: 계정 {user!r}") if user else
+                ("확인 못함", "Docker 로그인: 계정 없이 접속했습니다. 업로드에 로그인이 필요한지는 알 수 없습니다.")]
+    if code in (401, 403):
+        return [("확인", f"Docker 레지스트리 접속: {url}"),
+                ("실패", f"Docker 로그인: HTTP {code}. 계정, 비밀번호, 저장소 권한을 확인하세요.")]
+    return [("실패", f"Docker 레지스트리 접속: HTTP {code} 응답입니다. docker (hosted) 저장소의 HTTP 커넥터 주소"
+                   f"(예: http://nexus:8082)인지 확인하세요: {url}")]
+
+
+def report_checks(checks: list[Check]) -> int:
+    print("\n시험 실행 점검 결과:")
+    for state, text in checks:
+        print(f"오류: {text}" if state == "실패" else f"  [{state}] {text}")
+    failed = sum(state == "실패" for state, _ in checks)
+    if failed:
+        print(f"오류: 시험 실행에서 {failed}건이 실패했습니다. 아무것도 올리지 않았습니다.")
+        return 1
+    print("시험 실행 통과: 아무것도 올리지 않았습니다. 업로드 권한이 있는지는 실제로 올려 봐야 알 수 있습니다.")
+    return 0
+
+
 def preflight(client: HttpClient, url: str, wanted: dict[str, str]) -> None:
     """wanted: {저장소 이름: 형식(maven2 / npm / pypi)}. 저장소가 있고 형식이 맞는 hosted 인지 확인한다."""
     status, _ = client.get(f"{url}/service/rest/v1/status")
@@ -60,13 +141,9 @@ def preflight(client: HttpClient, url: str, wanted: dict[str, str]) -> None:
     if status == 200:
         repos = json.loads(body.decode("utf-8"))
         for repo, fmt in wanted.items():
-            match = next((r for r in repos if r.get("name") == repo), None)
-            if match is None:
-                same = [r.get("name", "?") for r in repos if r.get("format") == fmt and r.get("type") == "hosted"]
-                raise BundlerError(f"Nexus 에 저장소 {repo!r} 가 없습니다. {fmt} hosted 저장소: {', '.join(same) or '없음'}")
-            if match.get("format") != fmt or match.get("type") != "hosted":
-                raise BundlerError(f"저장소 {repo!r} 는 {fmt} hosted 가 아닙니다 "
-                                   f"(format={match.get('format')}, type={match.get('type')}).")
+            problem = repo_problem(repos, repo, fmt)
+            if problem:
+                raise BundlerError(problem)
     elif status in (401, 403):
         log.warning("저장소 목록 조회 권한이 없어 사전 점검을 건너뜁니다 (HTTP %s).", status)
     else:
@@ -144,6 +221,8 @@ def run(args) -> int:
         password = getpass.getpass(f"{args.user} 비밀번호: ")
 
     url = args.url.rstrip("/")
+    if "://" not in url:
+        url = "http://" + url
     client = HttpClient(no_proxy=args.no_proxy, user=args.user, password=password)
 
     files = []
@@ -192,13 +271,19 @@ def run(args) -> int:
         print(f"업로드 대상: Python 패키지 파일 {len(pypi_files)}개 ({mib(pypi_files):.1f} MiB) → {url}/repository/{args.pypi_repo}/")
     if images:
         print(f"업로드 대상: Docker 이미지 {len(images)}개 → {docker_url}")
-    if args.dry_run:
-        print("--dry-run: 실제 업로드는 하지 않습니다.")
-        return 0
-
     targets = {repo: fmt for have, repo, fmt in (
         (files, args.repo, "maven2"), (npm_files, args.npm_repo, "npm"), (pypi_files, args.pypi_repo, "pypi")) if have}
-    envinfo.nexus(HttpClient(no_proxy=args.no_proxy, user=args.user, password=password, timeout=20, retries=0), url)
+    quick = HttpClient(no_proxy=args.no_proxy, user=args.user, password=password, timeout=20, retries=0)
+    if targets or not args.dry_run:
+        envinfo.nexus(quick, url)
+    if args.dry_run:
+        checks = check_nexus(quick, url, targets, args.user) if targets else []
+        if images:
+            registry = docker.Registry(no_proxy=args.no_proxy, user=args.user, password=password,
+                                       timeout=20, retries=0)
+            checks += check_docker(registry, docker_url, args.user)
+        return report_checks(checks)
+
     if targets:
         preflight(client, url, targets)
 

@@ -133,12 +133,36 @@ class UploadTests(PipelineBase):
             rc, out = run_cli(*bad)
             self.assertEqual(rc, 1)
 
+    def test_dry_run_checks_server_and_login(self):
+        bundle = self._bundle()
+        with FakeServer(self.tmp / "nx", nexus_repo="maven-hosted", auth=("admin", "pw")) as srv:
+            args = ["upload", "--dir", bundle, "--url", srv.url, "--repo", "maven-hosted", "--dry-run"]
+            rc, out = run_cli(*args, "--user", "admin", "--password", "pw")
+            self.assertEqual(rc, 0, out)
+            self.assertIn("[확인] 로그인: 계정 'admin'", out)
+            rc, out = run_cli(*args, "--user", "admin", "--password", "wrong")
+            self.assertEqual(rc, 1, out)
+            self.assertIn("비밀번호가 맞지 않습니다", out)
+            rc, out = run_cli(*args)
+            self.assertEqual(rc, 1, out)
+            self.assertIn("로그인을 요구합니다", out)
+            self.assertFalse([r for r in srv.requests if r[0] in ("PUT", "POST")], srv.requests)
+            closed = srv.url
+        rc, out = run_cli("upload", "--dir", bundle, "--url", closed, "--repo", "maven-hosted", "--dry-run")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("연결하지 못했습니다", out)
+
     def test_dry_run_and_wrong_repo(self):
         bundle = self._bundle()
         with FakeServer(self.tmp / "nx", nexus_repo="maven-hosted") as srv:
             rc, out = run_cli("upload", "--dir", bundle, "--url", srv.url, "--repo", "maven-hosted", "--dry-run")
             self.assertEqual(rc, 0)
             self.assertEqual(srv.put_log, [])
+            self.assertIn("[확인] 저장소 'maven-hosted': maven2 hosted", out)
+            self.assertIn("[확인 못함] 로그인", out)
+            rc, out = run_cli("upload", "--dir", bundle, "--url", srv.url, "--repo", "nope", "--dry-run")
+            self.assertEqual(rc, 1)
+            self.assertIn("오류: 저장소: Nexus 에 저장소 'nope' 가 없습니다", out)
             rc, _ = run_cli("upload", "--dir", bundle, "--url", srv.url, "--repo", "nope",
                             "--report", self.tmp / "r.json")
             self.assertEqual(rc, 1)

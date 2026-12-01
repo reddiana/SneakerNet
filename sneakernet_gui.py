@@ -600,7 +600,10 @@ class App(tk.Tk):
         if kind == "maven":   # --check-exists 는 Maven 파일에만 쓰인다
             self._check(of, "Skip files that are already in Nexus", self.check_exists,
                         "Asks Nexus about each file first. Slower to start, but avoids uploading the same file twice.")
-        self._check(of, "Trial run: only count the files, upload nothing", self.dry_run)
+        where = "the registry address and the login" if kind == "docker" else "the login and the repository"
+        self._check(of, "Trial run: check only, upload nothing", self.dry_run,
+                    f"Counts the files, connects to the server and checks {where}. Whether this account is allowed "
+                    "to upload is only known when you really upload.")
         self._run_button(f, "Start upload", lambda: self.run_upload(kind)).grid(
             row=row + 1, column=1, sticky="w", pady=(8, 2))
         return f
@@ -840,8 +843,12 @@ class App(tk.Tk):
             args.append("--check-exists")
         if self.dry_run.get():
             args.append("--dry-run")
-        text = f"Upload finished. Details are in {report}."
-        self._start(args, None, text + (" You can now run Step 3 to check it." if kind == "maven" else ""))
+        if self.dry_run.get():
+            text = "Trial run passed. Nothing was uploaded. Untick \"Trial run\" and press Start upload to upload."
+        else:
+            text = f"Upload finished. Details are in {report}."
+            text += " You can now run Step 3 to check it." if kind == "maven" else ""
+        self._start(args, None, text)
 
     def run_verify(self) -> None:
         samples = self.samples.get().strip()

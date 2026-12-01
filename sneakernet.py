@@ -72,7 +72,7 @@ def build_parser() -> argparse.ArgumentParser:
     u.add_argument("--password", "-p", help="비밀번호 (환경 변수 NEXUS_PASSWORD 또는 터미널 입력 권장)")
     u.add_argument("--workers", type=int, default=4, help="동시 업로드 수 (기본 4)")
     u.add_argument("--check-exists", action="store_true", help="올리기 전에 HEAD 로 존재 여부를 확인해 건너뜀")
-    u.add_argument("--dry-run", action="store_true", help="대상 파일만 세고 업로드하지 않음")
+    u.add_argument("--dry-run", action="store_true", help="시험 실행: 대상 파일을 세고 접속, 로그인, 저장소를 확인한 뒤 업로드하지 않음")
     u.add_argument("--no-proxy", action="store_true", help="환경 변수의 HTTP 프록시를 무시")
     u.add_argument("--report", default="upload-report.json", help="결과 보고서 경로 (기본: upload-report.json)")
 

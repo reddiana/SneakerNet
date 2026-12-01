@@ -258,6 +258,14 @@ class DockerTests(Base):
             # Nexus REST 주소는 닿지 않아도(사전 점검 대상 저장소가 없으므로) 레지스트리 주소만으로 올라간다
             with FakeServer(self.tmp / "nx", nexus_repo="maven-hosted") as rest:
                 args[args.index("http://127.0.0.1:1")] = rest.url
+                trial = ["--docker-url", nexus.host, "--dry-run"]                      # 시험 실행: 올리지 않고 로그인 확인
+                rc, text = run_cli(*args, *trial)
+                self.assertEqual(rc, 0, text)
+                self.assertIn("[확인] Docker 로그인: 계정 'admin'", text)
+                rc, text = run_cli(*[a if a != "pw" else "wrong" for a in args], *trial)
+                self.assertEqual(rc, 1, text)
+                self.assertIn("오류: Docker 로그인: HTTP 401", text)
+                self.assertEqual(nexus.blobs, {})
                 rc, text = run_cli(*args, "--docker-url", f"http://{nexus.host}")
                 self.assertEqual(rc, 0, text)
                 self.assertIn(f"docker pull {nexus.host}/team/app:1.0", text)

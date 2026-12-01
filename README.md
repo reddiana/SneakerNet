@@ -119,8 +119,11 @@ Step 탭에는 그 종류에 필요한 칸만 나옵니다 (Step 3 확인은 Mav
    - `Maven repository` (maven2 hosted), `npm repository` (npm hosted), `PyPI repository` (pypi hosted): 저장소 **이름**
    - `Docker registry address`: docker hosted 저장소의 커넥터 **주소** (예: `http://nexus:8082`). Nexus 주소와 다릅니다.
    - 폴더에 다른 종류가 섞여 있어도 지금 탭의 종류만 올립니다 (CLI 의 `upload --kinds`).
-4. (선택) `Trial run`을 체크하고 `Start upload`를 누르면 올릴 파일 수와 대상 주소만 보여 줍니다.
-   **Nexus에는 접속하지 않으므로 주소·계정·비밀번호·저장소가 맞는지는 확인하지 못합니다.**
+4. 먼저 `Trial run`을 체크하고 `Start upload`를 누릅니다. 아무것도 올리지 않고 올릴 파일 수를 보여 준 뒤 다음을 확인합니다.
+   틀린 것은 `오류:` 줄로 나옵니다.
+   - Nexus에 접속되는지, 계정과 비밀번호가 맞는지
+   - 저장소가 있고 종류가 맞는 hosted인지 (Docker는 레지스트리 주소 접속과 로그인만 확인)
+   - **업로드 권한은 확인하지 못합니다.** 실제로 올려 봐야 압니다. 계정을 비우면 업로드에 로그인이 필요한지도 알 수 없습니다.
 5. 체크를 풀고 `Start upload`를 누릅니다. 로그 끝에 `업로드 N, 건너뜀 N, 실패 0`이 나오면 끝입니다.
 
 ### Step 3: Check — 폐쇄망 PC에서 (선택)
@@ -232,7 +235,7 @@ python sneakernet.py verify --url http://nexus:8081 --repo maven-hosted --user a
 | `upload --docker-url` | docker hosted 저장소의 레지스트리 주소, 예: `http://nexus:8082` |
 | `upload --kinds maven,npm,pypi,docker` | 고른 종류만 올림 (기본: 폴더에 있는 것 전부). 고르지 않은 종류의 저장소는 필요 없음 |
 | `upload --check-exists` | 올리기 전에 존재 여부를 확인해 이미 있는 Maven 파일은 건너뜀 |
-| `upload --dry-run` | 대상 파일만 세고 올리지 않음 (Nexus에 접속하지 않음) |
+| `upload --dry-run` | 시험 실행: 대상 파일을 세고 접속·로그인·저장소를 확인, 올리지 않음 (실패하면 종료 코드 1) |
 | `upload --report FILE` | 결과 보고서 경로 (기본 `upload-report.json`) |
 | `verify --tools maven,gradle` | 검증할 도구 (설치된 것만 지정) |
 | `verify --offline-build` | Maven은 해석 후 `-o package -DskipTests`까지 수행 |
@@ -304,7 +307,7 @@ bundle/
 ## 테스트
 
 ```bash
-python -m unittest discover -s tests -t .   # 50개, 약 6분 (gradle 과 JDK 17+ 필요)
+python -m unittest discover -s tests -t .   # 51개, 약 6분 (gradle 과 JDK 17+ 필요)
 ```
 
 가짜 Maven 저장소와 가짜 Nexus를 로컬에 띄워 enrich / upload / Gradle 수집 / verify를 end-to-end로 검증합니다.

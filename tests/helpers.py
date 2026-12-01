@@ -310,6 +310,8 @@ class FakeRegistry:
                     if self.headers.get("Authorization") != "Basic " + base64.b64encode(":".join(outer.auth).encode()).decode():
                         return self._send(401, b"", {"WWW-Authenticate": 'Basic realm="fake"'})
                 path, _, query = self.path.partition("?")
+                if path == "/v2/":
+                    return self._send(200, b"{}")
                 m = re.fullmatch(r"/v2/(.+)/(manifests|blobs)/(.+)", path)
                 if not m:
                     return self._send(404)
