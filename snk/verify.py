@@ -13,7 +13,7 @@ from xml.sax.saxutils import escape
 
 from . import gradle, maven
 from .common import (MAVEN_DEPENDENCY_PLUGIN, BundlerError, find_tool, host_platform_key, log,
-                     log_tail, run_cmd)
+                     log_tail, run_java_cmd)
 
 
 def _is_project(d: Path) -> bool:
@@ -75,11 +75,11 @@ def verify_maven(name: str, proj: Path, work: Path, mvn: str, nexus_base: str, u
     logfile = work / "logs" / f"verify-maven-{name}.log"
     base = [mvn, "-B", "-ntp", "-f", str(proj / "pom.xml"), "-s", str(settings), "-gs", str(global_settings),
             f"-Dmaven.repo.local={m2}"]
-    rc = run_cmd(base + [f"{MAVEN_DEPENDENCY_PLUGIN}:go-offline"], logfile=logfile)
+    rc = run_java_cmd(base + [f"{MAVEN_DEPENDENCY_PLUGIN}:go-offline"], logfile=logfile)
     if rc != 0:
         return False, f"의존성/플러그인 해석 실패 (로그: {logfile})\n{log_tail(logfile, 15)}"
     if offline_build:
-        rc = run_cmd(base + ["-o", "package", "-DskipTests"], logfile=logfile)
+        rc = run_java_cmd(base + ["-o", "package", "-DskipTests"], logfile=logfile)
         if rc != 0:
             return False, f"오프라인 빌드 실패 (로그: {logfile})\n{log_tail(logfile, 15)}"
     return True, ""
@@ -99,7 +99,7 @@ def verify_gradle(name: str, proj: Path, work: Path, grd: str, nexus_base: str, 
     cmd += [f"-Dmaven.repo.local={m2}", "bundlerResolveAll"]
     env = dict(os.environ, BUNDLER_NEXUS_URL=nexus_base, BUNDLER_NEXUS_USER=user or "",
                BUNDLER_NEXUS_PASSWORD=password or "")
-    rc = run_cmd(cmd, logfile=logfile, env=env)
+    rc = run_java_cmd(cmd, logfile=logfile, env=env)
     unresolved = gradle._read_lines(out_dir / "gradle-unresolved.txt")
     if rc != 0:
         return False, f"Gradle 실행 실패 (로그: {logfile})\n{log_tail(logfile, 15)}"

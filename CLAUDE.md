@@ -81,11 +81,14 @@
   "좌표 k/N 완료, 지금: <좌표> (받은 크기, 경과 시간)" 을 INFO 로 찍는다. Maven 은 리액터의 `Building m<번호>` 줄,
   Gradle 은 init script 가 찍는 `[bundler] resolving ::c<번호>` 줄을 읽는다. 받은 크기는 m2 / gradle-home 캐시 크기의 증가분이다.
   전체 크기는 해석이 끝나기 전에는 알 수 없어 보여 주지 않는다. npm 은 패키지별 해석과 다운로드 10% 마다 찍는다.
+- 회사 SSL 검사가 있으면 Python(Windows 인증서 저장소)은 되는데 Java 는 `PKIX path building failed` 로 실패한다.
+  `common.run_java_cmd`(mvn/gradle 실행)가 이를 보면 `-Djavax.net.ssl.trustStoreType=Windows-ROOT` 를 넣어 다시 실행하고,
+  이후 실행에는 처음부터 넣는다 (2026-12-01, 동료 PC 에서 Java 1.7 + Maven 3.6.3 으로 발생. 동료 버전은 자동 JDK 선택 전이었다).
 - `tests/data/pom.xml`, `tests/data/mvn_build_result.txt` 는 테스트가 아니라 사용자가 문제 분석용으로 넣어 둔 자료다.
 
 ## 테스트
 ```bash
-python -m unittest discover -s tests -t .   # 45개, 약 4분 (gradle 필요; Gradle 9 는 JDK 17+)
+python -m unittest discover -s tests -t .   # 47개, 약 4분 (gradle 필요; Gradle 9 는 JDK 17+)
 ```
 
 ## 실제 환경에서 확인한 것 (2026-10-13, Windows 11, Maven 3.9.16, Gradle 9.8, JDK 17, Python 3.15)

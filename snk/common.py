@@ -316,3 +316,41 @@ def log_tail(path: Path, lines: int = 25) -> str:
     except OSError:
         return ""
     return "\n".join(text.splitlines()[-lines:])
+
+
+# 회사 SSL 검사(프록시가 인증서를 다시 서명)가 있으면 Python(Windows 인증서 저장소)은 되는데 Java(자체 cacerts)는
+# "PKIX path building failed" 로 실패한다. 그때는 JVM 이 Windows 인증서 저장소를 쓰게 해 다시 실행한다.
+WINDOWS_TRUST_ARG = "-Djavax.net.ssl.trustStoreType=Windows-ROOT"
+_PKIX_RE = re.compile(r"PKIX path building failed|unable to find valid certification path")
+_use_windows_trust = False   # 한 번 확인되면 이후 실행에서는 처음부터 넣는다.
+
+
+def run_java_cmd(cmd: list[str], *, logfile: Path, env: dict | None = None,
+                 progress: Progress | None = None) -> int:
+    """mvn / gradle 실행. Windows 에서 인증서 오류(PKIX)로 실패하면 Windows 인증서 저장소로 한 번 더 실행한다."""
+    global _use_windows_trust
+
+    def with_trust(c: list[str]) -> list[str]:
+        return [c[0], WINDOWS_TRUST_ARG, *c[1:]] if _use_windows_trust else list(c)
+
+    try:
+        start = logfile.stat().st_size
+    except OSError:
+        start = 0
+    rc = run_cmd(with_trust(cmd), logfile=logfile, env=env, progress=progress)
+    if rc == 0 or _use_windows_trust or sys.platform != "win32":
+        return rc
+    try:
+        with open(logfile, "rb") as f:
+            f.seek(start)
+            text = f.read().decode("utf-8", errors="replace")
+    except OSError:
+        return rc
+    if not _PKIX_RE.search(text):
+        return rc
+    log.warning("Java 가 저장소의 HTTPS 인증서를 믿지 못했습니다 (회사 SSL 검사 인증서로 보입니다). "
+                "Windows 인증서 저장소를 쓰도록 해서 다시 실행합니다.")
+    _use_windows_trust = True
+    if progress:
+        progress.restart()
+    return run_cmd(with_trust(cmd), logfile=logfile, env=env, progress=progress)

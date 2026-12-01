@@ -7,7 +7,7 @@ import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .common import GAV, PKG_DIR, BundlerError, Progress, log, log_tail, run_cmd
+from .common import GAV, PKG_DIR, BundlerError, Progress, log, log_tail, run_java_cmd
 
 INIT_RESOLVE = PKG_DIR / "init-resolve.groovy"
 INIT_NEXUS = PKG_DIR / "init-nexus.groovy"
@@ -67,7 +67,7 @@ def _run(project_dir: Path, work: Path, repos: list[dict], platform: dict | None
     # init script 가 configuration 마다 "[bundler] resolving <경로>:<이름>" 을 찍는다 (좌표 모드는 c<번호>)
     progress = Progress(f"Gradle [{tag}]", [ghome / "caches" / "modules-2"],
                         r"\[bundler\] resolving :*c(\d+)\s*$" if names else None, names)
-    rc = run_cmd(cmd, logfile=logfile, progress=progress)
+    rc = run_java_cmd(cmd, logfile=logfile, progress=progress)
     result = GradleResult(
         ghome=ghome,
         requested=_read_gavs(out_dir / "gradle-requested.txt"),

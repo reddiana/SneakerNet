@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from xml.sax.saxutils import escape
 
-from .common import GAV, MAVEN_DEPENDENCY_PLUGIN, BundlerError, Progress, log, log_tail, run_cmd
+from .common import GAV, MAVEN_DEPENDENCY_PLUGIN, BundlerError, Progress, log, log_tail, run_java_cmd
 
 _OMITTED_RE = re.compile(r"\(([^\s()]+) - [^)]*omitted for (?:conflict|duplicate)")
 _DIRECT_RE = re.compile(r"^[+\\]- ([^\s()]+)", re.M)
@@ -85,8 +85,8 @@ def _run_mvn(cmd: list[str], *, logfile: Path, progress: Progress | None = None)
     global _os_override_broken
     without_os = [c for c in cmd if not c.startswith(_OS_JVM_PROPS)]
     if _os_override_broken:
-        return run_cmd(without_os, logfile=logfile, progress=progress)
-    rc = run_cmd(cmd, logfile=logfile, progress=progress)
+        return run_java_cmd(without_os, logfile=logfile, progress=progress)
+    rc = run_java_cmd(cmd, logfile=logfile, progress=progress)
     if rc != 0 and len(without_os) != len(cmd) and "SocketOptions" in log_tail(logfile, 80):
         # JDK 12+ 는 os.name 으로 소켓 구현 클래스를 고르므로 다른 OS 이름을 주면 첫 HTTP 연결에서 죽는다.
         log.warning("이 JDK 에서는 os.name 덮어쓰기가 동작하지 않아 os.detected.* 만으로 다시 실행합니다 "
@@ -94,7 +94,7 @@ def _run_mvn(cmd: list[str], *, logfile: Path, progress: Progress | None = None)
         _os_override_broken = True
         if progress:
             progress.restart()
-        rc = run_cmd(without_os, logfile=logfile, progress=progress)
+        rc = run_java_cmd(without_os, logfile=logfile, progress=progress)
     return rc
 
 

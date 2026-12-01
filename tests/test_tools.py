@@ -11,7 +11,7 @@ import zipfile
 from pathlib import Path
 from unittest import mock
 
-from snk import pyruntime, tools
+from snk import common, pyruntime, tools
 from snk.common import BundlerError
 
 
@@ -145,3 +145,40 @@ class PythonBundleTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(os.name == "nt", "Windows 인증서 저장소는 Windows 에서만")
+class WindowsTrustRetryTest(unittest.TestCase):
+    """Java 가 PKIX 오류로 실패하면 Windows 인증서 저장소 옵션을 넣어 다시 실행한다."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(lambda: __import__("shutil").rmtree(self.tmp, ignore_errors=True))
+        patcher = mock.patch.object(common, "_use_windows_trust", False)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.calls = self.tmp / "calls.txt"
+
+    def fake(self, failure: str) -> str:
+        bat = self.tmp / "fakejava.cmd"
+        bat.write_text("@echo off\r\n"
+                       f'echo %* >> "{self.calls}"\r\n'
+                       'echo %* | findstr /C:"trustStoreType=Windows-ROOT" >nul && exit /b 0\r\n'
+                       f"echo {failure}\r\nexit /b 1\r\n", encoding="ascii")
+        return str(bat)
+
+    def test_retries_with_windows_trust_on_pkix(self):
+        cmd = [self.fake("PKIX path building failed: unable to find valid certification path"), "go"]
+        self.assertEqual(common.run_java_cmd(cmd, logfile=self.tmp / "a.log"), 0)
+        lines = self.calls.read_text().splitlines()
+        self.assertEqual(len(lines), 2)
+        self.assertNotIn("Windows-ROOT", lines[0])
+        self.assertIn("Windows-ROOT", lines[1])
+        # 이후 실행은 처음부터 넣는다
+        common.run_java_cmd(cmd, logfile=self.tmp / "b.log")
+        self.assertIn("Windows-ROOT", self.calls.read_text().splitlines()[2])
+
+    def test_other_failure_is_not_retried(self):
+        cmd = [self.fake("Could not find artifact"), "go"]
+        self.assertEqual(common.run_java_cmd(cmd, logfile=self.tmp / "a.log"), 1)
+        self.assertEqual(len(self.calls.read_text().splitlines()), 1)
