@@ -13,9 +13,10 @@ import socket
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import Callable
 from urllib.parse import quote, urlsplit
 
-from .common import BundlerError, HttpClient, find_tool, log, log_tail, run_cmd, version_key
+from .common import BundlerError, HttpClient, log, log_tail, run_cmd, version_key
 
 _SPEC_RE = re.compile(r"^(@[^/@\s]+/[^/@\s]+|[^/@\s]+)(?:@(\S+))?$")
 _EXACT_RE = re.compile(r"^\d+\.\d+\.\d+[\w.+\-]*$")
@@ -151,7 +152,7 @@ def _intact(data: bytes, integrity: str | None) -> bool:
 
 
 def collect(inputs: list[Path], specs: list[tuple[str, str]], out: Path, work: Path, registry: str,
-            platforms: list[dict], npm_cmd: str | None, client: HttpClient, workers: int,
+            platforms: list[dict], locate_npm: Callable[[], str], client: HttpClient, workers: int,
             no_proxy: bool = False) -> tuple[int, list[str], list[str], dict[str, str]]:
     """out/_npm 에 tarball 을 모은다. (파일 수, 경고, 문제, 받지 못한 패키지 → 설명) 을 돌려준다.
 
@@ -168,7 +169,7 @@ def collect(inputs: list[Path], specs: list[tuple[str, str]], out: Path, work: P
     def npm_tool(probe_dir: Path) -> str:
         nonlocal npm, no_proxy
         if npm is None:
-            npm = find_tool("npm", npm_cmd)
+            npm = locate_npm()
             if not no_proxy and (bad := unreachable_proxies(npm, probe_dir)):
                 warnings.append(f"npm 설정의 프록시({', '.join(bad)})에 연결되지 않아 프록시 없이 실행했습니다.")
                 log.info("npm 설정의 프록시(%s)에 연결되지 않아 프록시 없이 실행합니다.", ", ".join(bad))

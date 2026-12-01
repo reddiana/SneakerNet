@@ -13,13 +13,36 @@
 
 | 단계 | 어디서 | 필요한 것 |
 |---|---|---|
-| Step 1 다운로드 (collect) | 인터넷 PC | Python 3. 받을 종류에 따라: JDK + `mvn` + `gradle` (Maven/Gradle), `npm` (lock 파일이 없을 때), `pip` (Python 패키지) |
-| Step 2 업로드 (upload) | 폐쇄망 PC | Python 3 만 |
-| Step 3 확인 (verify, 선택) | 폐쇄망 PC | Python 3, JDK, `mvn` 및/또는 `gradle` |
+| Step 1 다운로드 (collect) | 인터넷 PC | 배포 zip을 쓰는 Windows 64비트는 **없음** (zip에 Python이 있고, 나머지 도구는 자동으로 받음). 그 밖에는 Python 3과 받을 종류에 맞는 도구 |
+| Step 2 업로드 (upload) | 폐쇄망 PC | 반입 zip에 Python을 넣었으면 **없음** (Windows 64비트), 아니면 Python 3 |
+| Step 3 확인 (verify, 선택) | 폐쇄망 PC | JDK, `mvn` 및/또는 `gradle` (Python은 Step 2와 같음). 도구를 자동으로 받지 않음 |
 
-- **Python**: 3.13, 3.15에서 시험했습니다. 추가 패키지 설치는 없습니다.
-- **JDK**: Gradle 9 이상은 JDK 17 이상에서만 실행됩니다. `JAVA_HOME`이 JDK 17+를 가리키게 하세요.
-- **mvn / gradle**: Step 1은 입력 종류에 맞는 도구 하나만 있어도 되지만, 둘 다 있어야 반대 도구용 교차 보강이 됩니다.
+- **동료에게 나눠 주기**: Python이 설치된 Windows PC에서 아래 명령으로 배포 zip(약 22MB)을 만듭니다. 실행한 Python이 zip에 들어갑니다.
+  받은 사람은 압축을 풀고 `Start sneakernet.bat`을 더블클릭하면 됩니다.
+  (Python이 설치되지 않은 PC에서의 실행은 아직 확인하지 못했습니다.)
+
+  ```bash
+  python make_dist.py sneakernet-dist.zip
+  ```
+
+- **도구 자동 받기** (Step 1, Windows 64비트): 필요한 도구가 없으면 처음 한 번 공식 배포처에서 받아
+  `%LOCALAPPDATA%\sneakernet\tools`에 풉니다. 설치, 관리자 권한, `PATH` / `JAVA_HOME` 설정이 필요 없고, 배포처가 알려 주는
+  체크섬이 맞아야 씁니다. 그 폴더를 지우면 다시 받습니다.
+
+  | 도구 | 받는 때 | 기본 버전 | 받는 곳 | 받는 크기 |
+  |---|---|---|---|---|
+  | JDK (Eclipse Temurin) | Maven / Gradle | 17 | api.adoptium.net (파일은 GitHub) | 약 182MB |
+  | Maven | Maven / Gradle | 3.9.16 | repo.maven.apache.org | 약 9MB |
+  | Gradle | Maven / Gradle | 9.8.0 | services.gradle.org (파일은 GitHub) | 약 145MB |
+  | Node.js | npm에서 lock 파일 없이 받을 때 | 26.14.0 | nodejs.org | 약 39MB |
+
+  - 쓰는 도구는 **직접 지정한 실행 파일**(`--mvn-cmd` 등) → **지정한 버전**(GUI advanced options의 버전 칸, `--maven-version` 등)
+    → **설치된 도구**(JDK는 17 이상) → **기본 버전** 순서로 정합니다.
+  - Maven / Gradle 수집은 반대 도구용 교차 해석을 위해 JDK, Maven, Gradle을 모두 갖춥니다.
+  - `pom.xml`에 버전이 없는 기본 플러그인은 Maven 버전에 따라 달라지므로, 필요하면 `Maven version`을 폐쇄망 빌드와 맞추세요.
+  - 기본 버전과 받는 곳(사내 미러)은 `repos.json`의 `tools`에서 바꿉니다. `--no-tool-download`로 끌 수 있습니다.
+  - 회사 정책이나 프록시가 받는 곳을 막으면 직접 설치해야 합니다.
+- **Python**: 3.13, 3.15에서 시험했습니다. 추가 패키지 설치는 없습니다 (Python 패키지 수집에는 `pip`).
 - **Nexus**: Repository 3의 **maven2 (hosted)** 저장소가 미리 있어야 합니다. Version policy는 Release,
   Deployment policy는 "Allow redeploy"를 권장합니다 (재배포가 금지돼 있어도 이미 있는 파일은 건너뛰고 계속 진행합니다).
   `proxy`, `group` 타입 저장소에는 올릴 수 없습니다.
@@ -51,7 +74,7 @@ Step 탭에는 그 종류에 필요한 칸만 나옵니다 (Step 3 확인은 Mav
 | Docker images | — | `이름:태그` (예: `nginx:1.27`, `ghcr.io/org/app:1.0`) |
 
 - **npm**: `package-lock.json`이 있으면 거기 적힌 버전 그대로 받고 `npm`이 필요 없습니다. `package.json`만 넣으면 같은 폴더의
-  lock 파일을 쓰고, 없으면 `npm`으로 버전을 정합니다 (설치는 하지 않습니다). 다른 운영체제 전용 패키지는 받지 않습니다.
+  lock 파일을 쓰고, 없으면 `npm`으로 버전을 정합니다 (설치는 하지 않으며, `npm`이 없으면 Node.js를 자동으로 받습니다). 다른 운영체제 전용 패키지는 받지 않습니다.
 - **Python**: `Python versions`에 **폐쇄망에서 쓸 Python 버전**(예: `3.11`)을 적습니다. 그 버전과 선택한 운영체제용 wheel을
   의존성까지 받습니다. wheel이 없고 소스 배포본만 있는 패키지는 받지 못하고 오류로 알려 줍니다.
 - **Docker**: Linux 이미지를 받습니다 (`linux-x86_64` → linux/amd64, `linux-aarch64` → linux/arm64).
@@ -73,7 +96,9 @@ Step 탭에는 그 종류에 필요한 칸만 나옵니다 (Step 3 확인은 Mav
    다 받으면 받은 폴더가 탐색기로 열립니다. **Docker 이미지만 받았다면** `_docker` 폴더가 열리고, 그 안의 `.tar` 파일만
    가져가서 `docker load -i <파일>.tar`로 읽으면 되므로 zip을 만들 필요가 없습니다 (Nexus에 올리려면 zip을 만드세요).
 4. `Open summary report`로 `_report.txt`를 열어 `[문제]`가 없는지 확인합니다.
-5. `Create transfer zip...`을 누르고 zip을 저장할 곳(USB 드라이브 등)을 고릅니다. 마지막으로 고른 위치에서 시작합니다.
+5. `Create transfer zip...`을 누릅니다. 먼저 **zip에 Python을 넣을지** 묻습니다. 폐쇄망 PC에 Python 3이 있는 것을 아는 경우에만
+   `No`를 고르세요 (`Yes`면 zip이 약 20MB 커지고, 폐쇄망 PC가 Windows 64비트여야 합니다).
+   이어서 zip을 저장할 곳(USB 드라이브 등)을 고릅니다. 마지막으로 고른 위치에서 시작합니다.
    zip이 만들어지면 그 폴더가 파일 탐색기로 열리고 zip이 선택되어 있습니다.
 
 | 무엇 | 어디에 | 언제 |
@@ -182,7 +207,9 @@ python sneakernet.py verify --url http://nexus:8081 --repo maven-hosted --user a
 | `--out DIR` | 결과 디렉토리 (비어 있어야 함. `--force`를 주면 비우고 다시 만듦) |
 | `--platforms` | 기본 `linux-x86_64,windows-x86_64`. `repos.json`의 `platforms`에 정의된 이름 사용 |
 | `--repos-config` | 저장소/플랫폼/네이티브 힌트 설정 (기본 `repos.json`: Central, Google, Gradle Plugin Portal) |
-| `--mvn-cmd`, `--gradle-cmd`, `--npm-cmd` | PATH에 없는 `mvn` / `gradle` / `npm`의 경로 |
+| `--mvn-cmd`, `--gradle-cmd`, `--npm-cmd` | PATH에 없는 `mvn` / `gradle` / `npm`의 경로 (버전 옵션보다 우선) |
+| `--jdk-version`, `--maven-version`, `--gradle-version`, `--node-version` | 그 버전을 자동으로 받아 사용 (설치된 도구보다 우선, Windows 64비트) |
+| `--no-tool-download` | 도구를 자동으로 받지 않고 설치된 것만 사용 |
 | `--maven-goals` | 추가로 실행할 Maven 목표, 예: `"verify -DskipTests"` |
 | `--no-cross` | 반대 도구용 교차 해석 생략 (빠르지만 덜 완전) |
 | `--no-losers` | 충돌로 탈락한 버전 수집 생략 |
@@ -266,7 +293,7 @@ bundle/
 ## 테스트
 
 ```bash
-python -m unittest discover -s tests -t .   # 36개, 약 2분 (gradle 과 JDK 17+ 필요)
+python -m unittest discover -s tests -t .   # 45개, 약 4분 (gradle 과 JDK 17+ 필요)
 ```
 
 가짜 Maven 저장소와 가짜 Nexus를 로컬에 띄워 enrich / upload / Gradle 수집 / verify를 end-to-end로 검증합니다.

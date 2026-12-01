@@ -7,6 +7,12 @@
   ],
   "npm_registry": "https://registry.npmjs.org/",
   "pypi_index": "https://pypi.org/simple/",
+  "tools": {
+    "jdk": { "version": "17", "url": "https://api.adoptium.net/v3" },
+    "maven": { "version": "3.9.16", "url": "https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven" },
+    "gradle": { "version": "9.8.0", "url": "https://services.gradle.org/distributions" },
+    "node": { "version": "26.14.0", "url": "https://nodejs.org/dist" }
+  },
   "default_platforms": ["linux-x86_64", "windows-x86_64"],
   "platforms": {
     "linux-x86_64": {

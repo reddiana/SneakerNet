@@ -43,6 +43,12 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--mvn-cmd", help="mvn 실행 파일 경로")
     c.add_argument("--gradle-cmd", help="gradle 실행 파일 경로")
     c.add_argument("--npm-cmd", help="npm 실행 파일 경로 (package-lock.json 없이 npm 패키지를 받을 때만 필요)")
+    c.add_argument("--jdk-version", metavar="N", help="자동으로 받아 쓸 JDK 주 버전, 예: 17 (설치된 JDK 보다 우선)")
+    c.add_argument("--maven-version", metavar="X.Y.Z", help="자동으로 받아 쓸 Maven 버전 (설치된 mvn 보다 우선)")
+    c.add_argument("--gradle-version", metavar="X.Y.Z", help="자동으로 받아 쓸 Gradle 버전 (설치된 gradle 보다 우선)")
+    c.add_argument("--node-version", metavar="X.Y.Z", help="자동으로 받아 쓸 Node.js 버전 (설치된 npm 보다 우선)")
+    c.add_argument("--no-tool-download", action="store_true",
+                   help="없는 JDK / Maven / Gradle / Node.js 를 자동으로 받지 않음 (설치된 것만 사용)")
     c.add_argument("--maven-goals", help="추가로 실행할 Maven 목표, 예: 'verify -DskipTests' (테스트 provider 등 수집용)")
     c.add_argument("--no-cross", action="store_true", help="반대 도구용 교차 해석을 건너뜀 (빠르지만 덜 완전함)")
     c.add_argument("--no-losers", action="store_true", help="충돌로 탈락한 버전의 POM/jar 를 수집하지 않음")

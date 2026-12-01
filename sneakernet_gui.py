@@ -19,6 +19,8 @@ import zipfile
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
+from snk import pyruntime
+
 HERE = Path(__file__).resolve().parent
 CLI = HERE / "sneakernet.py"
 HINT_COLOR = "#5f6368"
@@ -47,6 +49,17 @@ KINDS = [
     ("docker", "Docker images", "Container images. They can be loaded with docker load, or uploaded to a Nexus repository "
                                 "of type docker (hosted)."),
 ]
+
+
+# (repos.json 의 tools 이름, 화면 이름)
+TOOL_VERSIONS = [("jdk", "JDK"), ("maven", "Maven"), ("gradle", "Gradle"), ("node", "Node.js")]
+
+
+def default_tool_version(name: str) -> str:
+    try:
+        return json.loads((HERE / "repos.json").read_text(encoding="utf-8"))["tools"][name]["version"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return ""
 
 
 def bundle_kind(folder: str) -> str:
@@ -134,36 +147,74 @@ def find_tool(name: str) -> str:
 
 
 PROGRAM_FILES = ["sneakernet.py", "sneakernet_gui.py", "repos.json", "README.md"]
-START_BAT = ('@echo off\r\ncd /d "%~dp0sneakernet"\r\n'
-             'where pythonw >nul 2>&1 && (start "" pythonw sneakernet_gui.py --step 2) '
-             '|| (python sneakernet_gui.py --step 2)\r\n')
-TRANSFER_README = """\
+
+
+def start_bat(step: int) -> str:
+    """zip 맨 위의 Start sneakernet.bat: 동봉한 Python 이 실행되면 그것을, 아니면 PC 에 설치된 Python 을 쓴다."""
+    args = f" --step {step}" if step != 1 else ""
+    return "\r\n".join([
+        "@echo off",
+        'cd /d "%~dp0sneakernet"',
+        'set "PYTHONHOME="',
+        'set "PYTHONPATH="',
+        'if not exist "..\\python\\pythonw.exe" goto installed',
+        'set "PYTHONNOUSERSITE=1"',
+        '"..\\python\\python.exe" -c "import tkinter; tkinter.Tcl()" >nul 2>&1',
+        "if errorlevel 1 goto broken",
+        f'start "" "..\\python\\pythonw.exe" sneakernet_gui.py{args}',
+        "exit /b 0",
+        ":broken",
+        "echo The Python in this folder does not run on this PC. Trying the Python installed on this PC...",
+        'set "PYTHONNOUSERSITE="',
+        ":installed",
+        f'where pythonw >nul 2>&1 && (start "" pythonw sneakernet_gui.py{args} & exit /b 0)',
+        f"python sneakernet_gui.py{args}",
+        "if errorlevel 1 (echo Could not start. Install Python 3, or make the zip again with Python included. & pause)",
+        "",
+    ])
+
+
+_README = """\
 sneakernet transfer package
 ===========================
 
-1. Extract this zip anywhere on a PC inside the air-gapped network (Python 3 required).
-2. Double-click "Start sneakernet.bat"  (or run: python sneakernet\\sneakernet_gui.py).
+1. Extract this zip anywhere on a PC inside the air-gapped network ({need}).
+2. Double-click "Start sneakernet.bat"{manual}.
    It opens "Step 2: Upload to Nexus" in the tab of what this zip contains
    (Maven / Gradle, npm, Python or Docker images).
 3. Check that "Downloaded folder" is the "bundle" folder next to this file, fill in Nexus, press Start upload.
 4. Maven / Gradle only, optional: "Step 3: Check" proves that Maven / Gradle can build using only Nexus.
 
-  sneakernet\\   the program
-  bundle\\       the downloaded libraries, packages and Docker images
+  sneakernet\\    the program
+{python_line}  bundle\\        the downloaded libraries, packages and Docker images
 """
 
 
-def write_transfer_zip(bundle: Path, dest: Path, progress=lambda text: None, cancelled=lambda: False) -> int:
-    """프로그램(sneakernet/)과 수집 결과(bundle/)를 zip 하나로 묶는다. 넣은 파일 수를 돌려준다."""
+def transfer_readme(with_python: bool) -> str:
+    if with_python:
+        return _README.format(need="64-bit Windows; Python is included", manual="",
+                              python_line="  python\\        Python, used to run the program\n")
+    return _README.format(need="Python 3 required",
+                          manual="  (or run: python sneakernet\\sneakernet_gui.py)", python_line="")
+
+
+def program_files() -> list[tuple[Path, str]]:
+    """zip 에 넣을 프로그램 파일과 zip 안의 이름."""
     program = [(HERE / n, f"sneakernet/{n}") for n in PROGRAM_FILES if (HERE / n).is_file()]
-    program += [(p, "sneakernet/" + p.relative_to(HERE).as_posix()) for p in sorted((HERE / "snk").rglob("*"))
-                if p.is_file() and "__pycache__" not in p.parts]
+    return program + [(p, "sneakernet/" + p.relative_to(HERE).as_posix()) for p in sorted((HERE / "snk").rglob("*"))
+                      if p.is_file() and "__pycache__" not in p.parts]
+
+
+def write_transfer_zip(bundle: Path, dest: Path, progress=lambda text: None, cancelled=lambda: False,
+                       with_python: bool = False) -> int:
+    """프로그램(sneakernet/)과 수집 결과(bundle/), 필요하면 Python(python/)을 zip 하나로 묶는다. 넣은 파일 수를 돌려준다."""
+    program = program_files() + (pyruntime.files() if with_python else [])
     files = [(p, "bundle/" + p.relative_to(bundle).as_posix()) for p in sorted(bundle.rglob("*")) if p.is_file()]
     stored = (".jar", ".aar", ".war", ".zip", ".exe", ".tgz", ".gz", ".whl")   # 이미 압축된 파일은 다시 압축하지 않는다
     packed = lambda name: name.endswith(stored) or "/_docker/" in name   # noqa: E731
     with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED) as z:
-        z.writestr("READ ME FIRST.txt", TRANSFER_README)
-        z.writestr("Start sneakernet.bat", START_BAT)
+        z.writestr("READ ME FIRST.txt", transfer_readme(with_python))
+        z.writestr("Start sneakernet.bat", start_bat(2))
         for i, (path, name) in enumerate(program + files, 1):
             if cancelled():
                 raise InterruptedError
@@ -213,6 +264,9 @@ class App(tk.Tk):
         self.keep_logs = tk.BooleanVar(value=True)
         self.verbose = tk.BooleanVar()
         self.maven_goals = tk.StringVar()
+        # 자동으로 받아 쓸 도구 버전 (비우면 설치된 것, 없으면 기본 버전)
+        self.tool_versions = {name: tk.StringVar(value=saved.get(f"{name}_version", ""))
+                              for name, _ in TOOL_VERSIONS}
         self.check_exists = tk.BooleanVar()
         self.dry_run = tk.BooleanVar()
         self.inputs: dict[str, tk.Listbox] = {}
@@ -322,16 +376,35 @@ class App(tk.Tk):
     def _tool_fields(self, parent, row: int) -> int:
         row = self._field(parent, row, "Maven program", self.mvn_cmd,
                           "The file mvn.cmd in the bin folder of your Maven installation. Filled in when it can be "
-                          "found. If it is empty and Maven is installed, press Choose... and locate it.",
+                          "found. If it is empty and Maven is installed, press Choose... and locate it. (Step 1 "
+                          "downloads Maven by itself when none is installed.)",
                           self._pick_tool(self.mvn_cmd, "mvn"))
         return self._field(parent, row, "Gradle program", self.gradle_cmd,
                            "The file gradle.bat in the bin folder of your Gradle installation. Same as above.",
                            self._pick_tool(self.gradle_cmd, "gradle"))
 
-    def _tool_args(self) -> list[str]:
+    def _version_fields(self, parent, names: list[str]) -> None:
+        box = ttk.Frame(parent)
+        box.pack(fill="x", pady=(4, 0))
+        labels = dict(TOOL_VERSIONS)
+        for name in names:
+            ttk.Label(box, text=f"{labels[name]} version").pack(side="left")
+            ttk.Entry(box, textvariable=self.tool_versions[name], width=10).pack(side="left", padx=(4, 12))
+        defaults = ", ".join(f"{labels[n]} {default_tool_version(n)}" for n in names)
+        what = ("Node.js is needed only for single packages or a package.json without a lock file. "
+                if names == ["node"] else "")
+        ttk.Label(parent, foreground=HINT_COLOR, wraplength=WRAP - 24, justify="left",
+                  text=f"{what}Normally leave empty: the tools installed on this PC are used, and a missing one is "
+                       f"downloaded automatically the first time ({defaults}; Windows only, no installation). Type a "
+                       "version to download and use exactly that one instead, for example the Maven version used by "
+                       "the builds inside the air-gapped network.").pack(anchor="w")
+
+    def _tool_args(self, versions: dict[str, str] | None = None) -> list[str]:
+        """mvn / gradle 실행 파일 인자. 버전을 지정한 도구는 경로를 넘기지 않는다 (경로가 버전보다 우선하므로)."""
+        versions = versions or {}
         args = []
-        for flag, var in (("--mvn-cmd", self.mvn_cmd), ("--gradle-cmd", self.gradle_cmd)):
-            if var.get().strip():
+        for name, flag, var in (("maven", "--mvn-cmd", self.mvn_cmd), ("gradle", "--gradle-cmd", self.gradle_cmd)):
+            if var.get().strip() and not versions.get(name):
                 args += [flag, var.get().strip()]
         return args
 
@@ -417,7 +490,7 @@ class App(tk.Tk):
                 "Example:  express@4.19.2   or   @types/node@20.14.0",
                 "package.json files",
                 "Your project's package.json or package-lock.json. A package-lock.json is best: exactly the versions "
-                "in it are downloaded. With only a package.json, npm must be installed on this PC to work out the versions.",
+                "in it are downloaded. With only a package.json, npm works out the versions (Node.js is downloaded automatically if it is not installed).",
                 [("npm files", "*.json"), ("All files", "*.*")])
             systems = ("Operating systems the packages will be used on. Packages made for one system only "
                        "(for example esbuild's binaries) are downloaded only for the ticked ones.")
@@ -469,6 +542,8 @@ class App(tk.Tk):
             self._check(adv, "Keep the work files and logs", self.keep_logs,
                         "Saved next to the download folder as <folder>-work. Useful when something fails.")
         self._check(adv, "Show more detail in the progress log", self.verbose)
+        if kind in ("maven", "npm"):
+            self._version_fields(adv, ["jdk", "maven", "gradle"] if kind == "maven" else ["node"])
         if kind == "maven":
             mg = ttk.Frame(adv)
             mg.pack(fill="x", pady=(4, 0))
@@ -612,8 +687,14 @@ class App(tk.Tk):
         if kind == "maven":
             options += [("--no-cross", self.no_cross), ("--no-losers", self.no_losers)]
         args += [flag for flag, var in options if var.get()]
+        names = {"maven": ["jdk", "maven", "gradle"], "npm": ["node"]}.get(kind, [])
+        versions = {n: self.tool_versions[n].get().strip() for n in names if self.tool_versions[n].get().strip()}
+        for name, version in versions.items():
+            args += [f"--{name}-version", version]
+        if names:
+            self._save_settings()
         if kind == "maven":
-            args += self._tool_args()
+            args += self._tool_args(versions)
         if kind == "docker":   # Docker 이미지는 zip 없이 tar 를 그대로 가져가면 된다
             folder = Path(out) / "_docker"
             text = (f"Download finished: {folder}  Carry the .tar files and run  docker load -i <file>.tar  "
@@ -663,6 +744,9 @@ class App(tk.Tk):
             self.auto_out = str(Path(folder))   # 다음 Start download 는 다시 새 폴더에 받는다
             self.out.set(self.auto_out)
         bundle = Path(self.out.get().strip())
+        with_python = self._ask_python()
+        if with_python is None:
+            return
         start = self.zip_dir.get().strip()
         dest = filedialog.asksaveasfilename(
             title="Save the transfer zip as (for example on your USB drive)",
@@ -675,9 +759,23 @@ class App(tk.Tk):
             return self._need("Save the zip file outside the download folder, otherwise it would be uploaded to Nexus too.")
         self.zip_dir.set(str(dest.parent))   # 다음에는 같은 곳에서 시작한다
         self._save_settings()
-        self.make_package(bundle, dest)
+        self.make_package(bundle, dest, with_python)
 
-    def make_package(self, bundle: Path, dest: Path) -> None:
+    def _ask_python(self) -> bool | None:
+        """반입 zip 에 Python 을 넣을지 묻는다. 취소하면 None."""
+        reason = pyruntime.problem()
+        if reason:
+            self._append(f"WARNING Python is not included in the zip: {reason}. "
+                         "The air-gapped PC needs Python 3 installed.\n")
+            return False
+        return messagebox.askyesnocancel(
+            "Include Python in the zip?",
+            "Include Python in the zip?\n\n"
+            "Yes: choose this if the air-gapped PC may not have Python. The zip gets about 20 MB bigger. "
+            "The included Python runs on 64-bit Windows only.\n\n"
+            "No: only if you know that Python 3 is installed on that PC.", default="yes")
+
+    def make_package(self, bundle: Path, dest: Path, with_python: bool = False) -> None:
         self.last_zip = dest
         self.cancel.clear()
         self.on_success = self._open_result   # 만든 zip 을 탐색기에서 보여 준다
@@ -687,7 +785,7 @@ class App(tk.Tk):
 
         def work():
             try:
-                count = write_transfer_zip(bundle, dest, self.lines.put, self.cancel.is_set)
+                count = write_transfer_zip(bundle, dest, self.lines.put, self.cancel.is_set, with_python)
                 self.lines.put(f"  {count} files, {dest.stat().st_size / 1048576:.1f} MiB\n")
                 self.lines.put(0)
             except (OSError, InterruptedError) as e:
@@ -700,7 +798,8 @@ class App(tk.Tk):
         save_settings({"url": self.url.get().strip(), "repo": self.repo.get().strip(), "user": self.user.get().strip(),
                        "npm_repo": self.npm_repo.get().strip(), "pypi_repo": self.pypi_repo.get().strip(),
                        "docker_url": self.docker_url.get().strip(), "python_versions": self.python_versions.get().strip(),
-                       "zip_dir": self.zip_dir.get().strip()})
+                       "zip_dir": self.zip_dir.get().strip(),
+                       **{f"{name}_version": var.get().strip() for name, var in self.tool_versions.items()}})
 
     def _nexus_args(self, kind: str) -> list[str] | None:
         flag, var, label = {"maven": ("--repo", self.repo, "Maven repository"),
