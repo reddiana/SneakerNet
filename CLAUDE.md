@@ -123,8 +123,12 @@
 - `tests/data/pom.xml`, `tests/data/mvn_build_result.txt` 는 테스트가 아니라 사용자가 문제 분석용으로 넣어 둔 자료다.
 
 ## 테스트
+- `run_tests.py` 는 테스트 메서드마다 프로세스 하나로 동시에 돌린다 (2026-12-02, 7.5분 → 1.8분).
+  가장 느린 Gradle verify 테스트(약 100초)가 전체 시간을 정한다. 새 테스트도 빈 포트, 각자의 임시 폴더를 써야 한다.
 ```bash
-python -m unittest discover -s tests -t .   # 60개, 약 7분 (gradle 필요; Gradle 9 는 JDK 17+)
+python run_tests.py                         # 60개, 동시에 8개씩 약 2분 (gradle 필요; Gradle 9 는 JDK 17+)
+python run_tests.py test_pipeline           # 이름에 이 글자가 든 것만
+python -m unittest discover -s tests -t .   # 차례로 약 7.5분
 ```
 
 ## 실제 환경에서 확인한 것 (2026-10-13, Windows 11, Maven 3.9.16, Gradle 9.8, JDK 17, Python 3.15)
