@@ -7,6 +7,9 @@
 
 ## 확정된 요구사항
 - 입력: 빌드 파일(`pom.xml` 또는 `build.gradle[.kts]`, 여러 개 가능, 이름 자유 - 확장자로 구분) + 단일 좌표 모드
+  - 좌표는 Maven 이 찍는 `g:a:type:classifier:v` 와 Gradle `g:a:v:classifier[@ext]` 도 받는다 (2026-12-02,
+    `netty-all` 이 요구하는 `netty-resolver-dns-native-macos:jar:osx-x86_64` 를 GUI 가 거부했다). `common.parse_coordinate`.
+    classifier 파일은 대상 시스템과 관계없이 받는다.
 - 직접 적은 것(좌표, npm/PyPI 패키지, Docker 이미지) 중 일부가 실패해도 나머지는 받고, 실패한 것만 끝에 `[실패]` 아래
   `오류:` 줄로 모아 보여 준다 (종료 코드 2, GUI 는 "Finished with some failures" 로 보고 폴더를 연다. 2026-11-30 사용자 요구).
   - 저장소에 없는 것(`collect.missing_coordinates`, `npm/pypi.check_specs`, `docker.check_refs`)은 다운로드 전에 빼 둔다
@@ -66,6 +69,7 @@
     0.2.1 = 동봉 Python 에서 설치 프로그램(exe), NEWS.txt, ensurepip, _test* 제외.
     0.3.0 = 기본 저장소에 Red Hat GA 추가.
     0.3.1 = 좌표 해석 실패 때 요구하는 좌표가 모든 저장소에 없는지 확인해 알려 줌.
+    0.4.0 = classifier / type 이 붙은 좌표 입력.
   - 고른 탭은 칠해서 보인다 (종류 탭 파랑, Step 탭 초록, 흰 굵은 글씨. 2026-12-01 사용자 요구, `_tab_styles`).
 
 ## 구조
@@ -120,7 +124,7 @@
 
 ## 테스트
 ```bash
-python -m unittest discover -s tests -t .   # 58개, 약 7분 (gradle 필요; Gradle 9 는 JDK 17+)
+python -m unittest discover -s tests -t .   # 60개, 약 7분 (gradle 필요; Gradle 9 는 JDK 17+)
 ```
 
 ## 실제 환경에서 확인한 것 (2026-10-13, Windows 11, Maven 3.9.16, Gradle 9.8, JDK 17, Python 3.15)

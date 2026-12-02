@@ -66,6 +66,50 @@ class GAV:
         return cls(*[p.strip() for p in parts])
 
 
+# Maven 이 찍는 좌표의 type → (파일 확장자, 기본 classifier)
+_MAVEN_TYPES = {"jar": ("jar", ""), "pom": ("pom", ""), "test-jar": ("jar", "tests"), "ejb-client": ("jar", "client"),
+                "maven-plugin": ("jar", ""), "bundle": ("jar", ""), "ejb": ("jar", ""), "war": ("war", ""),
+                "ear": ("ear", ""), "rar": ("rar", ""), "aar": ("aar", ""), "zip": ("zip", ""), "exe": ("exe", ""),
+                "module": ("module", ""), "java-source": ("jar", "sources"), "javadoc": ("jar", "javadoc")}
+_MAVEN_SCOPES = {"compile", "runtime", "test", "provided", "system", "import"}
+
+
+def parse_coordinate(text: str) -> tuple[GAV, str | None]:
+    """단일 좌표 → (GAV, 추가로 받을 파일의 저장소 경로 또는 None).
+
+    받는 형식 (Maven 오류나 dependency:list 출력, Gradle 표기를 그대로 붙여 넣을 수 있게):
+      g:a:v                       g:a:v:classifier[@ext]   (Gradle)
+      g:a:type:v                  g:a:type:classifier:v    (Maven 이 찍는 형식, 끝에 :scope 가 붙어도 됨)
+    classifier 나 jar 가 아닌 type 이 있으면 그 파일을 따로 받는다. 의존성은 같은 POM 을 쓰므로 GAV 로 해석한다.
+    """
+    raw = text.strip()
+    body, at, ext = raw.partition("@")
+    parts = [p.strip() for p in body.split(":")]
+    if not all(parts) or (at and not ext.strip()):
+        parts = []
+    if len(parts) in (5, 6) and parts[-1] in _MAVEN_SCOPES:
+        parts = parts[:-1]
+    ftype, classifier = "", ""
+    if len(parts) == 3:
+        g, a, v = parts
+    elif len(parts) == 4 and not ext and parts[2] in _MAVEN_TYPES:
+        g, a, ftype, v = parts
+    elif len(parts) == 4:
+        g, a, v, classifier = parts
+    elif len(parts) == 5 and not ext:
+        g, a, ftype, classifier, v = parts
+    else:
+        raise BundlerError(f"좌표 형식이 올바르지 않습니다 (group:artifact:version 또는 "
+                           f"group:artifact:type:classifier:version 이어야 함): {text!r}")
+    gav = GAV(g, a, v)
+    file_ext, default_cls = _MAVEN_TYPES.get(ftype, (ftype or "jar", ""))
+    file_ext = ext.strip() or file_ext
+    classifier = classifier or default_cls
+    if not classifier and file_ext in ("jar", "pom"):
+        return gav, None
+    return gav, gav.file(file_ext, classifier or None)
+
+
 # ------------------------------------------------------------------------ 설정
 
 def load_config(path: str | Path | None = None) -> dict:

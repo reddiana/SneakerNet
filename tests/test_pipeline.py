@@ -285,6 +285,25 @@ class CollectEndToEnd(PipelineBase):
         self.assertTrue((out / "_samples/coordinates/pom.xml").exists())
         self.assertTrue((out / "_samples/coordinates/build.gradle").exists())
 
+    def test_coordinate_with_classifier(self):
+        # Maven 이 찍는 형식 그대로: 대상 플랫폼이 아니어도 적은 classifier 파일은 받는다. 없는 classifier 는 오류로 보여 준다.
+        with FakeServer(self.repo_dir) as srv:
+            cfg_file = write_repos_config(self.tmp / "repos.json", srv.url)
+            mvn = make_fake_mvn(self.tmp)
+            os.environ.update({"FAKE_REPO_DIR": str(self.repo_dir), "FAKE_MVN_LOG": str(self.tmp / "mvn.log")})
+            self.addCleanup(lambda: [os.environ.pop(k, None) for k in ("FAKE_REPO_DIR", "FAKE_MVN_LOG")])
+            out = self.tmp / "out"
+            rc, text = run_cli("collect", "--coordinate", "io.netty:netty-tcnative-boringssl-static:jar:osx-x86_64:2.0.0",
+                               "--coordinate", "com.example:lib-a:jar:no-such:1.0",
+                               "--out", out, "--repos-config", cfg_file, "--mvn-cmd", mvn,
+                               "--platforms", "linux-x86_64", "--no-cross")
+        self.assertEqual(rc, 2, text)
+        base = out / "io/netty/netty-tcnative-boringssl-static/2.0.0/netty-tcnative-boringssl-static-2.0.0"
+        self.assertTrue(Path(f"{base}-osx-x86_64.jar").exists())
+        self.assertTrue(Path(f"{base}.jar").exists())
+        self.assertIn("오류: com.example:lib-a:jar:no-such:1.0 - 저장소에 lib-a-1.0-no-such.jar 파일이 없습니다", text)
+        self.assertFalse((out / "com/example/lib-a").exists())
+
     @unittest.skipUnless(HAVE_GRADLE, "gradle 필요")
     def test_coordinate_mode_keeps_going_and_lists_failures(self):
         # multi: guava 처럼 Gradle 모듈 메타데이터에 jre / android 변형이 있다 (속성 없는 configuration 은 고르지 못했다)

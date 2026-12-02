@@ -30,7 +30,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="pom.xml, build.gradle[.kts], package.json / package-lock.json, requirements.txt "
                         "(여러 번 지정 가능, 확장자로 구분)")
     c.add_argument("--coordinate", "-c", action="append", metavar="G:A:V",
-                   help="단일 종속성 좌표, 예: org.springframework:spring-core:6.1.0 (여러 번 지정 가능)")
+                   help="단일 종속성 좌표, 예: org.springframework:spring-core:6.1.0 (여러 번 지정 가능). "
+                        "classifier 가 있는 파일은 Maven 형식 g:a:type:classifier:v 나 Gradle 형식 g:a:v:classifier[@ext]")
     c.add_argument("--npm", action="append", metavar="NAME@VERSION",
                    help="npm 패키지, 예: express@4.19.2 (여러 번 지정 가능)")
     c.add_argument("--pypi", action="append", metavar="NAME==VERSION",
