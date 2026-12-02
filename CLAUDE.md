@@ -13,6 +13,8 @@
     (없는 버전이면 최근 버전 목록, 없는 라이브러리면 철자 확인 안내). 적은 것이 모두 없으면 예전처럼 받기 전에 오류로 끝낸다.
   - 해석 중 실패한 좌표는 Maven `-fae` 리액터 로그(`maven.failed_modules`)와 Gradle 의 configuration 번호
     (`gradle.failed_coordinates`)로 어느 좌표인지 찾아 이유와 로그 경로를 붙인다.
+    이유에 나온 "찾지 못한" 의존 좌표는 `collect.missing_dependencies` 가 모든 저장소에 직접 확인해 앞에 붙인다
+    (2026-12-02, Maven 이 `in central` 만 적어 Red Hat 저장소를 안 본 것처럼 보였다. 실제로는 `commons-beanutils 1.8.3.redhat-7` 이 공개 저장소 어디에도 없다).
   - 오류 줄은 GUI에서 빨갛게 보이도록 모두 `오류:`로 시작한다.
 - 빌드 파일 해석이 실패하면 `collect.explain_failure`가 Maven/Gradle 로그에서 "찾지 못한" 좌표(`not_found_gavs`)와
   pom에 버전까지 적힌 좌표(`pom_literal_gavs`, Maven은 첫 실패만 알려 주므로)를 저장소에 직접 확인해 같은 형식으로 보여 준다
@@ -63,6 +65,7 @@
     둘째 자리. 문서·테스트만 바뀌면 올리지 않는다. 0.2.0 = POM 전용 좌표 수정 + npm publish 방식 업로드.
     0.2.1 = 동봉 Python 에서 설치 프로그램(exe), NEWS.txt, ensurepip, _test* 제외.
     0.3.0 = 기본 저장소에 Red Hat GA 추가.
+    0.3.1 = 좌표 해석 실패 때 요구하는 좌표가 모든 저장소에 없는지 확인해 알려 줌.
   - 고른 탭은 칠해서 보인다 (종류 탭 파랑, Step 탭 초록, 흰 굵은 글씨. 2026-12-01 사용자 요구, `_tab_styles`).
 
 ## 구조
@@ -117,7 +120,7 @@
 
 ## 테스트
 ```bash
-python -m unittest discover -s tests -t .   # 56개, 약 7분 (gradle 필요; Gradle 9 는 JDK 17+)
+python -m unittest discover -s tests -t .   # 58개, 약 7분 (gradle 필요; Gradle 9 는 JDK 17+)
 ```
 
 ## 실제 환경에서 확인한 것 (2026-10-13, Windows 11, Maven 3.9.16, Gradle 9.8, JDK 17, Python 3.15)
