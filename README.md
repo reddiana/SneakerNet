@@ -329,7 +329,9 @@ bundle/
 ## 테스트
 
 ```bash
-python -m unittest discover -s tests -t .   # 56개, 약 7분 (gradle 과 JDK 17+ 필요)
+python run_tests.py                         # 60개를 동시에, 약 2분 (gradle 과 JDK 17+ 필요)
+python run_tests.py test_unit               # 이름에 이 글자가 든 테스트만
+python -m unittest discover -s tests -t .   # 하나씩 차례로, 약 7분
 ```
 
 가짜 Maven 저장소와 가짜 Nexus를 로컬에 띄워 enrich / upload / Gradle 수집 / verify를 end-to-end로 검증합니다.
