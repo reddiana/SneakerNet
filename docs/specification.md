@@ -94,7 +94,7 @@ SNAPSHOT 버전과 사내 저장소는 대상이 아니다.
 | 인자 | 형식 | 비고 |
 |---|---|---|
 | `--input` | 파일 경로 (여러 번) | 파일 이름은 자유. **확장자로 종류를 정한다** |
-| `--coordinate` | `group:artifact:version` (여러 번) | 세 부분이 아니면 오류 |
+| `--coordinate` | `group:artifact:version` (여러 번). `g:a:type:v`, `g:a:type:classifier:v`(끝에 `:scope` 허용), `g:a:v:classifier[@ext]` 도 받는다 | 이 꼴이 아니면 오류. 아래 "classifier 좌표" 참고 |
 | `--npm` | `이름@버전`, `@scope/이름@버전` (여러 번) | 버전을 빼면 `latest` |
 | `--pypi` | `이름==버전` (여러 번) | 범위 지정 등 다른 형식은 그대로 pip 에 넘긴다 |
 | `--image` | `이름:태그`, `레지스트리/경로:태그`, `이름@sha256:...` (여러 번) | 태그를 빼면 `latest` |
@@ -108,6 +108,15 @@ SNAPSHOT 버전과 사내 저장소는 대상이 아니다.
 | `.json` | npm |
 | `.txt` | PyPI |
 | 그 밖 | 오류 |
+
+classifier 좌표 (`common.parse_coordinate`):
+
+- Maven 오류나 `dependency:list` 에 찍힌 좌표를 그대로 붙여 넣을 수 있게 한다
+  (예: `io.netty:netty-resolver-dns-native-macos:jar:osx-x86_64:4.1.141.Final`).
+  `netty-all` 처럼 POM 이 다른 OS 용 jar 를 항상 필요한 것으로 적어 두면, 대상 시스템과 관계없이 그 파일이 있어야 빌드된다.
+- 네 부분은 셋째가 알려진 type(`jar`, `pom`, `test-jar`, `war`, `exe` 등)이면 Maven 형식 `g:a:type:v`, 아니면 Gradle 형식 `g:a:v:classifier`.
+- 의존성은 같은 POM 을 쓰므로 `g:a:v` 로 해석하고, classifier / type 파일은 보강 단계에서 따로 받는다 (대상 시스템 거르기 없음).
+- 다운로드 전에 그 파일이 저장소에 있는지도 확인한다. 없으면 `오류: <적은 좌표> - 저장소에 <파일> 파일이 없습니다` 로 빼고 나머지를 받는다.
 
 입력이 하나도 없거나 `--input` 파일이 없으면 오류로 끝난다.
 
@@ -538,7 +547,7 @@ Maven / Gradle 만 대상이다.
 | 고급: Download folder | `--out` |
 
 - 그 종류의 입력만 넘기므로 Step 1 은 그 종류만 받는다.
-- 실행 전 확인: 입력이 하나도 없음, 좌표가 `group:artifact:version` 꼴이 아님, 대상 시스템이 하나도 없음 → 안내 창.
+- 실행 전 확인: 입력이 하나도 없음, 좌표가 `group:artifact:version` / `group:artifact:type:classifier:version` 꼴이 아님, 대상 시스템이 하나도 없음 → 안내 창.
 - **Start download**: "다운로드" 폴더의 새 폴더 `sneakernet-<날짜_시각>` 에 받는다. 위치를 묻지 않고 zip 도 만들지 않는다.
   자동으로 정한 폴더가 이미 있으면 새 이름으로 바꾼다.
 - 버전 칸을 채운 도구는 실행 파일 경로를 넘기지 않는다 (경로가 버전보다 우선하므로).

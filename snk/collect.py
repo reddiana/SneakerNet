@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from . import docker, envinfo, gradle, maven, normalize, npm, pypi
-from .common import (GAV, BundlerError, HttpClient, Ticker, host_platform_key, load_config, log,
+from .common import (GAV, BundlerError, parse_coordinate, HttpClient, Ticker, host_platform_key, load_config, log,
                      select_platforms)
 from .enrich import Enricher, parse_pom_bytes
 from .tools import Toolchain
@@ -105,6 +105,20 @@ def describe_missing(coords: list[GAV], repos: list[dict], client: HttpClient, s
     if missing:
         missing.append("오류: 찾아본 저장소: " + ", ".join(r["id"] for r in repos))
     return missing
+
+
+def missing_files(rels: list[str], repos: list[dict], client: HttpClient) -> dict[str, str]:
+    """저장소 어디에도 없는 것이 확실한 파일(저장소 경로) → 설명('오류:' 줄)."""
+    def absent(rel: str) -> bool:
+        return all(client.head(repo["url"] + rel) == 404 for repo in repos)
+
+    try:
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            flags = list(pool.map(absent, rels))
+    except BundlerError:
+        return {}
+    return {rel: f"오류: 저장소에 {rel.rsplit('/', 1)[-1]} 파일이 없습니다 (classifier 나 type 철자를 확인하세요)"
+            for rel, gone in zip(rels, flags) if gone}
 
 
 def missing_coordinates(coords: list[GAV], repos: list[dict], client: HttpClient, source: str = "",
@@ -389,7 +403,8 @@ def run(args) -> int:
     host = host_platform_key()
 
     inputs = [Path(p).resolve() for p in (args.input or [])]
-    coords = [GAV.parse(c) for c in (args.coordinate or [])]
+    coord_entries = [(c.strip(), *parse_coordinate(c)) for c in (args.coordinate or []) if c.strip()]
+    coords = list(dict.fromkeys(gav for _, gav, _ in coord_entries))
     npm_specs = [npm.parse_spec(s) for s in (args.npm or [])]
     pypi_specs = [s.strip() for s in (args.pypi or []) if s.strip()]
     images = [docker.parse_ref(s) for s in (args.image or [])]
@@ -417,6 +432,16 @@ def run(args) -> int:
     absent = [text for missing, _ in checks for text in missing.values()]
     absent += [f"오류: {where}" for missing, where in checks if missing and where]
     coords = [c for c in coords if c not in checks[0][0]]
+    # classifier / type 을 적은 좌표는 그 파일도 저장소에 있어야 한다
+    coord_files = {rel: text for text, gav, rel in coord_entries if rel and gav in coords}
+    for rel, why in missing_files(list(coord_files), repos, checker).items():
+        text = coord_files.pop(rel)
+        checks[0][0][text] = why = f"오류: {text} - {why.removeprefix('오류: ')}"
+        absent.insert(0, why)
+        if f"오류: {checks[0][1]}" not in absent:
+            absent.append(f"오류: {checks[0][1]}")
+    asked_plain = {gav for _, gav, rel in coord_entries if not rel}
+    coords = [c for c in coords if c in asked_plain or any(r.startswith(c.rel_dir + "/") for r in coord_files)]
     npm_specs = [s for s in npm_specs if s not in checks[1][0]]
     pypi_specs = [s for s in pypi_specs if s not in checks[2][0]]
     images = [r for r in images if r not in checks[3][0]]
@@ -456,6 +481,9 @@ def run(args) -> int:
                                                  [k for k in kinds if k in ("maven", "gradle")], coords, out, work,
                                                  checker, warnings, failed, chain,
                                                  pom_only={g for g, p in coord_packaging.items() if p == "pom"})
+        for rel, text in coord_files.items():   # 좌표에 적은 classifier / type 파일
+            if not enricher.fetch(rel, "classifier"):
+                failed[text] = f"오류: {text} - {rel.rsplit('/', 1)[-1]} 를 받지 못했습니다"
         shutil.copytree(stage, out, dirs_exist_ok=True)
         for f in sorted(stage.rglob("*")):
             if f.is_file():

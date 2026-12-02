@@ -6,7 +6,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from snk import enrich, gradle, maven, normalize  # noqa: E402
-from snk.common import (GAV, BundlerError, file_matches_platforms, is_junk, load_config,  # noqa: E402
+from snk.common import (GAV, BundlerError, file_matches_platforms, parse_coordinate, is_junk, load_config,  # noqa: E402
                              select_platforms, version_key)
 
 TREE = """\
@@ -38,6 +38,24 @@ class UnitTests(unittest.TestCase):
         with self.assertRaises(BundlerError):
             GAV.parse("a:b")
         self.assertLess(version_key("1.9"), version_key("1.10"))
+
+    def test_parse_coordinate(self):
+        g = GAV("io.netty", "netty-resolver-dns-native-macos", "4.1.141.Final")
+        rel = "io/netty/netty-resolver-dns-native-macos/4.1.141.Final/netty-resolver-dns-native-macos-4.1.141.Final"
+        self.assertEqual(parse_coordinate("org.foo:bar:1.2"), (GAV("org.foo", "bar", "1.2"), None))
+        for text in ("io.netty:netty-resolver-dns-native-macos:jar:osx-x86_64:4.1.141.Final",          # Maven
+                     "io.netty:netty-resolver-dns-native-macos:jar:osx-x86_64:4.1.141.Final:runtime",  # dependency:list
+                     "io.netty:netty-resolver-dns-native-macos:4.1.141.Final:osx-x86_64",              # Gradle
+                     " io.netty:netty-resolver-dns-native-macos:4.1.141.Final:osx-x86_64@jar "):
+            self.assertEqual(parse_coordinate(text), (g, rel + "-osx-x86_64.jar"), text)
+        self.assertEqual(parse_coordinate("org.foo:bar:jar:1.2"), (GAV("org.foo", "bar", "1.2"), None))
+        self.assertEqual(parse_coordinate("org.foo:bar:jar:1.2:compile"), (GAV("org.foo", "bar", "1.2"), None))
+        self.assertEqual(parse_coordinate("org.foo:bar:test-jar:1.2")[1], "org/foo/bar/1.2/bar-1.2-tests.jar")
+        self.assertEqual(parse_coordinate("com.google.protobuf:protoc:exe:linux-x86_64:3.25.5")[1],
+                         "com/google/protobuf/protoc/3.25.5/protoc-3.25.5-linux-x86_64.exe")
+        for bad in ("a:b", "a::1", "a:b:c:d:e:f:g", "a:b:1@"):
+            with self.assertRaises(BundlerError, msg=bad):
+                parse_coordinate(bad)
 
     def test_tree_parsing(self):
         direct, losers = maven.parse_tree(TREE)

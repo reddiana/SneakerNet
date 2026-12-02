@@ -22,12 +22,20 @@ from tkinter import filedialog, messagebox, ttk
 from tkinter import font as tkfont
 
 from snk import envinfo, pyruntime
+from snk.common import BundlerError, parse_coordinate
 
 HERE = Path(__file__).resolve().parent
 CLI = HERE / "sneakernet.py"
 HINT_COLOR = "#5f6368"
 WRAP = 640
-_COORD_RE = re.compile(r"^[^:\s]+:[^:\s]+:[^:\s]+$")
+
+
+def _is_coordinate(text: str) -> bool:
+    try:
+        parse_coordinate(text)
+        return True
+    except BundlerError:
+        return False
 
 
 def load_platforms(kind: str = "maven") -> tuple[list[str], list[str]]:
@@ -534,7 +542,8 @@ class App(tk.Tk):
             row = self._sources(
                 f, 1, kind, "Single libraries\n(optional)",
                 "Instead of (or in addition to) a build file, type libraries here, one per line, "
-                "as group:artifact:version.  Example:  org.springframework:spring-core:6.1.14",
+                "as group:artifact:version.  Example:  org.springframework:spring-core:6.1.14   "
+                "A file with a classifier can be pasted as Maven prints it (group:artifact:type:classifier:version).",
                 "Project build files",
                 "The file that lists your project's libraries: pom.xml (Maven) or build.gradle / build.gradle.kts "
                 "(Gradle). You can add several, and the file name can be anything (for example pom23.xml and pom26.xml).",
@@ -718,10 +727,12 @@ class App(tk.Tk):
         if not (inputs or specs):
             return self._need("Nothing to download yet.\n\n" + ("Type at least one image in the box." if kind == "docker"
                               else "Add a file with \"Add file...\" or type a line in the box."))
-        bad = [c for c in specs if not _COORD_RE.match(c)] if kind == "maven" else []
+        bad = [c for c in specs if not _is_coordinate(c)] if kind == "maven" else []
         if bad:
-            return self._need("This line is not in the form group:artifact:version:\n\n" + bad[0] +
-                              "\n\nExample: org.springframework:spring-core:6.1.14")
+            return self._need("This line is not in the form group:artifact:version "
+                              "(or group:artifact:type:classifier:version):\n\n" + bad[0] +
+                              "\n\nExamples:\norg.springframework:spring-core:6.1.14\n"
+                              "io.netty:netty-resolver-dns-native-macos:jar:osx-x86_64:4.1.141.Final")
         if out == self.auto_out and Path(out).exists():   # 자동으로 정한 폴더는 매번 새로 만든다
             out = self.auto_out = self._new_out()
             self.out.set(out)
