@@ -93,8 +93,10 @@ class FakeServer:
     """로컬 디렉토리를 Maven 저장소 겸 (선택적으로) Nexus 처럼 서빙하는 HTTP 서버."""
 
     def __init__(self, root: Path, *, nexus_repo: str | None = None, allow_redeploy: bool = True,
-                 auth: tuple[str, str] | None = None, other_repos: dict[str, str] | None = None):
+                 auth: tuple[str, str] | None = None, other_repos: dict[str, str] | None = None,
+                 apt_distributions: dict[str, str] | None = None):
         self.root = root
+        self.apt_distributions = apt_distributions or {}   # apt hosted 저장소 이름 → distribution
         self.nexus_repo = nexus_repo
         self.other_repos = other_repos or {}          # {저장소 이름: 형식} (npm, pypi)
         self.components: list[tuple[str, str, str]] = []   # components API 로 받은 (저장소, 필드, 파일 이름)
@@ -154,6 +156,13 @@ class FakeServer:
                     return
                 if self.path.startswith("/service/rest/v1/status"):
                     return self._send(200, b"", head=head)
+                m = re.match(r"/service/rest/v1/repositories/apt/hosted/([^/?]+)$", self.path)
+                if m:
+                    dist = outer.apt_distributions.get(m.group(1))
+                    if dist is None:
+                        return self._send(404, b"", head=head)
+                    body = json.dumps({"name": m.group(1), "format": "apt", "apt": {"distribution": dist}}).encode()
+                    return self._send(200, body, "application/json", head)
                 if self.path.startswith("/service/rest/v1/repositories"):
                     repos = [{"name": outer.nexus_repo or "none", "format": "maven2", "type": "hosted"}]
                     repos += [{"name": n, "format": f, "type": "hosted"} for n, f in outer.other_repos.items()]
@@ -268,6 +277,32 @@ def build_fake_pypi(root: Path, wheels: dict[str, tuple[str, tuple]]) -> None:
         filename = f"{name}-{version}-py3-none-any.whl"
         (d / filename).write_bytes(wheel_bytes(name, version, requires))
         (d / "index.html").write_text(f'<html><body><a href="{filename}">{filename}</a></body></html>', encoding="utf-8")
+
+
+def build_fake_ubuntu(root: Path, suites: dict[str, list[dict]], arch: str = "amd64", corrupt: str = "") -> None:
+    """root/ubuntu 아래에 Ubuntu 저장소 흉내. suites: {'jammy': [패키지 필드 dict, ...], 'jammy-updates': [...]}.
+
+    .deb 는 내용만 다른 가짜 바이트다 (수집은 .deb 를 열지 않는다). corrupt 로 이름을 주면 그 .deb 만 색인과 다르게 둔다.
+    """
+    import hashlib
+    import lzma
+    base = root / "ubuntu"
+    for suite, pkgs in suites.items():
+        stanzas = []
+        for fields in pkgs:
+            name, version = fields["Package"], fields["Version"]
+            pkg_arch = fields.get("Architecture", arch)
+            rel = f"pool/main/{name[0]}/{name}/{name}_{version.split(':')[-1]}_{pkg_arch}.deb"
+            data = f"deb {name} {version}".encode()
+            write(base, rel, data + (b"x" if name == corrupt else b""))
+            entry = {"Architecture": pkg_arch, **fields, "Filename": rel, "Size": str(len(data)),
+                     "SHA256": hashlib.sha256(data).hexdigest()}
+            stanzas.append("\n".join(f"{k}: {v}" for k, v in entry.items()))
+        packed = lzma.compress(("\n\n".join(stanzas) + "\n").encode())
+        index_rel = f"main/binary-{arch}/Packages.xz"
+        write(base, f"dists/{suite}/{index_rel}", packed)
+        write(base, f"dists/{suite}/Release",
+              f"Suite: {suite}\nSHA256:\n {hashlib.sha256(packed).hexdigest()} {len(packed):>16} {index_rel}\n")
 
 
 def layer_tar(name: str, data: bytes) -> bytes:

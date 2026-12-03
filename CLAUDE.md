@@ -4,6 +4,7 @@
 `pom.xml` / `build.gradle` / 단일 좌표(`group:artifact:version`)의 종속성을 하나의 디렉토리로 수집해 폐쇄망 Nexus 3(maven2 hosted)에 올리고,
 올라간 Nexus에서 **Maven과 Gradle이 모두** 내려받을 수 있게 한다. 구현은 Python 3 표준 라이브러리 + Gradle init script.
 같은 흐름으로 npm 패키지, PyPI 패키지, Docker 이미지도 받아 Nexus의 npm / pypi / docker hosted 저장소에 올린다 (2026-10-14 추가).
+Ubuntu 패키지(.deb)도 받아 apt hosted 저장소에 올린다 (2026-12-03 추가, 사용자가 폐쇄망 Ubuntu 22.04.4 에서 zip 을 쓰려고).
 
 ## 확정된 요구사항
 - 입력: 빌드 파일(`pom.xml` 또는 `build.gradle[.kts]`, 여러 개 가능, 이름 자유 - 확장자로 구분) + 단일 좌표 모드
@@ -39,6 +40,12 @@
     업로드도 이 tar 에서 블롭을 꺼내 올린다. 이 PC 에 docker 가 없어 실제 `docker load` 는 해 보지 못했고,
     `tests/helpers.py` 의 `check_docker_archive` 가 docker load 의 검사(diff_ids, digest)를 흉내 낸다.
   - verify 는 Maven / Gradle 만 한다.
+- Ubuntu (apt) (2026-12-03, 사용자 요구: "종속성이 있으면 모두 다운로드")
+  - 입력: `--apt 이름[=버전]` + `--ubuntu-release` (코드명 또는 22.04 / 22.04.4). 기본 릴리스는 사용자의 22.04 → `jammy`.
+  - apt 없이 `snk/apt.py` 가 Ubuntu 저장소의 Release / Packages.xz 를 읽어 dpkg 규칙으로 해석한다. Pre-Depends + Depends 는
+    libc6 같은 기본 패키지까지 모두 받고, Recommends 는 `--apt-recommends` 일 때만 (이 기본값은 내가 정했다).
+  - Nexus apt hosted 는 릴리스 하나만 담는다. 저장소 이름에 코드명을 넣는다 (`apt-jammy`, 사용자 제안, GUI 기본값).
+    업로드 전에 저장소의 Distribution 이 `_apt/sneakernet-apt.json` 의 릴리스와 다르면 멈춘다.
 - 단계: collect → upload → verify (업로드/검증은 폐쇄망에서 Python만으로 동작)
 - 실행 준비물 줄이기 (2026-12-01, `docs/adr/0001-reduce-prerequisites.md`; 동료 PC에는 도구가 설치돼 있지 않다)
   - dist zip(프로그램 배포용, `python make_dist.py`)과 transfer zip(폐쇄망 반입용)은 `Start sneakernet.bat` + `sneakernet/` + `python/` 구조.
@@ -70,6 +77,7 @@
     0.3.0 = 기본 저장소에 Red Hat GA 추가.
     0.3.1 = 좌표 해석 실패 때 요구하는 좌표가 모든 저장소에 없는지 확인해 알려 줌.
     0.4.0 = classifier / type 이 붙은 좌표 입력.
+    0.5.0 = Ubuntu(apt) 패키지 수집과 apt hosted 업로드.
   - 고른 탭은 칠해서 보인다 (종류 탭 파랑, Step 탭 초록, 흰 굵은 글씨. 2026-12-01 사용자 요구, `_tab_styles`).
 
 ## 구조
@@ -85,6 +93,7 @@
   - `collect.run` 이 종류별로 나눠 부른다: `_collect_java`(Maven/Gradle), `npm.collect`, `pypi.collect`, `docker.collect`
   - `snk/npm.py` lock 파일의 tarball 을 받는다 (lock 이 없으면 `npm install --package-lock-only`)
   - `snk/pypi.py` + `snk/pip_target.py` `pip download` 를 대상 플랫폼의 환경 마커로 실행 (`python -m snk.pip_target`, cwd 는 프로그램 폴더)
+  - `snk/apt.py` Ubuntu 색인 읽기, 종속성 해석(dpkg 버전 비교), .deb 다운로드. 업로드는 components API `apt.asset`
   - `snk/docker.py` 레지스트리 v2 클라이언트(`Registry`), `pull` / `write_archive`(tar 생성) / `push`
 - `snk/init-resolve.groovy` 모든 resolvable configuration 강제 해석, `init-nexus.groovy` verify 용 저장소 바꿔치기
 - `snk/tools.py` 도구 찾기와 자동 받기 (`%LOCALAPPDATA%\sneakernet\tools`, 시험할 때는 `SNEAKERNET_TOOLS_DIR`)
@@ -99,6 +108,7 @@
 - `repos.json` 저장소, 플랫폼, `native_hints`, `tools`(기본 버전과 받는 곳) 설정. `npm_registry`, `pypi_index`, 플랫폼별 `pip_platforms` / `docker_platform` 도 여기 있다.
 - `docs/specification.md` 기능 동작 명세 (2026-12-01 사용자 요청). 동작을 바꾸면 함께 고친다.
 - `tests/` 단위 테스트 + 가짜 Maven 저장소/가짜 Nexus/가짜 mvn 기반 end-to-end 테스트 (GUI 테스트는 없음)
+  - `tests/test_apt.py` Ubuntu (`build_fake_ubuntu` 가짜 저장소, 가짜 Nexus 의 apt distribution)
   - `tests/test_packages.py` npm / PyPI / Docker (가짜 npm 저장소, 가짜 PyPI 색인 + 실제 pip, `FakeRegistry`)
 - 좌표 모드의 Gradle configuration 에는 java 런타임 속성(Usage, Category, LibraryElements, Bundling, TargetJvmEnvironment)을
   준다. 속성이 없으면 guava 처럼 .module 에 jre/android 변형이 있는 라이브러리를 고르지 못해 실패한다 (2026-11-30, selenium-java 에서 발견).
@@ -157,11 +167,18 @@ python -m unittest discover -s tests -t .   # 차례로 약 7.5분
 - 설치된 도구가 안 보이는 환경에서 실제 collect: JDK 17(Temurin), Maven 3.9.16, Gradle 9.8.0, Node 26.14.0 을 받아
   `samples/pom.xml` (491 GAV), npm, PyPI 수집 통과.
 
+## 실제 환경에서 확인한 것 (2026-12-03)
+- 실제 Ubuntu 저장소(archive.ubuntu.com, HTTPS)에서 jammy amd64 `--apt zip`: 색인 122646개 34초, .deb 6개(zip, libc6, libbz2-1.0,
+  libcrypt1, libgcc-s1, gcc-12-base) SHA256 확인. 실제 Nexus 업로드와 `apt install` 은 아직 (아래 0).
+
 ## 아직 검증하지 못한 것 (이어서 할 일)
 - **먼저: Python 이 설치되지 않은 PC 에서 동봉 Python 실행, 폐쇄망 반입 검사 통과** (당장 시험할 곳이 없다. 폐쇄망 PC 에는
   Python 이 있어 동봉 Python 을 지정해 실행해도 부분 확인만 된다. 이 PC 에는 Windows Sandbox 가 없다).
   동료 PC 에서 도구 배포처에 접속되는지도 확인하지 못했다. 새 GUI 화면(버전 칸, Python 질문)은 사용자가 아직 보지 않았다.
 테스트에서 `mvn`은 스텁(`tests/helpers.py`의 `FAKE_MVN`)이다.
+0. **Ubuntu .deb 를 실제 Nexus 3.80 apt hosted 에 올리는 것** (components API `apt.asset` 응답 코드, 이미 있을 때 문구,
+   `/service/rest/v1/repositories/apt/hosted/<이름>` 의 `apt.distribution`, Ubuntu 의 `apt update` / `apt install zip`).
+   사용자가 Nexus 에 `apt-jammy` 를 만드는 중이다 (GPG 키는 만들었다).
 0. **PyPI / Docker 를 실제 Nexus 에 올리는 것.** 가짜 서버로만 시험했다. 확인할 것: `pypi.asset` 필드와 응답 코드,
    Docker 커넥터에 Basic 인증으로 올라가는지, Nexus 가 새로 만든 index 를 받아 주는지, 받은 tar 가 실제 `docker load` 로 읽히는지.
    npm 은 2026-11-30 사용자의 폐쇄망 Nexus 에서 확인했다: 219개 중 업로드 196, 건너뜀 23, 실패 0.

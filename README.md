@@ -3,7 +3,7 @@
 `pom.xml` / `build.gradle` / 단일 좌표의 종속성을 **하나의 디렉토리**로 모아 폐쇄망 Nexus에 올리고,
 올라간 Nexus에서 **Maven과 Gradle이 모두** 내려받을 수 있게 만드는 도구입니다. Python 3 표준 라이브러리만 사용합니다.
 
-같은 방식으로 **npm 패키지, Python(PyPI) 패키지, Docker 이미지**도 함께 받아 Nexus의 npm / pypi / docker 저장소에 올립니다.
+같은 방식으로 **npm 패키지, Python(PyPI) 패키지, Ubuntu 패키지(.deb), Docker 이미지**도 함께 받아 Nexus의 npm / pypi / apt / docker 저장소에 올립니다.
 
 ```
 [인터넷 PC]  Step 1 다운로드 ──► transfer zip ── 반입(USB 등) ──►  [폐쇄망]  Step 2 업로드 ──► Nexus ──► Step 3 확인
@@ -55,8 +55,9 @@
 - **Nexus**: Repository 3의 **maven2 (hosted)** 저장소가 미리 있어야 합니다. Version policy는 Release,
   Deployment policy는 "Allow redeploy"를 권장합니다 (재배포가 금지돼 있어도 이미 있는 파일은 건너뛰고 계속 진행합니다).
   `proxy`, `group` 타입 저장소에는 올릴 수 없습니다.
-- **npm / Python / Docker**를 올리려면 종류마다 hosted 저장소가 따로 있어야 합니다: **npm (hosted)**, **pypi (hosted)**,
-  **docker (hosted)**. Docker 저장소에는 HTTP 커넥터 포트(예: 8082)를 열어 두고, 그 주소(`http://nexus:8082`)를 따로 입력합니다.
+- **npm / Python / Ubuntu / Docker**를 올리려면 종류마다 hosted 저장소가 따로 있어야 합니다: **npm (hosted)**, **pypi (hosted)**,
+  **apt (hosted)**, **docker (hosted)**. apt 저장소는 Ubuntu 버전 하나만 담으므로 버전마다 하나씩 만들고(이름 예: `apt-jammy`),
+  만들 때 Distribution(`jammy`)과 서명용 GPG 개인키를 넣습니다 (아래 "Ubuntu (apt)"). Docker 저장소에는 HTTP 커넥터 포트(예: 8082)를 열어 두고, 그 주소(`http://nexus:8082`)를 따로 입력합니다.
 - **Docker 프로그램은 어디에도 필요 없습니다.** 이미지는 레지스트리 API로 직접 받고 올립니다.
 
 ## 사용법 (GUI)
@@ -67,7 +68,7 @@ Windows에서는 `Start sneakernet.bat`을 더블클릭합니다. 그 밖에는 
 python sneakernet_gui.py
 ```
 
-맨 위 탭에서 받을 종류(`Maven / Gradle`, `npm`, `Python (pip)`, `Docker images`)를 고르면, 그 안의 Step 탭이 작업 순서입니다.
+맨 위 탭에서 받을 종류(`Maven / Gradle`, `npm`, `Python (pip)`, `Ubuntu (apt)`, `Docker images`)를 고르면, 그 안의 Step 탭이 작업 순서입니다.
 Step 탭에는 그 종류에 필요한 칸만 나옵니다 (Step 3 확인은 Maven / Gradle 에만 있습니다).
 각 입력란 아래에 설명이 있고, 아래쪽 로그 창에 진행 상황이 나옵니다.
 
@@ -80,12 +81,17 @@ Step 탭에는 그 종류에 필요한 칸만 나옵니다 (Step 3 확인은 Mav
 | Maven / Gradle | `pom.xml`, `build.gradle[.kts]` | `group:artifact:version` (classifier 가 있으면 `group:artifact:type:classifier:version`) |
 | npm | `package-lock.json` (권장) 또는 `package.json` | `이름@버전` (예: `express@4.19.2`) |
 | Python (pip) | `requirements.txt` (이름은 자유, `.txt`) | `이름==버전` (예: `requests==2.32.3`) |
+| Ubuntu (apt) | — | `apt install` 처럼 `이름` 또는 `이름=버전` (예: `zip`) |
 | Docker images | — | `이름:태그` (예: `nginx:1.27`, `ghcr.io/org/app:1.0`) |
 
 - **npm**: `package-lock.json`이 있으면 거기 적힌 버전 그대로 받고 `npm`이 필요 없습니다. `package.json`만 넣으면 같은 폴더의
   lock 파일을 쓰고, 없으면 `npm`으로 버전을 정합니다 (설치는 하지 않으며, `npm`이 없으면 Node.js를 자동으로 받습니다). 다른 운영체제 전용 패키지는 받지 않습니다.
 - **Python**: `Python versions`에 **폐쇄망에서 쓸 Python 버전**(예: `3.11`)을 적습니다. 그 버전과 선택한 운영체제용 wheel을
   의존성까지 받습니다. wheel이 없고 소스 배포본만 있는 패키지는 받지 못하고 오류로 알려 줍니다.
+- **Ubuntu**: `Ubuntu version`에 **폐쇄망 Ubuntu의 버전**(`jammy`, `22.04`, `22.04.4` 모두 됨, Ubuntu에서 `lsb_release -cs`)을 적습니다.
+  그 버전의 저장소(`-updates`, `-security` 포함)에서 가장 높은 버전을 고르고, 필요한 패키지(Pre-Depends, Depends)를 libc6 같은
+  기본 패키지까지 모두 받습니다 (apt는 설치돼 있는 것은 건너뜁니다). 추천 패키지(Recommends)는 체크했을 때만 받습니다.
+  Windows에서도 되며 apt가 필요 없습니다.
 - **Docker**: Linux 이미지를 받습니다 (`linux-x86_64` → linux/amd64, `linux-aarch64` → linux/arm64).
   이미지(플랫폼)마다 `_docker/<이름>_<태그>_<os>-<arch>.tar` 파일 하나로 받으며, Nexus 없이 `docker load -i <파일>.tar`로
   바로 읽을 수 있습니다 (읽으면 `nginx:1.27`처럼 원래 이름이 붙습니다). Nexus에는 원래 레지스트리 주소를 뺀 이름으로 올라갑니다 (`nginx:1.27`, `org/app:1.0`).
@@ -169,7 +175,7 @@ Step 탭에는 그 종류에 필요한 칸만 나옵니다 (Step 3 확인은 Mav
 - 잘 안 쓰는 옵션(교차 해석 생략, 다운로드 폴더 직접 지정 등)은 Step 1의 `Show advanced options`에 있습니다.
 - 반입이 끝나면 "다운로드" 폴더의 `sneakernet-...` 폴더들은 지워도 됩니다.
 
-## 폐쇄망에서 받아 쓰기 (npm, Python, Docker)
+## 폐쇄망에서 받아 쓰기 (npm, Python, Ubuntu, Docker)
 
 ```bash
 npm install --registry http://nexus:8081/repository/npm-hosted/
@@ -184,6 +190,32 @@ Nexus를 거치지 않고 Docker가 있는 PC에 바로 넣으려면 반입한 �
 ```bash
 docker load -i bundle/_docker/nginx_1.27_linux-amd64.tar     # Loaded image: nginx:1.27
 ```
+
+### Ubuntu (apt)
+
+Nexus 준비 (처음 한 번):
+
+1. 서명 키를 만듭니다 (Ubuntu의 `gpg`):
+   ```bash
+   gpg --batch --pinentry-mode loopback --passphrase '비밀문구' --quick-gen-key "Nexus APT <nexus-apt@local>" rsa4096 sign never
+   gpg --armor --pinentry-mode loopback --passphrase '비밀문구' --export-secret-keys "Nexus APT" > nexus-apt-private.asc
+   gpg --armor --export "Nexus APT" > nexus-apt-public.asc
+   ```
+2. Nexus에서 **apt (hosted)** 저장소를 만듭니다. Name `apt-jammy`, Distribution `jammy`, Signing Key에 `nexus-apt-private.asc`
+   내용 전체, Passphrase에 비밀문구. Ubuntu 버전마다 저장소가 하나씩 필요합니다.
+
+Ubuntu PC 설정 (PC마다 한 번):
+
+```bash
+sudo gpg --dearmor -o /usr/share/keyrings/nexus-apt.gpg nexus-apt-public.asc
+echo "deb [signed-by=/usr/share/keyrings/nexus-apt.gpg] http://nexus:8081/repository/apt-jammy/ jammy main" | sudo tee /etc/apt/sources.list.d/nexus.list
+sudo apt update
+sudo apt install zip
+```
+
+업로드가 끝나면 로그에 이 `deb ...` 줄이 Nexus 주소와 함께 나옵니다. 업로드는 저장소의 Distribution이 받은 Ubuntu 버전과
+다르면 올리기 전에 멈춥니다. 닿지 않는 기본 Ubuntu 저장소 때문에 `apt update`가 느리거나 오류를 내면
+`/etc/apt/sources.list`의 그 줄들을 주석 처리하세요.
 
 ## 업로드는 됐는데 폐쇄망 빌드가 실패할 때
 
@@ -233,6 +265,9 @@ python sneakernet.py verify --url http://nexus:8081 --repo maven-hosted --user a
 | `--npm NAME@VERSION` | npm 패키지 (여러 번 지정 가능) |
 | `--pypi NAME==VERSION` | Python 패키지 (여러 번 지정 가능) |
 | `--python-versions` | Python 패키지를 쓸 Python 버전, 쉼표 구분 (기본: 실행한 Python의 버전) |
+| `--apt NAME[=VERSION]` | Ubuntu 패키지 (여러 번 지정 가능). 종속성까지 모두 받음 |
+| `--ubuntu-release` | Ubuntu 버전, 예: `jammy`, `22.04` (기본: `repos.json`의 `apt.default_release` = jammy) |
+| `--apt-recommends` | Ubuntu 패키지의 Recommends 도 받음 |
 | `--image NAME:TAG` | Docker 이미지 (여러 번 지정 가능) |
 | `--out DIR` | 결과 디렉토리 (비어 있어야 함. `--force`를 주면 비우고 다시 만듦) |
 | `--platforms` | 기본 `linux-x86_64,windows-x86_64`. `repos.json`의 `platforms`에 정의된 이름 사용 |
@@ -251,8 +286,9 @@ python sneakernet.py verify --url http://nexus:8081 --repo maven-hosted --user a
 | 옵션 | 설명 |
 |---|---|
 | `upload --repo`, `--npm-repo`, `--pypi-repo` | maven2 / npm / pypi hosted 저장소 이름 (폴더에 들어 있는 종류만 필요) |
+| `upload --apt-repo` | apt hosted 저장소 이름 (Distribution 이 받은 Ubuntu 버전과 같아야 함) |
 | `upload --docker-url` | docker hosted 저장소의 레지스트리 주소, 예: `http://nexus:8082` |
-| `upload --kinds maven,npm,pypi,docker` | 고른 종류만 올림 (기본: 폴더에 있는 것 전부). 고르지 않은 종류의 저장소는 필요 없음 |
+| `upload --kinds maven,npm,pypi,apt,docker` | 고른 종류만 올림 (기본: 폴더에 있는 것 전부). 고르지 않은 종류의 저장소는 필요 없음 |
 | `upload --check-exists` | 올리기 전에 존재 여부를 확인해 이미 있는 Maven 파일은 건너뜀 |
 | `upload --dry-run` | 시험 실행: 대상 파일을 세고 접속·로그인·저장소를 확인, 올리지 않음 (실패하면 종료 코드 1) |
 | `upload --report FILE` | 결과 보고서 경로 (기본 `upload-report.json`) |
@@ -267,6 +303,7 @@ bundle/
 ├── com/example/lib/1.0/lib-1.0.jar|pom|module ...   ← Maven2 레이아웃 (Nexus에 올라가는 부분)
 ├── _npm/<이름>/<이름>-<버전>.tgz                      ← npm 패키지
 ├── _pypi/<이름>-<버전>-...whl                         ← Python 패키지
+├── _apt/<이름>_<버전>_<arch>.deb                      ← Ubuntu 패키지 (sneakernet-apt.json 에 Ubuntu 버전)
 ├── _docker/<이름>_<태그>_<os>-<arch>.tar           ← Docker 이미지 (docker load -i 로 바로 읽힘)
 ├── _docker/images.json                               ← Docker 이미지 목록 (업로드용)
 ├── _artifacts.csv      ← 파일 목록(경로, 크기, 출처)
@@ -274,7 +311,7 @@ bundle/
 └── _samples/           ← verify 에 쓰는 입력 사본
 ```
 
-`_` 로 시작하는 항목은 Maven 저장소에 올라가지 않습니다 (`_npm`, `_pypi`, `_docker`는 각자의 저장소로 올라갑니다). 체크섬(`.sha1` 등)과 `maven-metadata*.xml`은 Nexus가 직접 만들기 때문에 넣지 않습니다.
+`_` 로 시작하는 항목은 Maven 저장소에 올라가지 않습니다 (`_npm`, `_pypi`, `_apt`, `_docker`는 각자의 저장소로 올라갑니다). 체크섬(`.sha1` 등)과 `maven-metadata*.xml`은 Nexus가 직접 만들기 때문에 넣지 않습니다.
 
 ## 동작 방식
 
@@ -288,13 +325,15 @@ bundle/
    대표 아티팩트(jar 등), 탈락 버전, `repos.json`의 `native_hints`에 해당하는 플랫폼별 classifier 파일을 원격에서 채움 (SHA-1 검증)
 5. **업로드**: jar 등 → `.pom` → `.module` → `.asc` 순으로 HTTP PUT. 인증 오류는 즉시 중단, 5xx는 재시도
 
-### npm, Python, Docker
+### npm, Python, Ubuntu, Docker
 
 - **npm**: lock 파일의 `resolved` 주소에서 tarball을 받아 `integrity`를 확인합니다. lock 파일이 없으면
   `npm install --package-lock-only`로 lock 파일만 만듭니다. `os` / `cpu` 제한이 있는 패키지는 선택한 플랫폼 것만 받습니다.
 - **Python**: 플랫폼과 Python 버전마다 `pip download --only-binary=:all: --platform ... --python-version ...`를 실행합니다.
   pip은 환경 마커(`; sys_platform == "win32"` 등)를 수집 PC 기준으로 평가하므로, 대상 플랫폼 기준으로 평가하도록
   바꿔서 실행합니다 (`snk/pip_target.py`).
+- **Ubuntu**: apt 없이 Ubuntu 저장소의 `Release`와 `Packages.xz`를 직접 읽어(SHA256 확인) dpkg 규칙으로 버전을 비교하고
+  종속성을 따라갑니다. `.deb`는 색인의 SHA256과 맞춰 봅니다. 업로드는 Nexus components API(`apt.asset`)를 씁니다.
 - **Docker**: 레지스트리 API로 매니페스트와 블롭을 받아 sha256을 확인하고, `docker save`(Docker 25 이상)와 같은 형식의
   tar로 묶습니다: OCI 이미지 레이아웃(`oci-layout`, `index.json`, `blobs/sha256/`)에 옛 Docker가 읽는 `manifest.json`을 함께
   넣습니다. 레이어는 받은 압축 상태 그대로입니다. 업로드는 이 tar에서 블롭을 꺼내 올리며, 여러 플랫폼을 받았으면
