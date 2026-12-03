@@ -16,6 +16,7 @@
 | Maven / Gradle | `pom.xml`, `build.gradle[.kts]`, `group:artifact:version` | jar, pom, `.module` 과 전이 의존성 | maven2 (hosted) |
 | npm | `package-lock.json`, `package.json`, `이름@버전` | tarball(`.tgz`) 과 전이 의존성 | npm (hosted) |
 | PyPI | `requirements.txt`, `이름==버전` | wheel(`.whl`) 과 전이 의존성 | pypi (hosted) |
+| Ubuntu (apt) | `이름`, `이름=버전` + Ubuntu 버전 | `.deb` 와 Pre-Depends / Depends 전체 | apt (hosted) |
 | Docker | `이름:태그` | 이미지(`docker load` 용 tar) | docker (hosted) |
 
 ### 1.2 단계
@@ -70,6 +71,7 @@
 | `repositories` | Maven 저장소 목록 (`id`, `url`). 비어 있으면 오류 | Maven Central, Google, Gradle Plugin Portal, Red Hat GA (`.redhat-` 버전) |
 | `npm_registry` | npm 저장소 | `https://registry.npmjs.org/` |
 | `pypi_index` | PyPI simple 색인 | `https://pypi.org/simple/` |
+| `apt` | Ubuntu 저장소: `mirror`(amd64, i386), `ports_mirror`(그 밖의 아키텍처), `default_release`, `components`, `pockets` | `https://archive.ubuntu.com/ubuntu/`, `https://ports.ubuntu.com/ubuntu-ports/`, `jammy`, main / restricted / universe / multiverse, 릴리스 / `-updates` / `-security` |
 | `tools` | 자동으로 받을 도구의 기본 버전과 받는 곳 | JDK 17, Maven 3.9.16, Gradle 9.8.0, Node.js 26.14.0 |
 | `default_platforms` | `--platforms` 를 주지 않았을 때의 대상 | `linux-x86_64`, `windows-x86_64` |
 | `platforms` | 플랫폼 정의 | 위 둘 + `linux-aarch64`, `macos-x86_64`, `macos-aarch64` |
@@ -82,6 +84,7 @@
 | `os_name`, `os_arch` | Maven / Gradle 실행 시 `-Dos.name`, `-Dos.arch` |
 | `detected_name`, `detected_arch`, `detected_classifier` | Maven 의 `-Dos.detected.*` (os-maven-plugin 용) |
 | `os_tokens`, `arch_tokens` | 파일 이름 필터(`.module` 의 파일), npm 의 `os` / `cpu` 필터, pip 환경 마커 |
+| `apt_arch` | Ubuntu 아키텍처 (`amd64`, `arm64`). 없으면 그 플랫폼은 Ubuntu 수집에서 빠진다 |
 | `pip_platforms` | `pip download --platform` 태그. 없으면 그 플랫폼은 PyPI 수집에서 건너뛴다 (경고) |
 | `docker_platform` | 받을 이미지 플랫폼 (`linux/amd64` 등). 선택한 플랫폼에 하나도 없으면 `linux/amd64` 를 받는다 (경고) |
 
@@ -98,6 +101,9 @@ SNAPSHOT 버전과 사내 저장소는 대상이 아니다.
 | `--npm` | `이름@버전`, `@scope/이름@버전` (여러 번) | 버전을 빼면 `latest` |
 | `--pypi` | `이름==버전` (여러 번) | 범위 지정 등 다른 형식은 그대로 pip 에 넘긴다 |
 | `--image` | `이름:태그`, `레지스트리/경로:태그`, `이름@sha256:...` (여러 번) | 태그를 빼면 `latest` |
+| `--apt` | Ubuntu 패키지 `이름` 또는 `이름=버전` (여러 번, `apt install` 과 같은 형식) | 이 꼴이 아니면 오류. 3.11 |
+| `--ubuntu-release` | 코드명(`jammy`) 또는 번호(`22.04`, `22.04.4`) | 기본 `apt.default_release`. 모르는 번호는 오류 |
+| `--apt-recommends` | | Recommends 도 받는다 |
 
 `--input` 의 확장자별 종류:
 
@@ -123,11 +129,11 @@ classifier 좌표 (`common.parse_coordinate`):
 ### 3.2 전체 흐름
 
 1. 설정과 플랫폼을 읽고 입력을 해석한다.
-2. **존재 확인**: 직접 적은 것(좌표, npm / PyPI 패키지, Docker 이미지)이 저장소에 있는지 다운로드 전에 확인한다 (3.3).
+2. **존재 확인**: 직접 적은 것(좌표, npm / PyPI / Ubuntu 패키지, Docker 이미지)이 저장소에 있는지 다운로드 전에 확인한다 (3.3).
 3. 출력 디렉토리를 준비한다. 비어 있지 않으면 오류이고, `--force` 면 지우고 다시 만든다.
 4. 작업 디렉토리를 만든다. `--work-dir` 을 주면 그곳을 (있던 것은 지우고) 쓰고 끝나도 남긴다. 주지 않으면 임시 폴더를 쓰고
    `--keep-work` 가 없으면 끝날 때 지운다. 로그는 `<작업 디렉토리>/logs/` 에 있다.
-5. 종류별 수집을 차례로 한다: Maven / Gradle (3.4) → npm (3.5) → PyPI (3.6) → Docker (3.7).
+5. 종류별 수집을 차례로 한다: Maven / Gradle (3.4) → npm (3.5) → PyPI (3.6) → Ubuntu (3.11) → Docker (3.7).
 6. `_artifacts.csv`, `_report.txt` 를 쓰고 요약을 출력한다 (3.8).
 
 ### 3.3 존재 확인과 부분 실패
@@ -140,6 +146,7 @@ classifier 좌표 (`common.parse_coordinate`):
 | npm | 저장소의 패키지 문서를 GET | 404, 또는 `1.2.3` 꼴의 버전이 `versions` 에 없음 |
 | PyPI | simple 색인의 패키지 페이지를 GET | 404, 또는 `==버전` 이 파일 목록에 없음 (`1.0` 과 `1.0.0` 은 같게 본다) |
 | Docker | 레지스트리의 매니페스트를 GET | 401 / 403 / 404 또는 그 밖의 실패 |
+| Ubuntu | 받은 색인(3.11)에서 찾음 | 대상 아키텍처 모두에 그 이름(또는 그것을 제공하는 패키지)이나 버전이 없음. 일부 아키텍처에만 없으면 경고 |
 
 - 없는 버전이면 최근 버전 8개를, 없는 이름이면 철자 확인 안내를 `오류:` 줄로 만든다. 좌표는 찾아본 저장소 목록도 붙인다.
   좌표의 버전이 없으면 빌드 번호만 다른 판(`1.8.3.redhat-7` 이면 `1.8.3` 으로 시작하는 버전)도 "다른 판" 으로 보여 준다.
@@ -346,6 +353,7 @@ docker 프로그램 없이 레지스트리 HTTP API(v2)로 직접 받는다.
   org/…/<artifact>/<version>/…     Maven2 레이아웃 (maven2 저장소에 올릴 것)
   _npm/<패키지>/<파일>.tgz
   _pypi/<파일>.whl
+  _apt/<이름>_<버전>_<아키텍처>.deb, sneakernet-apt.json
   _docker/images.json, <이미지>.tar
   _samples/                         입력을 복사한 샘플 프로젝트 (verify 용)
   _artifacts.csv                    모든 파일의 path, size, origin
@@ -353,7 +361,7 @@ docker 프로그램 없이 레지스트리 HTTP API(v2)로 직접 받는다.
 ```
 
 - `_` 로 시작하는 것은 Maven 업로드 대상이 아니다.
-- `_artifacts.csv` 의 origin: `maven`, `gradle` (어느 도구가 받았는지), `enrich:<저장소 id>` (보강으로 받음), `npm`, `pypi`, `docker`.
+- `_artifacts.csv` 의 origin: `maven`, `gradle` (어느 도구가 받았는지), `enrich:<저장소 id>` (보강으로 받음), `npm`, `pypi`, `apt`, `docker`.
 - `_samples`: 빌드 파일은 `NN-<폴더 이름>-maven|gradle`, 좌표는 `coordinates` (좌표를 직접 의존성으로 가진 `pom.xml` 과
   `build.gradle`), npm 은 `npm-NN` / `npm-packages`, PyPI 는 `pypi-NN`.
 - `_report.txt` 의 내용: 플랫폼, 종류별 개수와 크기, 보강으로 추가한 수, 자동으로 받아 쓴 도구, `[경고]`, `[문제]`,
@@ -377,16 +385,39 @@ docker 프로그램 없이 레지스트리 HTTP API(v2)로 직접 받는다.
 | `--out` | (필수) | 결과 디렉토리 |
 | `--platforms` | `default_platforms` | 대상 플랫폼, 쉼표 구분 |
 | `--python-versions` | 이 Python 의 버전 | PyPI 대상 Python 버전 (`X.Y`, 쉼표 구분) |
+| `--ubuntu-release` | `apt.default_release` | Ubuntu 패키지를 쓸 Ubuntu 버전 |
+| `--apt-recommends` | 끔 | Ubuntu 패키지의 Recommends 도 받음 |
 | `--mvn-cmd`, `--gradle-cmd`, `--npm-cmd` | | 실행 파일 경로 |
 | `--jdk-version`, `--maven-version`, `--gradle-version`, `--node-version` | | 받아 쓸 버전 (설치된 것보다 우선) |
 | `--no-tool-download` | 끔 | 없는 도구를 받지 않음 |
 | `--maven-goals` | | 추가로 실행할 Maven 목표 |
 | `--no-cross` | 끔 | 교차 해석을 하지 않음 |
 | `--no-losers` | 끔 | 탈락 버전을 받지 않음 |
-| `--workers` | 8 | 보강, npm, Docker 의 동시 다운로드 수 (Docker 는 최대 4) |
+| `--workers` | 8 | 보강, npm, Ubuntu, Docker 의 동시 다운로드 수 (Docker 는 최대 4) |
 | `--work-dir`, `--keep-work` | | 작업 디렉토리와 로그를 남김 |
 | `--force` | 끔 | 비어 있지 않은 출력 디렉토리를 지움 |
 | `--no-proxy` | 끔 | 환경 변수의 프록시를 무시 |
+
+### 3.11 Ubuntu (apt)
+
+apt 나 dpkg 없이(Windows 에서) Ubuntu 저장소의 색인을 직접 읽어 해석한다 (`snk/apt.py`).
+
+- **대상**: `--ubuntu-release` 의 코드명과, 대상 플랫폼 중 `apt_arch` 가 있는 것(`linux-x86_64` → amd64, `linux-aarch64` → arm64).
+  하나도 없으면 오류다. 아키텍처마다 따로 해석해 합친다 (`Architecture: all` 패키지는 한 번만 받는다).
+- **색인**: 포켓(릴리스, `-updates`, `-security`) × 구성 요소마다 `dists/<suite>/Release` 와
+  `<구성 요소>/binary-<아키텍처>/Packages.xz` 를 받는다. `Packages.xz` 는 Release 의 SHA256 과 맞춰 본다 (서명은 확인하지 않는다.
+  HTTPS 로 받는다). Release 에 없는 구성 요소, 없는 포켓은 건너뛴다. 릴리스 자체가 404 면 오류다.
+  jammy amd64 는 색인이 약 12만 개이고 받는 데 30초쯤 걸린다.
+- **고르기**: 이름만 적으면 모든 포켓에서 가장 높은 버전 (apt 와 같다. 비교는 dpkg 규칙). `=버전` 이면 그 버전.
+  실제 패키지가 없고 제공하는 패키지(Provides)가 하나뿐이면 그것, 여럿이면 오류로 후보를 보여 준다.
+- **종속성**: Pre-Depends 와 Depends 를 끝까지 따라간다. 이미 고른 것이 만족하면 넘어가고, 아니면 `a | b` 의 앞에서부터
+  조건(`<<`, `<=`, `=`, `>=`, `>>`)을 만족하는 가장 높은 버전(없으면 Provides)을 고른다. 고른 버전이 조건에 안 맞으면 다른 버전도
+  함께 받는다. libc6 같은 기본 패키지도 받는다 (apt 는 설치된 것은 건너뛴다). Recommends 는 `--apt-recommends` 일 때만 따르고,
+  채우지 못해도 실패가 아니다 (apt 도 저장소에 없는 Recommends 는 건너뛴다). Suggests 는 받지 않는다.
+- **부분 실패**: Depends 를 채우지 못하면 적은 패키지별로 `오류: 종속성을 모두 채우지 못했습니다` 와 없는 것을 `[실패]` 에 넣고,
+  찾은 것은 받는다 (종료 코드 2).
+- **다운로드**: `<mirror><Filename>` 을 `--workers` 개 병렬로 받아 색인의 SHA256 과 맞춰 본다 (3번까지 다시 받는다).
+  맞지 않으면 `[문제]` 다. `_apt/<Filename 의 파일 이름>` 에 두고, `_apt/sneakernet-apt.json` 에 릴리스, 아키텍처, 받은 목록을 적는다.
 
 ## 4. upload
 
@@ -397,6 +428,7 @@ docker 프로그램 없이 레지스트리 HTTP API(v2)로 직접 받는다.
 | maven | `_` 로 시작하지 않는 최상위 폴더 아래, 경로가 4단계 이상인 파일 (잡파일, `.` 으로 시작하는 파일, SNAPSHOT 제외) | `--repo` |
 | npm | `_npm/**/*.tgz` | `--npm-repo` |
 | pypi | `_pypi/` 의 `.whl`, `.tar.gz`, `.zip` | `--pypi-repo` |
+| apt | `_apt/*.deb` | `--apt-repo` |
 | docker | `_docker/images.json` 의 이미지 | `--docker-url` |
 
 - `--kinds` (쉼표 구분)를 주면 그 종류만 올린다. 그 종류가 폴더에 없으면 오류다. 알 수 없는 종류도 오류다.
@@ -412,6 +444,8 @@ docker 프로그램 없이 레지스트리 HTTP API(v2)로 직접 받는다.
 - 저장소가 목록에 없거나 형식이 `<형식> hosted` 가 아니면 오류다 (같은 형식의 hosted 저장소 이름을 알려 준다).
 - 목록 조회가 401 / 403 이거나 실패하면 경고만 하고 계속한다.
 - Docker 대상(`--docker-url`)은 사전 점검하지 않는다.
+- apt: `/service/rest/v1/repositories/apt/hosted/<repo>` 의 `apt.distribution` 이 `sneakernet-apt.json` 의 릴리스와 다르면
+  **올리기 전에** 오류다 (Nexus 의 apt hosted 저장소는 릴리스 하나만 담는다). 읽지 못하면 경고만 한다.
 
 ### 4.3 올리는 방법
 
@@ -420,10 +454,12 @@ docker 프로그램 없이 레지스트리 HTTP API(v2)로 직접 받는다.
 | maven | `PUT <url>/repository/<repo>/<경로>` | `--check-exists` 면 HEAD 로 먼저 확인해 건너뜀. 재배포 금지 저장소의 400 응답도 건너뜀으로 센다 |
 | npm | `npm publish` 와 같은 방식: 패키지 정보(JSON) + base64 tgz 를 `PUT <url>/repository/<repo>/<이름>` | 저장소의 패키지 문서를 먼저 GET 해서 있는 버전은 올리지 않음 |
 | pypi | components API: `POST <url>/service/rest/v1/components?repository=<repo>` (multipart, 필드 `pypi.asset`) | 재배포 금지 응답은 건너뜀 |
+| apt | components API (multipart, 필드 `apt.asset`). Nexus 가 .deb 의 control 을 읽어 색인을 만든다 | 재배포 금지 응답은 건너뜀 |
 | docker | 레지스트리 API: 블롭(HEAD 후 없으면 POST + PUT) → 플랫폼별 매니페스트 → 태그 | 블롭은 HEAD 가 200 이면 건너뜀 |
 
 **순서**: Maven 파일은 아티팩트(jar 등) → `.pom` → `.module` → `.asc` 순서로, 단계마다 `--workers` 개 병렬(기본 4)로 올린다.
-그다음 PyPI 파일과 npm 패키지, 마지막에 Docker 이미지를 올린다.
+그다음 PyPI 파일, Ubuntu 패키지와 npm 패키지, 마지막에 Docker 이미지를 올린다.
+Ubuntu 패키지를 올렸으면 끝에 Ubuntu PC 의 `sources.list.d` 에 넣을 줄을 보여 준다.
 
 **npm 세부**
 
@@ -461,6 +497,7 @@ docker 프로그램 없이 레지스트리 HTTP API(v2)로 직접 받는다.
 | Nexus 접속 | status 조회 | 200 이 아니면 실패 |
 | 로그인 | status 또는 저장소 목록이 401 이면 실패 | 계정 없이 접속했으면 "확인 못함" |
 | 저장소 | 목록에 있고 형식이 맞는 hosted 인지 | 목록을 조회하지 못하면 "확인 못함" |
+| apt Distribution | 저장소 설정의 distribution 과 받은 릴리스 | 다르면 실패, 읽지 못하면 "확인 못함" |
 | Docker 레지스트리 | `<docker-url>/v2/` 조회 | 200 확인, 401 / 403 로그인 실패, 그 밖은 주소 오류 |
 
 실패가 있으면 종료 코드 1 이다. **업로드 권한은 확인하지 못한다** (실제로 올려 봐야 안다).
@@ -534,10 +571,11 @@ Maven / Gradle 만 대상이다.
 
 | 입력 | CLI 인자 |
 |---|---|
-| 파일 목록 (Docker 는 없음) | `--input` |
-| 한 줄에 하나씩 적는 칸 | 종류에 따라 `--coordinate` / `--npm` / `--pypi` / `--image` |
-| Target systems | `--platforms` (Docker 탭에는 `docker_platform` 이 있는 플랫폼만 보인다) |
+| 파일 목록 (Ubuntu, Docker 는 없음) | `--input` |
+| 한 줄에 하나씩 적는 칸 | 종류에 따라 `--coordinate` / `--npm` / `--pypi` / `--apt` / `--image` |
+| Target systems | `--platforms` (Docker 탭에는 `docker_platform`, Ubuntu 탭에는 `apt_arch` 가 있는 플랫폼만 보인다) |
 | Python versions (Python 탭) | `--python-versions` |
+| Ubuntu version, Also download recommended packages (Ubuntu 탭) | `--ubuntu-release`, `--apt-recommends` |
 | Empty the folder first… | `--force` |
 | 고급: one build tool only / no older versions (Maven 탭) | `--no-cross` / `--no-losers` |
 | 고급: Keep logs (기본 켬) | `--work-dir <다운로드 폴더>-work` |
@@ -559,7 +597,7 @@ Maven / Gradle 만 대상이다.
 
 - `upload --dir <폴더> --kinds <종류> --report <폴더>-upload-<종류>-report.json` 을 실행하므로 그 종류만 올린다.
 - 입력: Downloaded folder, Nexus address, User name, Password, 종류에 맞는 저장소 칸 하나
-  (Maven repository / npm repository / PyPI repository / Docker registry address).
+  (Maven repository / npm repository / PyPI repository / APT repository / Docker registry address).
 - Downloaded folder 는 프로그램 주변에서 `_artifacts.csv` 가 있는 폴더를 찾아 미리 채운다.
 - 선택: **Skip files that are already in Nexus** (`--check-exists`, Maven 탭만), **Trial run** (`--dry-run`).
 - 계정을 적었으면 비밀번호가 있어야 실행한다. 비밀번호는 명령줄이 아니라 환경 변수 `NEXUS_PASSWORD` 로 넘긴다.
@@ -591,8 +629,8 @@ Maven / Gradle 만 대상이다.
 ```
 
 - `Start sneakernet.bat`: `python/` 이 있고 실행되면(tkinter 확인) 그것을 쓰고, 안 되면 설치된 Python 을 쓴다.
-- zip 의 bat 으로 열면 `bundle/` 에 든 종류의 탭에서 Step 2 가 열린다 (npm / PyPI / Docker 만 들어 있으면 그 탭, 그 밖에는 Maven / Gradle).
-- 이미 압축된 파일(jar, tgz, whl, Docker tar 등)은 다시 압축하지 않는다.
+- zip 의 bat 으로 열면 `bundle/` 에 든 종류의 탭에서 Step 2 가 열린다 (npm / PyPI / Ubuntu / Docker 만 들어 있으면 그 탭, 그 밖에는 Maven / Gradle).
+- 이미 압축된 파일(jar, tgz, whl, deb 등)은 다시 압축하지 않는다.
 - 프로그램을 `bundle/` 안이 아니라 옆에 두는 것은 내려받은 아티팩트가 있는 폴더에서 스크립트를 실행하지 않기 위해서다.
 
 **dist zip** (프로그램 배포용, `python make_dist.py [경로]`, 기본 `sneakernet-<버전>-dist.zip`): `Start sneakernet.bat`(Step 1 부터)

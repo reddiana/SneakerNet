@@ -8,6 +8,14 @@
   ],
   "npm_registry": "https://registry.npmjs.org/",
   "pypi_index": "https://pypi.org/simple/",
+  "apt": {
+    "_comment": "Ubuntu 패키지(.deb). amd64 는 mirror, 그 밖의 아키텍처는 ports_mirror 에서 받는다. 지원이 끝난 릴리스는 https://old-releases.ubuntu.com/ubuntu/ 로 옮겨진다.",
+    "mirror": "https://archive.ubuntu.com/ubuntu/",
+    "ports_mirror": "https://ports.ubuntu.com/ubuntu-ports/",
+    "default_release": "jammy",
+    "components": ["main", "restricted", "universe", "multiverse"],
+    "pockets": ["", "-updates", "-security"]
+  },
   "tools": {
     "jdk": { "version": "17", "url": "https://api.adoptium.net/v3" },
     "maven": { "version": "3.9.16", "url": "https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven" },
@@ -20,7 +28,7 @@
       "os_name": "Linux", "os_arch": "amd64",
       "detected_name": "linux", "detected_arch": "x86_64", "detected_classifier": "linux-x86_64",
       "os_tokens": ["linux"], "arch_tokens": ["x86_64", "amd64", "x64"],
-      "docker_platform": "linux/amd64",
+      "docker_platform": "linux/amd64", "apt_arch": "amd64",
       "pip_platforms": ["manylinux_2_28_x86_64", "manylinux_2_27_x86_64", "manylinux_2_24_x86_64", "manylinux_2_17_x86_64", "manylinux2014_x86_64",
                         "manylinux_2_12_x86_64", "manylinux2010_x86_64", "manylinux_2_5_x86_64", "manylinux1_x86_64"]
     },
@@ -34,7 +42,7 @@
       "os_name": "Linux", "os_arch": "aarch64",
       "detected_name": "linux", "detected_arch": "aarch_64", "detected_classifier": "linux-aarch_64",
       "os_tokens": ["linux"], "arch_tokens": ["aarch64", "arm64", "aarch_64"],
-      "docker_platform": "linux/arm64",
+      "docker_platform": "linux/arm64", "apt_arch": "arm64",
       "pip_platforms": ["manylinux_2_28_aarch64", "manylinux_2_27_aarch64", "manylinux_2_24_aarch64", "manylinux_2_17_aarch64", "manylinux2014_aarch64"]
     },
     "macos-x86_64": {

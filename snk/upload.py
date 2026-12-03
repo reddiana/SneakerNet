@@ -1,7 +1,7 @@
 """upload 서브커맨드: 반입 디렉토리를 Nexus Repository 3 의 hosted 저장소에 올린다.
 
 Maven 레이아웃 파일은 maven2 저장소에 HTTP PUT, _npm 은 npm publish 와 같은 방식(패키지 정보 + tgz 를 PUT),
-_pypi 는 components API, _docker 는 레지스트리 API 로 올린다.
+_pypi 와 _apt 는 components API, _docker 는 레지스트리 API 로 올린다.
 
 표준 라이브러리만 사용하므로 폐쇄망 PC 에 별도 설치가 필요 없다.
 """
@@ -21,7 +21,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import quote
 
-from . import docker, envinfo
+from . import apt, docker, envinfo
 from .common import BundlerError, HttpClient, is_junk, log
 
 _SKIP_RE = re.compile(r"does not allow updating|cannot be updated|already exists|pre-existing version|"
@@ -135,6 +135,28 @@ def report_checks(checks: list[Check]) -> int:
         return 1
     print("시험 실행 통과: 아무것도 올리지 않았습니다. 업로드 권한이 있는지는 실제로 올려 봐야 알 수 있습니다.")
     return 0
+
+
+def apt_distribution(client: HttpClient, url: str, repo: str) -> str | None:
+    """Nexus apt hosted 저장소의 distribution (예: jammy). 알 수 없으면 None."""
+    try:
+        status, body = client.get(f"{url}/service/rest/v1/repositories/apt/hosted/{quote(repo, safe='')}")
+        if status == 200:
+            return (json.loads(body.decode("utf-8")).get("apt") or {}).get("distribution") or None
+    except (BundlerError, ValueError, AttributeError):
+        pass
+    return None
+
+
+def apt_release_check(client: HttpClient, url: str, repo: str, release: str) -> Check:
+    """폴더의 .deb 가 저장소의 Ubuntu 버전(distribution)용인지."""
+    dist = apt_distribution(client, url, repo)
+    if dist is None:
+        return ("확인 못함", f"저장소 {repo!r} 의 Distribution 을 읽지 못했습니다. Nexus 에서 {release!r} 인지 확인하세요.")
+    if release and dist != release:
+        return ("실패", f"저장소 {repo!r} 의 Distribution 은 {dist!r} 인데, 받은 Ubuntu 패키지는 {release!r} 용입니다. "
+                       f"Distribution 이 {release!r} 인 apt hosted 저장소에 올리세요 (Ubuntu 버전마다 저장소가 하나씩 필요합니다).")
+    return ("확인", f"저장소 {repo!r} 의 Distribution: {dist}")
 
 
 def preflight(client: HttpClient, url: str, wanted: dict[str, str]) -> None:
@@ -323,7 +345,8 @@ def publish_npm_package(client: HttpClient, url: str, repo: str, name: str,
     return out
 
 
-KINDS = {"maven": "Maven / Gradle 라이브러리", "npm": "npm 패키지", "pypi": "Python 패키지", "docker": "Docker 이미지"}
+KINDS = {"maven": "Maven / Gradle 라이브러리", "npm": "npm 패키지", "pypi": "Python 패키지", "apt": "Ubuntu 패키지",
+         "docker": "Docker 이미지"}
 
 
 def run(args) -> int:
@@ -349,19 +372,21 @@ def run(args) -> int:
         files.append((rel, path))
     npm_files = sorted((root / "_npm").rglob("*.tgz"))
     pypi_files = sorted(f for f in (root / "_pypi").glob("*") if f.name.endswith((".whl", ".tar.gz", ".zip")))
+    apt_files = sorted((root / "_apt").glob("*.deb"))
+    apt_repo = getattr(args, "apt_repo", None)
     images = docker.load_images(root)
     if getattr(args, "kinds", None):   # GUI 는 종류별 탭에서 그 종류만 올린다
         kinds = {k.strip().lower() for k in args.kinds.split(",") if k.strip()}
         unknown = kinds - set(KINDS)
         if unknown:
             raise BundlerError(f"알 수 없는 종류: {', '.join(sorted(unknown))} (가능: {', '.join(KINDS)})")
-        files, npm_files, pypi_files, images = (
-            found if kind in kinds else [] for kind, found in zip(KINDS, (files, npm_files, pypi_files, images)))
-        if not (files or npm_files or pypi_files or images):
+        files, npm_files, pypi_files, apt_files, images = (
+            found if kind in kinds else [] for kind, found in zip(KINDS, (files, npm_files, pypi_files, apt_files, images)))
+        if not (files or npm_files or pypi_files or apt_files or images):
             wanted = " / ".join(KINDS[k] for k in KINDS if k in kinds)
             raise BundlerError(f"이 폴더에는 올릴 {wanted} 이(가) 없습니다: {root}\n"
                                "오류: Step 1 에서 이 종류를 받은 폴더인지 확인하세요.")
-    if not (files or npm_files or pypi_files or images):
+    if not (files or npm_files or pypi_files or apt_files or images):
         raise BundlerError(f"업로드할 파일이 없습니다: {root}")
 
     # 폴더에 들어 있는 종류마다 올릴 곳이 정해져 있어야 한다
@@ -369,6 +394,7 @@ def run(args) -> int:
         (files, args.repo, "Maven / Gradle 라이브러리 → --repo (GUI: Maven repository)"),
         (npm_files, args.npm_repo, "npm 패키지 → --npm-repo (GUI: npm repository)"),
         (pypi_files, args.pypi_repo, "Python 패키지 → --pypi-repo (GUI: PyPI repository)"),
+        (apt_files, apt_repo, "Ubuntu 패키지 → --apt-repo (GUI: APT repository)"),
         (images, args.docker_url, "Docker 이미지 → --docker-url (GUI: Docker registry address)")) if have and not target]
     if missing:
         raise BundlerError("이 폴더에 들어 있는 것 중 올릴 곳이 지정되지 않은 것이 있습니다.\n"
@@ -385,15 +411,22 @@ def run(args) -> int:
         print(f"업로드 대상: npm 패키지 {len(npm_files)}개 ({mib(npm_files):.1f} MiB) → {url}/repository/{args.npm_repo}/")
     if pypi_files:
         print(f"업로드 대상: Python 패키지 파일 {len(pypi_files)}개 ({mib(pypi_files):.1f} MiB) → {url}/repository/{args.pypi_repo}/")
+    release = apt.bundle_release(root)
+    if apt_files:
+        print(f"업로드 대상: Ubuntu 패키지 {len(apt_files)}개 ({mib(apt_files):.1f} MiB, Ubuntu {release or '?'}) "
+              f"→ {url}/repository/{apt_repo}/")
     if images:
         print(f"업로드 대상: Docker 이미지 {len(images)}개 → {docker_url}")
     targets = {repo: fmt for have, repo, fmt in (
-        (files, args.repo, "maven2"), (npm_files, args.npm_repo, "npm"), (pypi_files, args.pypi_repo, "pypi")) if have}
+        (files, args.repo, "maven2"), (npm_files, args.npm_repo, "npm"), (pypi_files, args.pypi_repo, "pypi"),
+        (apt_files, apt_repo, "apt")) if have}
     quick = HttpClient(no_proxy=args.no_proxy, user=args.user, password=password, timeout=20, retries=0)
     if targets or not args.dry_run:
         envinfo.nexus(quick, url)
     if args.dry_run:
         checks = check_nexus(quick, url, targets, args.user) if targets else []
+        if apt_files and not any(state == "실패" for state, _ in checks):
+            checks.append(apt_release_check(quick, url, apt_repo, release))
         if images:
             registry = docker.Registry(no_proxy=args.no_proxy, user=args.user, password=password,
                                        timeout=20, retries=0)
@@ -402,12 +435,18 @@ def run(args) -> int:
 
     if targets:
         preflight(client, url, targets)
+    if apt_files:
+        state, text = apt_release_check(client, url, apt_repo, release)
+        if state == "실패":
+            raise BundlerError(text)
+        if state == "확인 못함":
+            log.warning("%s", text)
 
     results: dict[str, list] = {"uploaded": [], "skipped": [], "failed": []}
     lock = threading.Lock()
     stop = threading.Event()
     done = [0]
-    components = [(p.relative_to(root).as_posix(), p) for p in pypi_files]
+    components = [(p.relative_to(root).as_posix(), p) for p in pypi_files + apt_files]
     # npm 은 패키지마다 한 작업으로 묶는다 (한 패키지의 버전들을 낮은 것부터 차례로 올려야 latest 가 맞다)
     npm_groups: dict[str, list] = {}
     for p in npm_files:
@@ -447,6 +486,8 @@ def run(args) -> int:
                 return
             if rel.startswith("_pypi/"):
                 state, detail = post_component(client, url, args.pypi_repo, "pypi", path)
+            elif rel.startswith("_apt/"):
+                state, detail = post_component(client, url, apt_repo, "apt", path)
             else:
                 state, detail = put_file(client, base, rel, path, args.check_exists)
         except FatalUploadError as e:
@@ -487,6 +528,12 @@ def run(args) -> int:
           f"(상세: {report_path})")
     for name in pulls:
         print(f"  docker pull {name}")
+    if apt_files and not fatal:
+        print("\nUbuntu PC 에서 이 저장소를 쓰려면 (처음 한 번, 자세한 것은 README 의 \"Ubuntu (apt)\"):\n"
+              "  1) Nexus 저장소의 서명 공개키를 /usr/share/keyrings/nexus-apt.gpg 로 둔다 (gpg --dearmor)\n"
+              f"  2) echo \"deb [signed-by=/usr/share/keyrings/nexus-apt.gpg] {url}/repository/{apt_repo}/ "
+              f"{release or '<Ubuntu 코드명>'} main\" | sudo tee /etc/apt/sources.list.d/nexus.list\n"
+              "  3) sudo apt update  그리고  sudo apt install <패키지>")
     if fatal:
         raise fatal
     return 1 if results["failed"] else 0

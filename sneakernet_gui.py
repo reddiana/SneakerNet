@@ -39,15 +39,17 @@ def _is_coordinate(text: str) -> bool:
 
 
 def load_platforms(kind: str = "maven") -> tuple[list[str], list[str]]:
-    """대상 플랫폼 이름과 기본 선택. Docker 는 이미지가 있는 플랫폼(docker_platform)만."""
+    """대상 플랫폼 이름과 기본 선택. Docker 는 이미지가 있는 플랫폼(docker_platform)만, Ubuntu 는 apt_arch 가 있는 것만."""
     try:
         cfg = json.loads((HERE / "repos.json").read_text(encoding="utf-8"))
         names, defaults = list(cfg["platforms"]), list(cfg["default_platforms"])
         if kind == "docker":
             names = [n for n in names if cfg["platforms"][n].get("docker_platform")]
+        if kind == "apt":
+            names = [n for n in names if cfg["platforms"][n].get("apt_arch")]
         return names, [n for n in defaults if n in names] or names[:1]
     except (OSError, ValueError, KeyError, AttributeError):
-        names = ["linux-x86_64"] if kind == "docker" else ["linux-x86_64", "windows-x86_64"]
+        names = ["linux-x86_64"] if kind in ("docker", "apt") else ["linux-x86_64", "windows-x86_64"]
         return names, list(names)
 
 
@@ -56,6 +58,7 @@ KINDS = [
     ("maven", "Maven / Gradle", "Java libraries for Maven and Gradle builds (jar, pom). Nexus repository type: maven2 (hosted)."),
     ("npm", "npm", "JavaScript packages for npm. Nexus repository type: npm (hosted)."),
     ("pypi", "Python (pip)", "Python packages for pip. Nexus repository type: pypi (hosted)."),
+    ("apt", "Ubuntu (apt)", "Ubuntu packages (.deb) for apt, for example the zip command. Nexus repository type: apt (hosted)."),
     ("docker", "Docker images", "Container images. They can be loaded with docker load, or uploaded to a Nexus repository "
                                 "of type docker (hosted)."),
 ]
@@ -63,6 +66,13 @@ KINDS = [
 
 # (repos.json 의 tools 이름, 화면 이름)
 TOOL_VERSIONS = [("jdk", "JDK"), ("maven", "Maven"), ("gradle", "Gradle"), ("node", "Node.js")]
+
+
+def default_ubuntu_release() -> str:
+    try:
+        return json.loads((HERE / "repos.json").read_text(encoding="utf-8"))["apt"]["default_release"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return "jammy"
 
 
 def default_tool_version(name: str) -> str:
@@ -77,7 +87,8 @@ def bundle_kind(folder: str) -> str:
     root = Path(folder) if folder else None
     if not root or not root.is_dir():
         return "maven"
-    for kind, sub, pattern in (("npm", "_npm", "*.tgz"), ("pypi", "_pypi", "*.*"), ("docker", "_docker", "*.tar")):
+    for kind, sub, pattern in (("npm", "_npm", "*.tgz"), ("pypi", "_pypi", "*.*"), ("apt", "_apt", "*.deb"),
+                              ("docker", "_docker", "*.tar")):
         if any((root / sub).rglob(pattern)):
             if not any(d.is_dir() and not d.name.startswith("_") for d in root.iterdir()):
                 return kind
@@ -214,7 +225,7 @@ sneakernet transfer package
 1. Extract this zip anywhere on a PC inside the air-gapped network ({need}).
 2. Double-click "Start sneakernet.bat"{manual}.
    It opens "Step 2: Upload to Nexus" in the tab of what this zip contains
-   (Maven / Gradle, npm, Python or Docker images).
+   (Maven / Gradle, npm, Python, Ubuntu packages or Docker images).
 3. Check that "Downloaded folder" is the "bundle" folder next to this file, fill in Nexus, press Start upload.
 4. Maven / Gradle only, optional: "Step 3: Check" proves that Maven / Gradle can build using only Nexus.
 
@@ -248,7 +259,7 @@ def write_transfer_zip(bundle: Path, dest: Path, progress=lambda text: None, can
     """프로그램(sneakernet/)과 수집 결과(bundle/), 필요하면 Python(python/)을 zip 하나로 묶는다. 넣은 파일 수를 돌려준다."""
     program = program_files() + (pyruntime.files() if with_python else [])
     files = [(p, "bundle/" + p.relative_to(bundle).as_posix()) for p in sorted(bundle.rglob("*")) if p.is_file()]
-    stored = (".jar", ".aar", ".war", ".zip", ".exe", ".tgz", ".gz", ".whl")   # 이미 압축된 파일은 다시 압축하지 않는다
+    stored = (".jar", ".aar", ".war", ".zip", ".exe", ".tgz", ".gz", ".whl", ".deb")   # 이미 압축된 파일은 다시 압축하지 않는다
     packed = lambda name: name.endswith(stored) or "/_docker/" in name   # noqa: E731
     with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("READ ME FIRST.txt", transfer_readme(with_python))
@@ -267,7 +278,7 @@ class App(tk.Tk):
     def __init__(self, step: int = 1):
         super().__init__()
         self.version_text = version_text()
-        self.title(f"sneakernet {self.version_text} - bring Maven / Gradle, npm, Python libraries and Docker images "
+        self.title(f"sneakernet {self.version_text} - bring Maven / Gradle, npm, Python, Ubuntu packages and Docker images "
                    "into an air-gapped Nexus")
         self.geometry("900x920")
         self.minsize(760, 600)
@@ -287,6 +298,9 @@ class App(tk.Tk):
         self.npm_repo = tk.StringVar(value=saved.get("npm_repo", "npm-hosted"))
         self.pypi_repo = tk.StringVar(value=saved.get("pypi_repo", "pypi-hosted"))
         self.docker_url = tk.StringVar(value=saved.get("docker_url", ""))
+        self.apt_repo = tk.StringVar(value=saved.get("apt_repo", f"apt-{default_ubuntu_release()}"))
+        self.ubuntu_release = tk.StringVar(value=saved.get("ubuntu_release", default_ubuntu_release()))
+        self.apt_recommends = tk.BooleanVar()
         self.python_versions = tk.StringVar(
             value=saved.get("python_versions", f"{sys.version_info.major}.{sys.version_info.minor}"))
         self.zip_dir = tk.StringVar(value=saved.get("zip_dir", str(downloads_dir())))
@@ -464,6 +478,11 @@ class App(tk.Tk):
         if kind == "pypi":
             return self._field(parent, row, "PyPI repository", self.pypi_repo,
                                "Name of a repository of type \"pypi (hosted)\" that already exists in Nexus.")
+        if kind == "apt":
+            return self._field(parent, row, "APT repository", self.apt_repo,
+                               "Name of a repository of type \"apt (hosted)\" that already exists in Nexus. Its "
+                               "Distribution must be the Ubuntu release chosen in Step 1 (for example jammy); "
+                               "each Ubuntu release needs its own repository, so a name like apt-jammy helps.")
         return self._field(parent, row, "Docker registry address", self.docker_url,
                            "This is not the Nexus address above: it is the address of the HTTP connector of a "
                            "\"docker (hosted)\" repository, for example http://nexus.mycompany.local:8082")
@@ -533,7 +552,7 @@ class App(tk.Tk):
                       font=[("selected", bold)])
 
     def _collect_tab(self, tabs, kind: str) -> ttk.Frame:
-        what = {"maven": "libraries", "npm": "packages", "pypi": "packages", "docker": "images"}[kind]
+        what = {"maven": "libraries", "npm": "packages", "pypi": "packages", "apt": "packages", "docker": "images"}[kind]
         f = self._tab(tabs, f"Do this on a PC that has internet access. It downloads the {what} you list here"
                             + ("" if kind == "docker" else f", including the {what} they need,")
                             + " into a new folder. Afterwards, carry the result to the air-gapped network and continue "
@@ -574,6 +593,16 @@ class App(tk.Tk):
                               "The Python version used where the packages will be installed, for example 3.11. "
                               "Several: 3.11,3.12. Files are downloaded for exactly these versions and systems.")
             systems = "Operating systems the packages will be installed on. Files are downloaded for each ticked one."
+        elif kind == "apt":
+            row = self._sources(
+                f, 1, kind, "Packages",
+                "Ubuntu packages, one per line, as you would type them after  apt install .  Examples:  zip   unzip   "
+                "zip=3.0-12ubuntu0.1\nEverything they need is downloaded too, including basic packages such as libc6 "
+                "(apt simply skips the ones already installed). Neither Ubuntu nor apt is needed on this PC.")
+            row = self._field(f, row, "Ubuntu version", self.ubuntu_release,
+                              "The Ubuntu release where the packages will be installed: a code name such as jammy, or "
+                              "a number such as 22.04 (22.04.4 works too). Run  lsb_release -cs  there to see it.")
+            systems = "Processor of the Ubuntu PCs. linux-x86_64 is the usual one (amd64)."
         else:
             row = self._sources(
                 f, 1, kind, "Images",
@@ -595,6 +624,10 @@ class App(tk.Tk):
         of = ttk.Frame(f)
         of.grid(row=row, column=1, columnspan=2, sticky="w")
         self._check(of, "Empty the folder first if it already contains files", self.force)
+        if kind == "apt":
+            self._check(of, "Also download recommended packages", self.apt_recommends,
+                        "Like a plain  apt install , which also installs the packages a package recommends. Without "
+                        "this only the required ones are downloaded, as with  apt install --no-install-recommends .")
         adv = self._advanced(f, row + 1, of)
         if kind == "maven":
             self._check(adv, "Faster but less complete: resolve with one build tool only", self.no_cross,
@@ -648,7 +681,7 @@ class App(tk.Tk):
 
     def _upload_tab(self, tabs, kind: str) -> ttk.Frame:
         what = {"maven": "libraries, so that Maven and Gradle", "npm": "packages, so that npm",
-                "pypi": "packages, so that pip", "docker": "images, so that docker"}[kind]
+                "pypi": "packages, so that pip", "apt": "packages, so that apt", "docker": "images, so that docker"}[kind]
         f = self._tab(tabs, "Do this inside the air-gapped network, after copying the folder from Step 1. "
                             f"It uploads the {what} can download them from Nexus. Only Python is needed on this PC.")
         row = self._field(f, 1, "Downloaded folder", self.bundle,
@@ -725,7 +758,8 @@ class App(tk.Tk):
         out = self.out.get().strip()
         platforms = [n for n, v in self.platforms[kind].items() if v.get()]
         if not (inputs or specs):
-            return self._need("Nothing to download yet.\n\n" + ("Type at least one image in the box." if kind == "docker"
+            return self._need("Nothing to download yet.\n\n" + ("Type at least one image in the box." if kind == "docker" else
+                              "Type at least one package in the box." if kind == "apt"
                               else "Add a file with \"Add file...\" or type a line in the box."))
         bad = [c for c in specs if not _is_coordinate(c)] if kind == "maven" else []
         if bad:
@@ -744,11 +778,17 @@ class App(tk.Tk):
         args += ["collect", "--out", out, "--platforms", ",".join(platforms)]
         for p in inputs:
             args += ["--input", p]
-        flag = {"maven": "--coordinate", "npm": "--npm", "pypi": "--pypi", "docker": "--image"}[kind]
+        flag = {"maven": "--coordinate", "npm": "--npm", "pypi": "--pypi", "apt": "--apt", "docker": "--image"}[kind]
         for value in specs:
             args += [flag, value]
         if kind == "pypi" and self.python_versions.get().strip():
             args += ["--python-versions", self.python_versions.get().replace(" ", "")]
+            self._save_settings()
+        if kind == "apt":
+            if self.ubuntu_release.get().strip():
+                args += ["--ubuntu-release", self.ubuntu_release.get().strip()]
+            if self.apt_recommends.get():
+                args.append("--apt-recommends")
             self._save_settings()
         if kind == "maven" and self.maven_goals.get().strip():
             args += ["--maven-goals", self.maven_goals.get().strip()]
@@ -869,7 +909,8 @@ class App(tk.Tk):
     def _save_settings(self) -> None:
         save_settings({"url": self.url.get().strip(), "repo": self.repo.get().strip(), "user": self.user.get().strip(),
                        "npm_repo": self.npm_repo.get().strip(), "pypi_repo": self.pypi_repo.get().strip(),
-                       "docker_url": self.docker_url.get().strip(), "python_versions": self.python_versions.get().strip(),
+                       "docker_url": self.docker_url.get().strip(), "apt_repo": self.apt_repo.get().strip(),
+                       "ubuntu_release": self.ubuntu_release.get().strip(), "python_versions": self.python_versions.get().strip(),
                        "zip_dir": self.zip_dir.get().strip(),
                        **{f"{name}_version": var.get().strip() for name, var in self.tool_versions.items()}})
 
@@ -877,6 +918,7 @@ class App(tk.Tk):
         flag, var, label = {"maven": ("--repo", self.repo, "Maven repository"),
                             "npm": ("--npm-repo", self.npm_repo, "npm repository"),
                             "pypi": ("--pypi-repo", self.pypi_repo, "PyPI repository"),
+                            "apt": ("--apt-repo", self.apt_repo, "APT repository"),
                             "docker": ("--docker-url", self.docker_url, "Docker registry address")}[kind]
         if not self.url.get().strip():
             self._need("Fill in the Nexus address.")

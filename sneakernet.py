@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """sneakernet CLI.
 
-  collect : pom.xml / build.gradle / 좌표의 종속성, npm / PyPI 패키지, Docker 이미지를 하나의 디렉토리로 수집 (인터넷 되는 PC)
-  upload  : 수집된 디렉토리를 Nexus 3 의 hosted 저장소(maven2, npm, pypi, docker)에 업로드 (폐쇄망)
+  collect : pom.xml / build.gradle / 좌표의 종속성, npm / PyPI / Ubuntu(apt) 패키지, Docker 이미지를 하나의 디렉토리로 수집 (인터넷 되는 PC)
+  upload  : 수집된 디렉토리를 Nexus 3 의 hosted 저장소(maven2, npm, pypi, apt, docker)에 업로드 (폐쇄망)
   verify  : 업로드된 Nexus 만으로 Maven/Gradle 이 해석되는지 확인 (폐쇄망)
 """
 import argparse
@@ -38,6 +38,12 @@ def build_parser() -> argparse.ArgumentParser:
                    help="Python 패키지, 예: requests==2.32.3 (여러 번 지정 가능)")
     c.add_argument("--python-versions", metavar="X.Y[,X.Y]",
                    help="Python 패키지를 쓸 Python 버전, 쉼표 구분 (기본: 이 Python 의 버전)")
+    c.add_argument("--apt", action="append", metavar="NAME[=VERSION]",
+                   help="Ubuntu 패키지, 예: zip 또는 zip=3.0-12ubuntu0.1 (여러 번 지정 가능). 종속성까지 모두 받는다")
+    c.add_argument("--ubuntu-release", metavar="CODENAME",
+                   help="Ubuntu 패키지를 쓸 Ubuntu 버전, 예: jammy 또는 22.04 (기본: repos.json 의 apt.default_release)")
+    c.add_argument("--apt-recommends", action="store_true",
+                   help="Ubuntu 패키지의 Recommends 도 받는다 (apt install 의 기본 동작과 같아짐)")
     c.add_argument("--image", action="append", metavar="NAME:TAG",
                    help="Docker 이미지, 예: nginx:1.27 또는 ghcr.io/org/app:1.0 (여러 번 지정 가능)")
     c.add_argument("--out", "-o", required=True, help="결과 디렉토리 (비어 있어야 함)")
@@ -67,8 +73,9 @@ def build_parser() -> argparse.ArgumentParser:
     u.add_argument("--repo", help="maven2 hosted 저장소 이름 (Maven / Gradle 라이브러리가 있을 때)")
     u.add_argument("--npm-repo", help="npm hosted 저장소 이름 (npm 패키지가 있을 때)")
     u.add_argument("--pypi-repo", help="pypi hosted 저장소 이름 (Python 패키지가 있을 때)")
+    u.add_argument("--apt-repo", help="apt hosted 저장소 이름 (Ubuntu 패키지가 있을 때)")
     u.add_argument("--docker-url", help="docker hosted 저장소의 레지스트리 주소, 예: http://nexus:8082 (Docker 이미지가 있을 때)")
-    u.add_argument("--kinds", help="올릴 종류만, 쉼표 구분: maven,npm,pypi,docker (기본: 폴더에 있는 것 전부)")
+    u.add_argument("--kinds", help="올릴 종류만, 쉼표 구분: maven,npm,pypi,apt,docker (기본: 폴더에 있는 것 전부)")
     u.add_argument("--user", "-u", help="업로드 계정")
     u.add_argument("--password", "-p", help="비밀번호 (환경 변수 NEXUS_PASSWORD 또는 터미널 입력 권장)")
     u.add_argument("--workers", type=int, default=4, help="동시 업로드 수 (기본 4)")

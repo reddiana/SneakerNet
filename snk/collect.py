@@ -9,7 +9,7 @@ import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from . import docker, envinfo, gradle, maven, normalize, npm, pypi
+from . import apt, docker, envinfo, gradle, maven, normalize, npm, pypi
 from .common import (GAV, BundlerError, parse_coordinate, HttpClient, Ticker, host_platform_key, load_config, log,
                      select_platforms)
 from .enrich import Enricher, parse_pom_bytes
@@ -408,10 +408,13 @@ def run(args) -> int:
     npm_specs = [npm.parse_spec(s) for s in (args.npm or [])]
     pypi_specs = [s.strip() for s in (args.pypi or []) if s.strip()]
     images = [docker.parse_ref(s) for s in (args.image or [])]
-    if not (inputs or coords or npm_specs or pypi_specs or images):
+    apt_specs = list(dict.fromkeys(s.strip() for s in (getattr(args, "apt", None) or []) if s.strip()))
+    for s in apt_specs:
+        apt.parse_spec(s)   # 형식 오류는 아무것도 받기 전에
+    if not (inputs or coords or npm_specs or pypi_specs or images or apt_specs):
         raise BundlerError("받을 것이 없습니다. --input (pom.xml / build.gradle / package.json / requirements.txt), "
                            "--coordinate (group:artifact:version), --npm (이름@버전), --pypi (이름==버전), "
-                           "--image (이름:태그) 중 하나가 필요합니다.")
+                           "--apt (Ubuntu 패키지), --image (이름:태그) 중 하나가 필요합니다.")
     for p in inputs:
         if not p.is_file():
             raise BundlerError(f"입력 파일이 없습니다: {p}")
@@ -424,11 +427,18 @@ def run(args) -> int:
     # 직접 적은 것이 저장소에 있는지 먼저 확인한다. 없는 것은 빼고 나머지를 받는다 (모두 없으면 받지 않고 끝낸다).
     checker = HttpClient(no_proxy=args.no_proxy, timeout=20, retries=1)
     failed: dict[str, str] = {}   # 받지 못한 것 → 설명('오류:' 줄들). 끝에 모아 보여 준다.
+    apt_plan = None
+    if apt_specs:   # 색인을 받아 종속성까지 정해 둔다 (저장소에 없는 것은 아래에서 함께 뺀다)
+        apt_cfg = apt.apt_settings(cfg)
+        apt_plan = apt.plan(apt_specs, apt.release_codename(getattr(args, "ubuntu_release", None), apt_cfg["default_release"]),
+                            platforms, apt_cfg, HttpClient(no_proxy=args.no_proxy),
+                            bool(getattr(args, "apt_recommends", False)))
     coord_packaging: dict[GAV, str] = {}
     checks = [(missing_coordinates(coords, repos, checker, packaging=coord_packaging), "찾아본 저장소: " + ", ".join(r["id"] for r in repos)),
               (npm.check_specs(npm_specs, npm_registry, checker), f"찾아본 npm 저장소: {npm_registry}"),
               (pypi.check_specs(pypi_specs, pypi_index, checker), f"찾아본 PyPI 색인: {pypi_index}"),
-              (docker.check_refs(images, args.no_proxy), "")]
+              (docker.check_refs(images, args.no_proxy), ""),
+              (apt_plan.missing if apt_plan else {}, "")]
     absent = [text for missing, _ in checks for text in missing.values()]
     absent += [f"오류: {where}" for missing, where in checks if missing and where]
     coords = [c for c in coords if c not in checks[0][0]]
@@ -445,7 +455,8 @@ def run(args) -> int:
     npm_specs = [s for s in npm_specs if s not in checks[1][0]]
     pypi_specs = [s for s in pypi_specs if s not in checks[2][0]]
     images = [r for r in images if r not in checks[3][0]]
-    if absent and not (inputs or coords or npm_specs or pypi_specs or images):
+    apt_specs = [s for s in apt_specs if s not in checks[4][0]]
+    if absent and not (inputs or coords or npm_specs or pypi_specs or images or apt_specs):
         raise BundlerError("적은 것이 모두 저장소에 없어 다운로드를 시작하지 않았습니다.\n" + "\n".join(absent))
     for missing, _ in checks:
         failed.update({str(k): v for k, v in missing.items()})
@@ -515,6 +526,12 @@ def run(args) -> int:
         warnings += warns
         problems += probs
         section("_pypi", f"PyPI 파일 {count}개 (Python {', '.join(python_versions)})")
+    if apt_plan and apt_specs:
+        failed.update(apt_plan.failed)
+        warnings += apt_plan.warnings
+        count, probs = apt.collect(apt_plan, out, HttpClient(no_proxy=args.no_proxy), args.workers)
+        problems += probs
+        section("_apt", f"Ubuntu 패키지 {count}개 (Ubuntu {apt_plan.release}, {', '.join(apt_plan.arches)})")
     if images:
         count, warns = docker.collect(images, out, work, platforms, args.no_proxy, args.workers)
         warnings += warns
