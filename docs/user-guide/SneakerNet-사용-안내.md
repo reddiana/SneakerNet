@@ -444,8 +444,8 @@ docker pull nexus.mycompany.local:8082/nginx:1.27
 | 파란 `$ sneakernet ...` | 프로그램이 실행한 명령 |
 | 노란 `WARNING`, `[경고]` | 참고할 것. 대개 그대로 진행해도 됩니다 |
 | 빨간 `오류:`, `ERROR`, `[문제]`, `[실패]` | 확인이 필요한 것. 이유와 해결 방법이 같은 줄에 있습니다 |
-| `== Finished with some failures ==` | 일부를 받지 못했지만 나머지는 받았습니다. 빨간 줄을 확인하세요 |
-| `== Failed (exit code N) ==` | 실패. 창 아래쪽 `Progress:` 줄에도 첫 오류가 나옵니다 |
+| `Finished with some failures` | 일부를 받지 못했지만 나머지는 받았습니다. 빨간 줄을 확인하세요 |
+| `Failed (exit code N)` | 실패. 창 아래쪽 `Progress:` 줄에도 첫 오류가 나옵니다 |
 
 ### 자주 묻는 것
 

@@ -110,6 +110,7 @@ Ubuntu 패키지(.deb)도 받아 apt hosted 저장소에 올린다 (2026-12-03 �
 - `docs/user-guide/SneakerNet-사용-안내.md` 동료용 사용 안내, md 한 파일 + `images/` (2026-12-04 사용자 요청, 폐쇄망 Obsidian 에 올려 공유). 그림(`images/*.svg`)은
   화면 캡처가 아니라 `python tools/render_gui_screens.py` 가 GUI 위젯 배치를 읽어 그린 SVG 다. GUI 화면을 바꾸면 다시 그리고 문서도 고친다.
   로그창 예시는 `tools/screen_logs/*.log` (실제 실행 로그에서 경로만 바꾼 것). 장 사이는 링크 없이 "(2장)" 처럼 적는다.
+  인라인 코드를 `=` 로 시작하지 않는다 (Obsidian Dataview 가 쿼리로 읽어 PARSING FAILED, 2026-12-04).
 - `tests/` 단위 테스트 + 가짜 Maven 저장소/가짜 Nexus/가짜 mvn 기반 end-to-end 테스트 (GUI 테스트는 없음)
   - `tests/test_apt.py` Ubuntu (`build_fake_ubuntu` 가짜 저장소, 가짜 Nexus 의 apt distribution)
   - `tests/test_packages.py` npm / PyPI / Docker (가짜 npm 저장소, 가짜 PyPI 색인 + 실제 pip, `FakeRegistry`)
