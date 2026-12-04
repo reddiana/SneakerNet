@@ -331,6 +331,8 @@ class DockerTests(Base):
             rc, text = run_cli("collect", "--image", f"{hub.host}/nope:1", "--out", self.out, "--no-proxy")
             self.assertEqual(rc, 1)
             self.assertIn("이런 Docker 이미지는 없습니다", text)
+            self.assertIn("\n오류:   이름과 태그의 철자를 확인하세요.", text)
+            self.assertNotIn("오류:   오류:", text)
             self.assertFalse(self.out.exists())
             rc, text = run_cli("collect", "--image", f"{hub.host}/app:1", "--out", self.out, "--no-proxy")
             self.assertEqual(rc, 1)

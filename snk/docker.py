@@ -224,7 +224,9 @@ def check_refs(refs: list[ImageRef], no_proxy: bool) -> dict[ImageRef, str]:
         try:
             _get_manifest(Registry(no_proxy=no_proxy, timeout=30, retries=1), ref, ref.digest or ref.tag)
         except BundlerError as e:
-            missing[ref] = "\n".join(f"오류: {line}" if i == 0 else f"오류:   {line}"
+            # 이어지는 줄에 이미 '오류:' 가 붙어 있기도 하다 (_get_manifest)
+            missing[ref] = "\n".join(line if line.startswith("오류:") else
+                                     f"오류: {line}" if i == 0 else f"오류:   {line}"
                                      for i, line in enumerate(str(e).splitlines()))
     return missing
 
