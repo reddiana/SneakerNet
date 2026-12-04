@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="872" viewBox="0 0 900 872">
+<rect x="0.5" y="0.5" width="899" height="871" rx="0" fill="#f0f0f0" stroke="none" stroke-width="1"/>
+<text x="649" y="22" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Version 0.5.0 (build bab7464, 2026-12-03)</text>
+<text x="12" y="22" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">First choose what you want to bring into the air-gapped network, then follow its steps from left to right.</text>
+<rect x="8.5" y="57.5" width="883" height="605" rx="0" fill="#f0f0f0" stroke="#b6bcc6" stroke-width="1"/>
+<rect x="10.5" y="33.5" width="124" height="24" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
+<text x="72.0" y="50" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#555" text-anchor="middle" xml:space="preserve">Maven / Gradle</text>
+<rect x="135.5" y="33.5" width="66" height="24" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
+<text x="168.0" y="50" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#555" text-anchor="middle" xml:space="preserve">npm</text>
+<rect x="202.5" y="33.5" width="108" height="24" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
+<text x="256.0" y="50" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#555" text-anchor="middle" xml:space="preserve">Python (pip)</text>
+<rect x="311.5" y="33.5" width="110" height="24" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
+<text x="366.0" y="50" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#555" text-anchor="middle" xml:space="preserve">Ubuntu (apt)</text>
+<rect x="422.5" y="31.5" width="130" height="26" rx="0" fill="#0a58ca" stroke="#0a58ca" stroke-width="1"/>
+<text x="487.0" y="49" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">Docker images</text>
+<text x="15" y="80" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Container images. They can be loaded with docker load, or uploaded to a Nexus repository of type docker (hosted).</text>
+<rect x="15.5" y="117.5" width="867" height="447" rx="0" fill="#f0f0f0" stroke="#b6bcc6" stroke-width="1"/>
+<rect x="15.5" y="91.5" width="254" height="26" rx="0" fill="#1a7f37" stroke="#1a7f37" stroke-width="1"/>
+<text x="142.0" y="109" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">Step 1: Download (PC with internet)</text>
+<rect x="270.5" y="93.5" width="241" height="24" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
+<text x="390.5" y="110" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#555" text-anchor="middle" xml:space="preserve">Step 2: Upload to Nexus (air-gapped)</text>
+<text x="30" y="142" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Do this on a PC that has internet access. It downloads the images you list here into a new folder. Afterwards, carry the result to the air-gapped network</text>
+<text x="30" y="157" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">and continue with Step 2.</text>
+<text x="30" y="188" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Images</text>
+<rect x="119.5" y="173.5" width="752" height="78" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
+<text x="123" y="188" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">nginx:1.27</text>
+<text x="123" y="203" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">bitnami/redis:7.2</text>
+<text x="119" y="269" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Docker images, one per line, as name:tag.  Examples:  nginx:1.27   bitnami/redis:7.2   ghcr.io/org/app:1.0</text>
+<text x="119" y="284" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Docker does not need to be installed. Each image is saved as a .tar file in the _docker folder that can be loaded</text>
+<text x="119" y="299" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">directly with  docker load -i &lt;file&gt;.tar  . In Nexus the image keeps its name without the original registry address, for</text>
+<text x="119" y="314" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">example nginx:1.27 or org/app:1.0.</text>
+<text x="30" y="343" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Target systems</text>
+<rect x="121.5" y="332.5" width="12" height="12" rx="0" fill="#fff" stroke="#333" stroke-width="1"/>
+<path d="M124 339.0 l3 3 l5 -7" fill="none" stroke="#000" stroke-width="1.6"/>
+<text x="140" y="343" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">linux-x86_64</text>
+<rect x="224.5" y="332.5" width="12" height="12" rx="0" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="243" y="343" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">linux-aarch64</text>
+<text x="119" y="366" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Linux image variants to download. One .tar file is saved per image and ticked system.</text>
+<rect x="121.5" y="381.5" width="12" height="12" rx="0" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="140" y="392" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Empty the folder first if it already contains files</text>
+<rect x="119.5" y="402.5" width="138" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
+<text x="188.5" y="419" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Show advanced options</text>
+<rect x="119.5" y="437.5" width="91" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
+<text x="165.0" y="454" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Start download</text>
+<rect x="217.5" y="437.5" width="116" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
+<text x="275.5" y="454" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Create transfer zip...</text>
+<rect x="340.5" y="437.5" width="106" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
+<text x="393.5" y="454" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Open result folder</text>
+<rect x="453.5" y="437.5" width="128" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
+<text x="517.5" y="454" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Open summary report</text>
+<text x="119" y="478" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">"Start download" saves the .tar files in the _docker folder of a new folder inside your Downloads folder, and opens it.</text>
+<text x="119" y="493" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">To use the images with docker, just carry the .tar files and run  docker load -i &lt;file&gt;.tar  there. To upload them to</text>
+<text x="119" y="508" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Nexus instead, press "Create transfer zip...": it asks where to save one zip file (for example on a USB drive) with this</text>
+<text x="119" y="523" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">program and the images.</text>
+<text x="8" y="684" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Progress:</text>
+<text x="64" y="684" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Ready. Choose a tab above, fill in a step and press its Start button.</text>
+<rect x="805.5" y="667.5" width="86" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
+<text x="848.5" y="684" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#a0a0a0" text-anchor="middle" xml:space="preserve">Stop</text>
+<rect x="714.5" y="667.5" width="86" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
+<text x="757.5" y="684" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Clear log</text>
+<rect x="8.5" y="700.5" width="866" height="163" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
+<rect x="875.5" y="700.5" width="16" height="163" rx="0" fill="#f0f0f0" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="878.5" y="718.5" width="10" height="40" rx="3" fill="#c1c1c1" stroke="none" stroke-width="1"/>
+<rect x="116.5" y="170.5" width="758" height="84" rx="4" fill="none" stroke="#e8590c" stroke-width="2"/>
+<circle cx="115" cy="169" r="11" fill="#e8590c"/>
+<text x="115" y="173.5" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="13px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">1</text>
+<rect x="116.5" y="434.5" width="97" height="30" rx="4" fill="none" stroke="#e8590c" stroke-width="2"/>
+<circle cx="115" cy="433" r="11" fill="#e8590c"/>
+<text x="115" y="437.5" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="13px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">2</text>
+</svg>
