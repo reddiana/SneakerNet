@@ -1,0 +1,12 @@
+$ sneakernet collect --out C:\Users\me\Downloads\sneakernet-2026-12-04_101500 --platforms linux-x86_64,windows-x86_64 --work-dir C:\Users\me\Downloads\sneakernet-2026-12-04_101500-work --pypi requests==2.32.3 --python-versions 3.11
+INFO sneakernet 0.5.0, 커밋 bab7464 (2026-12-03)
+INFO OS: Windows 11 (10.0.26200, AMD64)
+INFO Python 3.15.2 64비트 (설치된 것: C:\Program Files\Python315\python.exe)
+INFO pip 26.2.2
+INFO pip download: linux-x86_64, Python 3.11
+INFO pip download: windows-x86_64, Python 3.11
+플랫폼: linux-x86_64, windows-x86_64
+PyPI 파일 6개 (Python 3.11), 0.8 MiB
+
+출력 디렉토리: C:\Users\me\Downloads\sneakernet-2026-12-04_101500
+== Download finished: C:\Users\me\Downloads\sneakernet-2026-12-04_101500  Next: press "Create transfer zip...". ==

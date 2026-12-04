@@ -1,0 +1,24 @@
+$ sneakernet collect --out C:\Users\me\Downloads\sneakernet-2026-12-04_101500 --platforms linux-x86_64 --work-dir C:\Users\me\Downloads\sneakernet-2026-12-04_101500-work --apt zip --ubuntu-release jammy
+INFO sneakernet 0.5.0, 커밋 bab7464 (2026-12-03)
+INFO OS: Windows 11 (10.0.26200, AMD64)
+INFO Python 3.15.2 64비트 (설치된 것: C:\Program Files\Python315\python.exe)
+INFO Ubuntu 저장소: jammy, amd64 (https://archive.ubuntu.com/ubuntu/)
+INFO Ubuntu 색인 받는 중: jammy main/binary-amd64/Packages.xz (1.3 MiB)
+INFO Ubuntu 색인 받는 중: jammy restricted/binary-amd64/Packages.xz (0.1 MiB)
+INFO Ubuntu 색인 받는 중: jammy universe/binary-amd64/Packages.xz (13.4 MiB)
+INFO Ubuntu 색인 받는 중: jammy multiverse/binary-amd64/Packages.xz (0.2 MiB)
+INFO Ubuntu 색인 받는 중: jammy-updates main/binary-amd64/Packages.xz (3.9 MiB)
+INFO Ubuntu 색인 받는 중: jammy-updates restricted/binary-amd64/Packages.xz (6.7 MiB)
+INFO Ubuntu 색인 받는 중: jammy-updates universe/binary-amd64/Packages.xz (1.2 MiB)
+INFO Ubuntu 색인 받는 중: jammy-updates multiverse/binary-amd64/Packages.xz (0.1 MiB)
+INFO Ubuntu 색인 받는 중: jammy-security main/binary-amd64/Packages.xz (3.6 MiB)
+INFO Ubuntu 색인 받는 중: jammy-security restricted/binary-amd64/Packages.xz (6.4 MiB)
+INFO Ubuntu 색인 받는 중: jammy-security universe/binary-amd64/Packages.xz (1.0 MiB)
+INFO Ubuntu 색인 받는 중: jammy-security multiverse/binary-amd64/Packages.xz (0.1 MiB)
+INFO Ubuntu jammy amd64 색인: 패키지 122646개
+INFO Ubuntu 패키지 6개 받는 중 (3.6 MiB)
+플랫폼: linux-x86_64
+Ubuntu 패키지 6개 (Ubuntu jammy, amd64), 3.6 MiB
+
+출력 디렉토리: C:\Users\me\Downloads\sneakernet-2026-12-04_101500
+== Download finished: C:\Users\me\Downloads\sneakernet-2026-12-04_101500  Next: press "Create transfer zip...". ==

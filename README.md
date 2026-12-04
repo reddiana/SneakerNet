@@ -9,6 +9,8 @@
 [인터넷 PC]  Step 1 다운로드 ──► transfer zip ── 반입(USB 등) ──►  [폐쇄망]  Step 2 업로드 ──► Nexus ──► Step 3 확인
 ```
 
+동료에게 나눠 줄 그림 포함 사용 안내(Obsidian 용)는 [docs/user-guide](docs/user-guide/00-소개.md)에 있습니다.
+
 ## 준비물
 
 이 프로그램은 zip 파일 두 가지로 옮겨 다닙니다. 둘 다 압축을 풀고 안의 `Start sneakernet.bat`을 더블클릭해 씁니다.
