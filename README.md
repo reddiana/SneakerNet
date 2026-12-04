@@ -9,7 +9,7 @@
 [인터넷 PC]  Step 1 다운로드 ──► transfer zip ── 반입(USB 등) ──►  [폐쇄망]  Step 2 업로드 ──► Nexus ──► Step 3 확인
 ```
 
-동료에게 나눠 줄 그림 포함 사용 안내(Obsidian 용)는 [docs/user-guide](docs/user-guide/00-소개.md)에 있습니다.
+동료에게 나눠 줄 그림 포함 사용 안내(Obsidian 용)는 [docs/user-guide/SneakerNet-사용-안내.md](docs/user-guide/SneakerNet-사용-안내.md)에 있습니다.
 
 ## 준비물
 
