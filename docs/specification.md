@@ -96,7 +96,7 @@ SNAPSHOT 버전과 로그인이 필요한 저장소(사내 저장소 등)는 대
 - `http://` / `https://` 주소만 받는다. 계정(`@`), 공백, `?` `#` `&` 등이 있으면 오류.
 - Maven / Gradle 을 받을 때는 다운로드 전에 접속을 확인한다. 접속 자체가 안 되면 오류로 끝난다 (응답 코드는 보지 않는다).
 - Gradle 은 빌드가 저장소를 선언했어도 추가 저장소를 뒤에 덧붙인다 (pluginManagement, `dependencyResolutionManagement`,
-  프로젝트 저장소, buildscript).
+  프로젝트 저장소). buildscript 의 저장소에는 빌드 파일을 읽기 전에 넣으므로, 그 classpath 만은 추가 저장소를 먼저 본다.
 - `_report.txt` 에 추가한 저장소를 적는다.
 
 ## 3. collect
