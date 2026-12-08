@@ -48,6 +48,8 @@ def gradle_command(gradle: str, project_dir: Path, ghome: Path, out_dir: Path, r
             f"-Dbundler.out={out_dir}"]
     for i, repo in enumerate(repos):
         cmd.append(f"-Dbundler.repo.{i}={repo['url']}")
+    for i, repo in enumerate(r for r in repos if r.get("extra")):
+        cmd.append(f"-Dbundler.extra.{i}={repo['url']}")
     if platform and platform["key"] != host_key:
         cmd += [f"-Dos.name={platform['os_name']}", f"-Dos.arch={platform['os_arch']}"]
     return cmd

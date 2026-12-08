@@ -5,6 +5,7 @@
 // 입력 시스템 속성:
 //   bundler.out      결과 파일을 쓸 디렉토리
 //   bundler.repo.N   빌드에 저장소가 하나도 선언되지 않았을 때 쓸 기본 저장소 URL (N = 0, 1, 2 ...)
+//   bundler.extra.N  사용자가 추가한 저장소 URL. 빌드가 저장소를 선언했어도 뒤에 덧붙인다 (bundler.repo 에도 들어 있다)
 // 출력 파일(bundler.out 아래):
 //   gradle-requested.txt   요청된(탈락했을 수도 있는) 모든 g:a:v
 //   gradle-direct.txt      각 configuration 루트의 직접 의존성(해석 결과 g:a:v)
@@ -19,15 +20,20 @@ import org.gradle.api.artifacts.result.ResolvedDependencyResult
 import org.gradle.api.artifacts.result.UnresolvedDependencyResult
 
 def outDir = new File(System.getProperty('bundler.out') ?: '.')
-def repoUrls = []
-for (int i = 0; System.getProperty("bundler.repo.${i}") != null; i++) {
-    repoUrls << System.getProperty("bundler.repo.${i}")
+def readUrls = { String prefix ->
+    def urls = []
+    for (int i = 0; System.getProperty("${prefix}.${i}") != null; i++) {
+        urls << System.getProperty("${prefix}.${i}")
+    }
+    return urls
 }
+def repoUrls = readUrls('bundler.repo')
+def extraUrls = readUrls('bundler.extra')
 
-def addRepos = { RepositoryHandler handler ->
-    repoUrls.eachWithIndex { String u, int idx ->
+def addUrls = { RepositoryHandler handler, List urls, String name ->
+    urls.eachWithIndex { String u, int idx ->
         handler.maven { repo ->
-            repo.name = "bundler${idx}"
+            repo.name = "${name}${idx}"
             repo.url = u
             if (u.startsWith('http://')) {
                 repo.allowInsecureProtocol = true
@@ -35,6 +41,8 @@ def addRepos = { RepositoryHandler handler ->
         }
     }
 }
+def addRepos = { RepositoryHandler handler -> addUrls(handler, repoUrls, 'bundler') }
+def addExtra = { RepositoryHandler handler -> addUrls(handler, extraUrls, 'bundlerExtra') }
 
 def appendLines = { String name, Collection lines ->
     if (lines.isEmpty()) return
@@ -49,20 +57,24 @@ def state = [drmHasRepos: false]
 gradle.settingsEvaluated { settings ->
     try {
         def pm = settings.pluginManagement.repositories
-        if (pm.isEmpty()) addRepos(pm)
+        if (pm.isEmpty()) addRepos(pm) else addExtra(pm)
     } catch (Throwable t) {
         logger.warn("[bundler] pluginManagement 저장소 설정 실패: ${t.message}")
     }
     try {
-        state.drmHasRepos = !settings.dependencyResolutionManagement.repositories.isEmpty()
+        def drm = settings.dependencyResolutionManagement.repositories
+        state.drmHasRepos = !drm.isEmpty()
+        if (state.drmHasRepos) addExtra(drm)
     } catch (Throwable ignored) {
     }
 }
 
 gradle.allprojects { project ->
+    addExtra(project.buildscript.repositories)   // buildscript 의 classpath 는 afterEvaluate 보다 먼저 해석된다
     project.afterEvaluate {
         try {
-            if (project.repositories.isEmpty() && !state.drmHasRepos) addRepos(project.repositories)
+            if (!project.repositories.isEmpty()) addExtra(project.repositories)
+            else if (!state.drmHasRepos) addRepos(project.repositories)
         } catch (Throwable t) {
             logger.warn("[bundler] ${project.path} 기본 저장소 설정 실패: ${t.message}")
         }

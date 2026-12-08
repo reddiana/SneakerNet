@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="1181" viewBox="0 0 900 1181">
 <rect x="0.5" y="0.5" width="899" height="1180" rx="0" fill="#f0f0f0" stroke="none" stroke-width="1"/>
-<text x="649" y="22" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Version 0.5.0 (build bab7464, 2026-12-03)</text>
+<text x="559" y="22" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Version 0.6.0 (build 228b698, 2026-12-06 + local changes)</text>
 <text x="12" y="22" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">First choose what you want to bring into the air-gapped network, then follow its steps from left to right.</text>
-<rect x="8.5" y="57.5" width="883" height="967" rx="0" fill="#f0f0f0" stroke="#b6bcc6" stroke-width="1"/>
+<rect x="8.5" y="57.5" width="883" height="1064" rx="0" fill="#f0f0f0" stroke="#b6bcc6" stroke-width="1"/>
 <rect x="8.5" y="31.5" width="136" height="26" rx="0" fill="#0a58ca" stroke="#0a58ca" stroke-width="1"/>
 <text x="76.0" y="49" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">Maven / Gradle</text>
 <rect x="145.5" y="33.5" width="64" height="24" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
@@ -14,7 +14,7 @@
 <rect x="430.5" y="33.5" width="121" height="24" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
 <text x="490.5" y="50" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#555" text-anchor="middle" xml:space="preserve">Docker images</text>
 <text x="15" y="80" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Java libraries for Maven and Gradle builds (jar, pom). Nexus repository type: maven2 (hosted).</text>
-<rect x="15.5" y="117.5" width="867" height="904" rx="0" fill="#f0f0f0" stroke="#b6bcc6" stroke-width="1"/>
+<rect x="15.5" y="117.5" width="867" height="1001" rx="0" fill="#f0f0f0" stroke="#b6bcc6" stroke-width="1"/>
 <rect x="15.5" y="91.5" width="254" height="26" rx="0" fill="#1a7f37" stroke="#1a7f37" stroke-width="1"/>
 <text x="142.0" y="109" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">Step 1: Download (PC with internet)</text>
 <rect x="270.5" y="93.5" width="241" height="24" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
@@ -37,97 +37,103 @@
 <text x="133" y="339" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Instead of (or in addition to) a build file, type libraries here, one per line, as group:artifact:version.  Example: </text>
 <text x="133" y="354" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">org.springframework:spring-core:6.1.14   A file with a classifier can be pasted as Maven prints it</text>
 <text x="133" y="369" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">(group:artifact:type:classifier:version).</text>
-<text x="30" y="398" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Target systems</text>
-<rect x="135.5" y="387.5" width="12" height="12" rx="0" fill="#fff" stroke="#333" stroke-width="1"/>
-<path d="M138 394.0 l3 3 l5 -7" fill="none" stroke="#000" stroke-width="1.6"/>
-<text x="154" y="398" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">linux-x86_64</text>
-<rect x="238.5" y="387.5" width="12" height="12" rx="0" fill="#fff" stroke="#333" stroke-width="1"/>
-<path d="M241 394.0 l3 3 l5 -7" fill="none" stroke="#000" stroke-width="1.6"/>
-<text x="257" y="398" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">windows-x86_64</text>
-<rect x="362.5" y="387.5" width="12" height="12" rx="0" fill="#fff" stroke="#333" stroke-width="1"/>
-<text x="381" y="398" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">linux-aarch64</text>
-<rect x="469.5" y="387.5" width="12" height="12" rx="0" fill="#fff" stroke="#333" stroke-width="1"/>
-<text x="488" y="398" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">macos-x86_64</text>
-<rect x="581.5" y="387.5" width="12" height="12" rx="0" fill="#fff" stroke="#333" stroke-width="1"/>
-<text x="600" y="398" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">macos-aarch64</text>
-<text x="133" y="421" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Operating systems the libraries will be used on. Some libraries ship a separate file per system (for example netty,</text>
-<text x="133" y="436" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">JavaFX); only the ticked ones are downloaded.</text>
-<rect x="135.5" y="451.5" width="12" height="12" rx="0" fill="#fff" stroke="#333" stroke-width="1"/>
-<text x="154" y="462" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Empty the folder first if it already contains files</text>
-<rect x="133.5" y="472.5" width="133" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
-<text x="200.0" y="489" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Hide advanced options</text>
-<rect x="133.5" y="511.0" width="738" height="405.5" rx="2" fill="none" stroke="#d5dfe5" stroke-width="1"/>
-<rect x="139.5" y="503.5" width="303" height="14" rx="0" fill="#f0f0f0" stroke="none" stroke-width="1"/>
-<text x="142" y="515" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Advanced options (the defaults are fine for most cases)</text>
-<rect x="143.5" y="530.5" width="12" height="12" rx="0" fill="#fff" stroke="#333" stroke-width="1"/>
-<text x="162" y="541" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Faster but less complete: resolve with one build tool only</text>
-<text x="163" y="561" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Normally libraries are resolved with both Maven and Gradle, because the two tools can pick different versions.</text>
-<text x="163" y="576" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Tick this only if a single tool will ever use the Nexus repository.</text>
-<rect x="143.5" y="589.5" width="12" height="12" rx="0" fill="#fff" stroke="#333" stroke-width="1"/>
-<text x="162" y="600" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Do not download older versions that lost a version conflict</text>
-<text x="163" y="620" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Build tools still read the description file of a version they end up not using. Skipping them saves little space and</text>
-<text x="163" y="635" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">can break builds.</text>
-<rect x="143.5" y="648.5" width="12" height="12" rx="0" fill="#fff" stroke="#333" stroke-width="1"/>
-<path d="M146 655.0 l3 3 l5 -7" fill="none" stroke="#000" stroke-width="1.6"/>
-<text x="162" y="659" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Keep the Maven / Gradle logs</text>
-<text x="163" y="679" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Saved next to the download folder as &lt;folder&gt;-work. Useful when something fails.</text>
-<rect x="143.5" y="692.5" width="12" height="12" rx="0" fill="#fff" stroke="#333" stroke-width="1"/>
-<text x="162" y="703" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Show more detail in the progress log</text>
-<text x="141" y="728" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">JDK version</text>
-<rect x="211.5" y="713.5" width="75" height="20" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c1748398700400"><rect x="211" y="713" width="72" height="21"/></clipPath>
-<g clip-path="url(#c1748398700400)">
+<text x="30" y="398" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Extra repositories</text>
+<text x="30" y="413" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">(optional)</text>
+<rect x="133.5" y="384.5" width="639" height="33" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
+<text x="133" y="436" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Only for libraries that are not in Maven Central, Google, the Gradle Plugin Portal or Red Hat (these are always</text>
+<text x="133" y="451" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">searched). One Maven repository address per line, without login, for example  https://packages.confluent.io/maven/  .</text>
+<text x="133" y="466" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Remembered on this PC.</text>
+<text x="30" y="495" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Target systems</text>
+<rect x="135.5" y="484.5" width="12" height="12" rx="0" fill="#fff" stroke="#333" stroke-width="1"/>
+<path d="M138 491.0 l3 3 l5 -7" fill="none" stroke="#000" stroke-width="1.6"/>
+<text x="154" y="495" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">linux-x86_64</text>
+<rect x="238.5" y="484.5" width="12" height="12" rx="0" fill="#fff" stroke="#333" stroke-width="1"/>
+<path d="M241 491.0 l3 3 l5 -7" fill="none" stroke="#000" stroke-width="1.6"/>
+<text x="257" y="495" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">windows-x86_64</text>
+<rect x="362.5" y="484.5" width="12" height="12" rx="0" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="381" y="495" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">linux-aarch64</text>
+<rect x="469.5" y="484.5" width="12" height="12" rx="0" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="488" y="495" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">macos-x86_64</text>
+<rect x="581.5" y="484.5" width="12" height="12" rx="0" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="600" y="495" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">macos-aarch64</text>
+<text x="133" y="518" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Operating systems the libraries will be used on. Some libraries ship a separate file per system (for example netty,</text>
+<text x="133" y="533" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">JavaFX); only the ticked ones are downloaded.</text>
+<rect x="135.5" y="548.5" width="12" height="12" rx="0" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="154" y="559" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Empty the folder first if it already contains files</text>
+<rect x="133.5" y="569.5" width="133" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
+<text x="200.0" y="586" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Hide advanced options</text>
+<rect x="133.5" y="608.0" width="738" height="405.5" rx="2" fill="none" stroke="#d5dfe5" stroke-width="1"/>
+<rect x="139.5" y="600.5" width="303" height="14" rx="0" fill="#f0f0f0" stroke="none" stroke-width="1"/>
+<text x="142" y="612" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Advanced options (the defaults are fine for most cases)</text>
+<rect x="143.5" y="627.5" width="12" height="12" rx="0" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="162" y="638" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Faster but less complete: resolve with one build tool only</text>
+<text x="163" y="658" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Normally libraries are resolved with both Maven and Gradle, because the two tools can pick different versions.</text>
+<text x="163" y="673" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Tick this only if a single tool will ever use the Nexus repository.</text>
+<rect x="143.5" y="686.5" width="12" height="12" rx="0" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="162" y="697" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Do not download older versions that lost a version conflict</text>
+<text x="163" y="717" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Build tools still read the description file of a version they end up not using. Skipping them saves little space and</text>
+<text x="163" y="732" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">can break builds.</text>
+<rect x="143.5" y="745.5" width="12" height="12" rx="0" fill="#fff" stroke="#333" stroke-width="1"/>
+<path d="M146 752.0 l3 3 l5 -7" fill="none" stroke="#000" stroke-width="1.6"/>
+<text x="162" y="756" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Keep the Maven / Gradle logs</text>
+<text x="163" y="776" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Saved next to the download folder as &lt;folder&gt;-work. Useful when something fails.</text>
+<rect x="143.5" y="789.5" width="12" height="12" rx="0" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="162" y="800" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Show more detail in the progress log</text>
+<text x="141" y="825" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">JDK version</text>
+<rect x="211.5" y="810.5" width="75" height="20" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
+<clipPath id="c3283080804880"><rect x="211" y="810" width="72" height="21"/></clipPath>
+<g clip-path="url(#c3283080804880)">
 </g>
-<text x="299" y="728" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Maven version</text>
-<rect x="385.5" y="713.5" width="75" height="20" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c1748399213456"><rect x="385" y="713" width="72" height="21"/></clipPath>
-<g clip-path="url(#c1748399213456)">
+<text x="299" y="825" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Maven version</text>
+<rect x="385.5" y="810.5" width="75" height="20" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
+<clipPath id="c3283081121296"><rect x="385" y="810" width="72" height="21"/></clipPath>
+<g clip-path="url(#c3283081121296)">
 </g>
-<text x="473" y="728" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Gradle version</text>
-<rect x="557.5" y="713.5" width="75" height="20" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c1748399213776"><rect x="557" y="713" width="72" height="21"/></clipPath>
-<g clip-path="url(#c1748399213776)">
+<text x="473" y="825" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Gradle version</text>
+<rect x="557.5" y="810.5" width="75" height="20" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
+<clipPath id="c3283081121616"><rect x="557" y="810" width="72" height="21"/></clipPath>
+<g clip-path="url(#c3283081121616)">
 </g>
-<text x="141" y="756" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Normally leave empty: the tools installed on this PC are used, and a missing one is downloaded automatically the</text>
-<text x="141" y="770" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">first time (JDK 17, Maven 3.9.16, Gradle 9.8.0; Windows only, no installation). Type a version to download and</text>
-<text x="141" y="786" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">use exactly that one instead, for example the Maven version used by the builds inside the air-gapped network.</text>
-<text x="141" y="817" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Extra Maven goals</text>
-<rect x="249.5" y="802.5" width="285" height="20" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c1748399245472"><rect x="249" y="802" width="282" height="21"/></clipPath>
-<g clip-path="url(#c1748399245472)">
+<text x="141" y="852" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Normally leave empty: the tools installed on this PC are used, and a missing one is downloaded automatically the</text>
+<text x="141" y="868" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">first time (JDK 17, Maven 3.9.16, Gradle 9.8.0; Windows only, no installation). Type a version to download and</text>
+<text x="141" y="882" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">use exactly that one instead, for example the Maven version used by the builds inside the air-gapped network.</text>
+<text x="141" y="914" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Extra Maven goals</text>
+<rect x="249.5" y="899.5" width="285" height="20" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
+<clipPath id="c3283081103216"><rect x="249" y="899" width="282" height="21"/></clipPath>
+<g clip-path="url(#c3283081103216)">
 </g>
-<text x="141" y="837" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Only for Maven projects whose offline build later fails because test libraries are missing: type  verify  to run a real</text>
-<text x="141" y="852" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">build here and capture them.</text>
-<text x="141" y="882" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Download folder</text>
-<rect x="241.5" y="867.5" width="529" height="20" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c1748399245776"><rect x="241" y="867" width="526" height="21"/></clipPath>
-<g clip-path="url(#c1748399245776)">
-<text x="245" y="882" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">C:\Users\me\Downloads\sneakernet-2026-12-04_101500</text>
+<text x="141" y="934" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Only for Maven projects whose offline build later fails because test libraries are missing: type  verify  to run a real</text>
+<text x="141" y="949" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">build here and capture them.</text>
+<text x="141" y="979" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Download folder</text>
+<rect x="241.5" y="964.5" width="529" height="20" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
+<clipPath id="c3283081103520"><rect x="241" y="964" width="526" height="21"/></clipPath>
+<g clip-path="url(#c3283081103520)">
+<text x="245" y="979" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">C:\Users\me\Downloads\sneakernet-2026-12-04_101500</text>
 </g>
-<rect x="777.5" y="865.5" width="86" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
-<text x="820.5" y="882" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Choose...</text>
-<text x="141" y="904" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Where the downloads are saved. A new folder in Downloads is used for every download unless you change this.</text>
-<rect x="133.5" y="929.5" width="91" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
-<text x="179.0" y="946" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Start download</text>
-<rect x="231.5" y="929.5" width="116" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
-<text x="289.5" y="946" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Create transfer zip...</text>
-<rect x="354.5" y="929.5" width="106" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
-<text x="407.5" y="946" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Open result folder</text>
-<rect x="467.5" y="929.5" width="128" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
-<text x="531.5" y="946" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Open summary report</text>
-<text x="133" y="970" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">1) "Start download" saves everything above in a new folder inside your Downloads folder, and opens it.  2) "Create</text>
-<text x="133" y="985" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">transfer zip..." then asks where to save one zip file (for example on a USB drive) that contains this program and the</text>
-<text x="133" y="1000" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">downloads. Carry that file.</text>
-<text x="8" y="1046" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Progress:</text>
-<text x="64" y="1046" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Ready. Choose a tab above, fill in a step and press its Start button.</text>
-<rect x="805.5" y="1029.5" width="86" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
-<text x="848.5" y="1046" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#a0a0a0" text-anchor="middle" xml:space="preserve">Stop</text>
-<rect x="714.5" y="1029.5" width="86" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
-<text x="757.5" y="1046" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Clear log</text>
-<rect x="8.5" y="1062.5" width="866" height="110" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<rect x="875.5" y="1062.5" width="16" height="110" rx="0" fill="#f0f0f0" stroke="#d0d0d0" stroke-width="1"/>
-<rect x="878.5" y="1080.5" width="10" height="26" rx="3" fill="#c1c1c1" stroke="none" stroke-width="1"/>
-<rect x="130.5" y="500.5" width="744" height="419" rx="4" fill="none" stroke="#e8590c" stroke-width="2"/>
-<circle cx="129" cy="499" r="11" fill="#e8590c"/>
-<text x="129" y="503.5" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="13px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">1</text>
+<rect x="777.5" y="962.5" width="86" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
+<text x="820.5" y="979" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Choose...</text>
+<text x="141" y="1001" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Where the downloads are saved. A new folder in Downloads is used for every download unless you change this.</text>
+<rect x="133.5" y="1026.5" width="91" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
+<text x="179.0" y="1043" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Start download</text>
+<rect x="231.5" y="1026.5" width="116" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
+<text x="289.5" y="1043" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Create transfer zip...</text>
+<rect x="354.5" y="1026.5" width="106" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
+<text x="407.5" y="1043" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Open result folder</text>
+<rect x="467.5" y="1026.5" width="128" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
+<text x="531.5" y="1043" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Open summary report</text>
+<text x="133" y="1067" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">1) "Start download" saves everything above in a new folder inside your Downloads folder, and opens it.  2) "Create</text>
+<text x="133" y="1082" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">transfer zip..." then asks where to save one zip file (for example on a USB drive) that contains this program and the</text>
+<text x="133" y="1097" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">downloads. Carry that file.</text>
+<text x="8" y="1143" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Progress:</text>
+<text x="64" y="1143" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Ready. Choose a tab above, fill in a step and press its Start button.</text>
+<rect x="805.5" y="1126.5" width="86" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
+<text x="848.5" y="1143" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#a0a0a0" text-anchor="middle" xml:space="preserve">Stop</text>
+<rect x="714.5" y="1126.5" width="86" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
+<text x="757.5" y="1143" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Clear log</text>
+<rect x="8.5" y="1159.5" width="866" height="13" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
+<rect x="875.5" y="1159.5" width="16" height="13" rx="0" fill="#f0f0f0" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="878.5" y="1177.5" width="10" height="19" rx="3" fill="#c1c1c1" stroke="none" stroke-width="1"/>
+<rect x="130.5" y="597.5" width="744" height="419" rx="4" fill="none" stroke="#e8590c" stroke-width="2"/>
+<circle cx="129" cy="596" r="11" fill="#e8590c"/>
+<text x="129" y="600.5" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="13px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">1</text>
 </svg>

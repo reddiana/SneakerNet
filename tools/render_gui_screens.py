@@ -301,6 +301,7 @@ def reset(app: gui.App) -> None:
         box.delete(0, "end")
     for text in app.specs.values():
         text.delete("1.0", "end")
+    app.maven_repos.delete("1.0", "end")
     app._set_log("")
     app.status.configure(text="Ready. Choose a tab above, fill in a step and press its Start button.")
     adv = find(app, "Hide advanced options", "TButton")

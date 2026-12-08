@@ -133,6 +133,39 @@ def load_config(path: str | Path | None = None) -> dict:
     return cfg
 
 
+_REPO_URL_RE = re.compile(r"""https?://[^\s"'<>|^&?#@]+""", re.I)
+
+
+def parse_repo_url(text: str) -> str:
+    """사용자가 추가한 Maven 저장소 주소를 검사해 '/' 로 끝나게 돌려준다."""
+    url = text.strip()
+    if not _REPO_URL_RE.fullmatch(url):
+        raise BundlerError(f"Maven 저장소 주소가 올바르지 않습니다: {url}\n"
+                           "http:// 또는 https:// 로 시작하는 주소를 적으세요 (계정이 필요한 저장소는 지원하지 않습니다).")
+    return url.rstrip("/") + "/"
+
+
+def add_repositories(cfg: dict, urls: list[str] | None) -> list[dict]:
+    """추가 저장소를 cfg["repositories"] 뒤에 붙인다 (기본 저장소를 먼저 찾는다). 새로 붙인 것만 돌려준다.
+
+    "extra" 표시가 있는 저장소는 build.gradle 이 저장소를 따로 선언했어도 넣는다 (init-resolve.groovy).
+    """
+    repos = cfg["repositories"]
+    known = {r["url"] for r in repos}
+    added = []
+    for text in urls or []:
+        if not text.strip():
+            continue
+        url = parse_repo_url(text)
+        if url in known:
+            continue
+        known.add(url)
+        host = re.sub(r"[^A-Za-z0-9.\-]", "-", url.split("/")[2])
+        added.append({"id": f"extra{len(added) + 1}-{host}", "url": url, "extra": True})
+    repos += added
+    return added
+
+
 def select_platforms(cfg: dict, names: str | list[str] | None) -> list[dict]:
     if isinstance(names, str):
         names = [n.strip() for n in names.split(",") if n.strip()]

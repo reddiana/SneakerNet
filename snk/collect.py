@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from . import apt, docker, envinfo, gradle, maven, normalize, npm, pypi
-from .common import (GAV, BundlerError, parse_coordinate, HttpClient, Ticker, host_platform_key, load_config, log,
+from .common import (GAV, BundlerError, add_repositories, parse_coordinate, HttpClient, Ticker, host_platform_key, load_config, log,
                      select_platforms)
 from .enrich import Enricher, parse_pom_bytes
 from .tools import Toolchain
@@ -396,8 +396,21 @@ def _collect_java(args, cfg: dict, platforms: list[dict], host: str, inputs: lis
     return stage, origins, enricher
 
 
+def check_extra_repositories(added: list[dict], client: HttpClient) -> None:
+    """추가한 저장소에 접속되는지 먼저 본다. 주소를 잘못 적으면 그 저장소의 것만 '없는 라이브러리'로 나오기 때문이다.
+
+    저장소 첫 주소는 404 / 403 을 주는 곳이 많아 응답 코드는 보지 않고, 접속 자체가 안 될 때만 멈춘다.
+    """
+    for repo in added:
+        try:
+            client.head(repo["url"])
+        except BundlerError as e:
+            raise BundlerError(f"추가한 Maven 저장소에 접속할 수 없습니다: {repo['url']}\n오류: {e}") from None
+
+
 def run(args) -> int:
     cfg = load_config(args.repos_config)
+    added = add_repositories(cfg, getattr(args, "maven_repo", None))
     repos = cfg["repositories"]
     platforms = select_platforms(cfg, args.platforms)
     host = host_platform_key()
@@ -426,6 +439,8 @@ def run(args) -> int:
 
     # 직접 적은 것이 저장소에 있는지 먼저 확인한다. 없는 것은 빼고 나머지를 받는다 (모두 없으면 받지 않고 끝낸다).
     checker = HttpClient(no_proxy=args.no_proxy, timeout=20, retries=1)
+    if coords or by_kind("maven", "gradle"):
+        check_extra_repositories(added, checker)
     failed: dict[str, str] = {}   # 받지 못한 것 → 설명('오류:' 줄들). 끝에 모아 보여 준다.
     apt_plan = None
     if apt_specs:   # 색인을 받아 종속성까지 정해 둔다 (저장소에 없는 것은 아래에서 함께 뺀다)
@@ -479,6 +494,7 @@ def run(args) -> int:
     warnings: list[str] = []
     problems: list[str] = []
     report = [f"플랫폼: {', '.join(p['key'] for p in platforms)}"]
+    report += [f"추가한 Maven 저장소: {r['id']} = {r['url']}" for r in added]
     rows = []
     client = HttpClient(no_proxy=args.no_proxy)
     chain = Toolchain(cfg, {"jdk": args.jdk_version, "maven": args.maven_version, "gradle": args.gradle_version,

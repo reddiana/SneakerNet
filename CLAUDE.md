@@ -26,6 +26,9 @@ Ubuntu 패키지(.deb)도 받아 apt hosted 저장소에 올린다 (2026-12-03 �
 - Nexus는 범용 저장소: 어느 도구로 입력하든 Maven/Gradle 양쪽에서 해석되도록 최대한 보강
 - 저장소: Maven Central, Google, Gradle Plugin Portal, Red Hat GA (SNAPSHOT, 사내 저장소 제외)
   - Red Hat GA 는 2026-12-01 사용자 요구로 추가 (`commons-digester:commons-digester:2.1.0.redhat-00004` 처럼 `.redhat-` 버전은 Central 에 없다)
+  - 그 밖의 저장소는 사용자가 더한다 (2026-12-08 사용자 요구): `--maven-repo URL`, GUI Maven / Gradle Step 1 의
+    `Extra repositories` 칸 (설정 화면은 따로 없다. 칸의 위치와 형식은 내가 정했다). 로그인 없는 곳만.
+    기본 저장소 뒤에 붙고, Gradle 은 빌드가 `repositories` 를 선언했어도 덧붙인다 (`bundler.extra.N`).
 - 플랫폼: `linux-x86_64`, `windows-x86_64` (`--platforms`로 확장)
 - 수집 파일: jar, pom, `.module`, 탈락 버전의 POM/jar (sources, javadoc, Gradle Wrapper 제외)
 - 반입: 매번 전체 반입, 체크섬 매니페스트/증분/라이선스 점검 없음 (`_artifacts.csv`만 동봉)
@@ -79,6 +82,7 @@ Ubuntu 패키지(.deb)도 받아 apt hosted 저장소에 올린다 (2026-12-03 �
     0.4.0 = classifier / type 이 붙은 좌표 입력.
     0.5.0 = Ubuntu(apt) 패키지 수집과 apt hosted 업로드.
     0.5.1 = 없는 Docker 이미지 안내 줄에 `오류:` 가 두 번 붙던 것 수정.
+    0.6.0 = Maven 저장소 추가 (`--maven-repo`, `Extra repositories` 칸).
   - 고른 탭은 칠해서 보인다 (종류 탭 파랑, Step 탭 초록, 흰 굵은 글씨. 2026-12-01 사용자 요구, `_tab_styles`).
 
 ## 구조

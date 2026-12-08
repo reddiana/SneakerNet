@@ -114,6 +114,9 @@ Step 탭에는 그 종류에 필요한 칸만 나옵니다 (Step 3 확인은 Mav
      저장소에 없는 버전이나 이름은 빼고 나머지를 받으며, 뺀 것은 위와 같이 `오류:` 줄로 알려 줍니다.
      jar가 없는 좌표(parent POM, BOM)도 적을 수 있습니다 (Maven은 `pom` 타입, Gradle은 `platform(...)`으로 받습니다).
      좌표가 아주 많아도(수백 개) 그대로 붙여 넣으면 됩니다.
+   - 기본 저장소(Maven Central, Google, Gradle Plugin Portal, Red Hat GA)에 없는 라이브러리는 `Extra repositories`에
+     그 저장소 주소를 한 줄에 하나씩 적습니다 (예: `https://packages.confluent.io/maven/`). 로그인이 필요 없는 곳만 됩니다.
+     적은 주소는 이 PC에 기억됩니다.
    - `pom.xml`/`build.gradle` 안에 저장소에 없는 버전이나 이름이 있어도 같은 형식의 오류가 나오고, 파일의 몇 번째 줄인지 알려 줍니다.
 2. `Target systems`에서 라이브러리를 쓸 운영체제를 고릅니다 (기본: linux-x86_64, windows-x86_64).
 3. `Start download`를 누릅니다. 샘플 기준 2분 안팎이 걸립니다. 저장 위치는 묻지 않습니다.
@@ -264,6 +267,7 @@ python sneakernet.py verify --url http://nexus:8081 --repo maven-hosted --user a
 |---|---|
 | `--input FILE` | `pom.xml`, `build.gradle[.kts]`, `package.json` / `package-lock.json`(`.json`), `requirements.txt`(`.txt`) (여러 번 지정 가능) |
 | `--coordinate G:A:V` | 단일 종속성 (여러 번 지정 가능). Maven과 Gradle이 각자 해석. `G:A:type:classifier:V`(Maven 형식), `G:A:V:classifier[@ext]`(Gradle 형식)도 받음 |
+| `--maven-repo URL` | 기본 저장소 뒤에 더 찾아볼 Maven 저장소 (여러 번 지정 가능, 로그인 없는 곳만) |
 | `--npm NAME@VERSION` | npm 패키지 (여러 번 지정 가능) |
 | `--pypi NAME==VERSION` | Python 패키지 (여러 번 지정 가능) |
 | `--python-versions` | Python 패키지를 쓸 Python 버전, 쉼표 구분 (기본: 실행한 Python의 버전) |

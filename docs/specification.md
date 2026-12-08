@@ -88,7 +88,16 @@
 | `pip_platforms` | `pip download --platform` 태그. 없으면 그 플랫폼은 PyPI 수집에서 건너뛴다 (경고) |
 | `docker_platform` | 받을 이미지 플랫폼 (`linux/amd64` 등). 선택한 플랫폼에 하나도 없으면 `linux/amd64` 를 받는다 (경고) |
 
-SNAPSHOT 버전과 사내 저장소는 대상이 아니다.
+SNAPSHOT 버전과 로그인이 필요한 저장소(사내 저장소 등)는 대상이 아니다.
+
+**Maven 저장소 추가** (`--maven-repo URL`, 여러 번):
+
+- `repositories` 뒤에 붙으므로 기본 저장소를 먼저 찾는다. 이미 있는 주소는 한 번만 쓴다. id 는 `extra<번호>-<호스트>`.
+- `http://` / `https://` 주소만 받는다. 계정(`@`), 공백, `?` `#` `&` 등이 있으면 오류.
+- Maven / Gradle 을 받을 때는 다운로드 전에 접속을 확인한다. 접속 자체가 안 되면 오류로 끝난다 (응답 코드는 보지 않는다).
+- Gradle 은 빌드가 저장소를 선언했어도 추가 저장소를 뒤에 덧붙인다 (pluginManagement, `dependencyResolutionManagement`,
+  프로젝트 저장소). buildscript 의 저장소에는 빌드 파일을 읽기 전에 넣으므로, 그 classpath 만은 추가 저장소를 먼저 본다.
+- `_report.txt` 에 추가한 저장소를 적는다.
 
 ## 3. collect
 
@@ -207,6 +216,7 @@ classifier 좌표 (`common.parse_coordinate`):
 - init script 의 `bundlerResolveAll` 태스크는 프로젝트와 buildscript 의 **해석 가능한 모든 configuration**
   (compile, runtime, test, annotationProcessor 등)을 해석하고 아티팩트를 받는다.
 - 빌드에 저장소 선언이 하나도 없을 때만 `repos.json` 의 저장소를 넣는다 (pluginManagement, 프로젝트 저장소).
+  `--maven-repo` 로 추가한 저장소는 선언이 있어도 덧붙인다 (2장).
 - 대상 플랫폼이 호스트와 다르면 `-Dos.name`, `-Dos.arch` 를 준다.
 - 결과 파일: 요청된 좌표, 직접 의존성, 선택된 좌표, 해석 실패, configuration 예외. 요청된 것에서 선택된 것을 빼면 탈락 버전이다.
 - 아티팩트 다운로드는 lenient 로 진행하되 받지 못한 것은 해석 실패로 기록한다. 해석 실패가 하나라도 있으면 전체 중단,
@@ -573,6 +583,7 @@ Maven / Gradle 만 대상이다.
 |---|---|
 | 파일 목록 (Ubuntu, Docker 는 없음) | `--input` |
 | 한 줄에 하나씩 적는 칸 | 종류에 따라 `--coordinate` / `--npm` / `--pypi` / `--apt` / `--image` |
+| Extra repositories (Maven 탭, 한 줄에 하나) | `--maven-repo`. 설정 파일에 저장한다. 주소 꼴이 아니면 안내 창 |
 | Target systems | `--platforms` (Docker 탭에는 `docker_platform`, Ubuntu 탭에는 `apt_arch` 가 있는 플랫폼만 보인다) |
 | Python versions (Python 탭) | `--python-versions` |
 | Ubuntu version, Also download recommended packages (Ubuntu 탭) | `--ubuntu-release`, `--apt-recommends` |
