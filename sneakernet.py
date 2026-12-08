@@ -32,6 +32,8 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--coordinate", "-c", action="append", metavar="G:A:V",
                    help="단일 종속성 좌표, 예: org.springframework:spring-core:6.1.0 (여러 번 지정 가능). "
                         "classifier 가 있는 파일은 Maven 형식 g:a:type:classifier:v 나 Gradle 형식 g:a:v:classifier[@ext]")
+    c.add_argument("--maven-repo", action="append", metavar="URL",
+                   help="기본 저장소(repos.json)에 없는 라이브러리를 찾을 Maven 저장소 주소 (여러 번 지정 가능, 로그인 없는 곳만)")
     c.add_argument("--npm", action="append", metavar="NAME@VERSION",
                    help="npm 패키지, 예: express@4.19.2 (여러 번 지정 가능)")
     c.add_argument("--pypi", action="append", metavar="NAME==VERSION",

@@ -6,7 +6,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from snk import enrich, gradle, maven, normalize  # noqa: E402
-from snk.common import (GAV, BundlerError, file_matches_platforms, parse_coordinate, is_junk, load_config,  # noqa: E402
+from snk.common import (GAV, BundlerError, add_repositories, file_matches_platforms, parse_coordinate, is_junk, load_config,  # noqa: E402
                              select_platforms, version_key)
 
 TREE = """\
@@ -183,6 +183,23 @@ class UnitTests(unittest.TestCase):
                b'<packaging>pom</packaging></project>')
         self.assertEqual(enrich.parse_pom_bytes(pom).packaging, "pom")
         self.assertEqual(enrich.parse_pom_bytes(b"<project><artifactId>y</artifactId></project>").packaging, "jar")
+
+
+class ExtraRepositoryTest(unittest.TestCase):
+    def test_added_after_the_defaults(self):
+        cfg = {"repositories": [{"id": "central", "url": "https://repo.maven.apache.org/maven2/"}]}
+        added = add_repositories(cfg, [" https://packages.confluent.io/maven ", "http://host:8081/repo/", "",
+                                       "https://repo.maven.apache.org/maven2", "http://host:8081/repo"])
+        self.assertEqual([(r["id"], r["url"]) for r in added],
+                         [("extra1-packages.confluent.io", "https://packages.confluent.io/maven/"),
+                          ("extra2-host-8081", "http://host:8081/repo/")])
+        self.assertEqual(cfg["repositories"][0]["id"], "central")
+        self.assertEqual(cfg["repositories"][1:], added)
+
+    def test_bad_address(self):
+        for bad in ("packages.confluent.io/maven", "https://me:pw@host/repo", "https://host/a b", "file:///c:/repo"):
+            with self.subTest(bad), self.assertRaises(BundlerError):
+                add_repositories({"repositories": []}, [bad])
 
 
 if __name__ == "__main__":

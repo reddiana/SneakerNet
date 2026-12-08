@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="900" height="992" viewBox="0 0 900 992">
-<rect x="0.5" y="0.5" width="899" height="991" rx="0" fill="#f0f0f0" stroke="none" stroke-width="1"/>
-<text x="649" y="22" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Version 0.5.0 (build bab7464, 2026-12-03)</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1029" viewBox="0 0 900 1029">
+<rect x="0.5" y="0.5" width="899" height="1028" rx="0" fill="#f0f0f0" stroke="none" stroke-width="1"/>
+<text x="559" y="22" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Version 0.6.0 (build 228b698, 2026-12-06 + local changes)</text>
 <text x="12" y="22" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">First choose what you want to bring into the air-gapped network, then follow its steps from left to right.</text>
-<rect x="8.5" y="57.5" width="883" height="605" rx="0" fill="#f0f0f0" stroke="#b6bcc6" stroke-width="1"/>
+<rect x="8.5" y="57.5" width="883" height="642" rx="0" fill="#f0f0f0" stroke="#b6bcc6" stroke-width="1"/>
 <rect x="10.5" y="33.5" width="124" height="24" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
 <text x="72.0" y="50" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#555" text-anchor="middle" xml:space="preserve">Maven / Gradle</text>
 <rect x="135.5" y="33.5" width="66" height="24" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
@@ -37,8 +37,8 @@
 <text x="135" y="354" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">requests==2.32.3</text>
 <text x="30" y="383" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Python versions</text>
 <rect x="135.5" y="368.5" width="637" height="20" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c1748399359568"><rect x="135" y="368" width="634" height="21"/></clipPath>
-<g clip-path="url(#c1748399359568)">
+<clipPath id="c3283081512912"><rect x="135" y="368" width="634" height="21"/></clipPath>
+<g clip-path="url(#c3283081512912)">
 <text x="139" y="383" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">3.11</text>
 </g>
 <text x="135" y="406" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">The Python version used where the packages will be installed, for example 3.11. Several: 3.11,3.12. Files are</text>
@@ -72,34 +72,34 @@
 <text x="135" y="585" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">1) "Start download" saves everything above in a new folder inside your Downloads folder, and opens it.  2) "Create</text>
 <text x="135" y="600" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">transfer zip..." then asks where to save one zip file (for example on a USB drive) that contains this program and the</text>
 <text x="135" y="615" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">downloads. Carry that file.</text>
-<text x="8" y="684" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Progress:</text>
-<text x="64" y="684" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Download finished: C:\Users\me\Downloads\sneakernet-2026-12-04_101500  Next: press "Create transfer zip...".</text>
-<rect x="805.5" y="667.5" width="86" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
-<text x="848.5" y="684" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#a0a0a0" text-anchor="middle" xml:space="preserve">Stop</text>
-<rect x="714.5" y="667.5" width="86" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
-<text x="757.5" y="684" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Clear log</text>
-<rect x="8.5" y="700.5" width="866" height="283" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<text x="12" y="715" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#0550ae" text-anchor="start" xml:space="preserve">$ sneakernet collect --out C:\Users\me\Downloads\sneakernet-2026-12-04_101500 --platforms linux-x86_64,windows-x86_64 --wo</text>
-<text x="12" y="730" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#0550ae" text-anchor="start" xml:space="preserve">rk-dir C:\Users\me\Downloads\sneakernet-2026-12-04_101500-work --pypi requests==2.32.3 --python-versions 3.11</text>
-<text x="12" y="745" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO sneakernet 0.5.0, 커밋 bab7464 (2026-12-03)</text>
-<text x="12" y="760" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO OS: Windows 11 (10.0.26200, AMD64)</text>
-<text x="12" y="775" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO Python 3.15.2 64비트 (설치된 것: C:\Program Files\Python315\python.exe)</text>
-<text x="12" y="790" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO pip 26.2.2</text>
-<text x="12" y="805" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO pip download: linux-x86_64, Python 3.11</text>
-<text x="12" y="820" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO pip download: windows-x86_64, Python 3.11</text>
-<text x="12" y="835" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">플랫폼: linux-x86_64, windows-x86_64</text>
-<text x="12" y="850" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">PyPI 파일 6개 (Python 3.11), 0.8 MiB</text>
-<text x="12" y="880" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">출력 디렉토리: C:\Users\me\Downloads\sneakernet-2026-12-04_101500</text>
-<text x="12" y="895" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">== Download finished: C:\Users\me\Downloads\sneakernet-2026-12-04_101500  Next: press "Create transfer zip...". ==</text>
-<rect x="875.5" y="700.5" width="16" height="283" rx="0" fill="#f0f0f0" stroke="#d0d0d0" stroke-width="1"/>
-<rect x="878.5" y="718.5" width="10" height="70" rx="3" fill="#c1c1c1" stroke="none" stroke-width="1"/>
+<text x="8" y="721" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Progress:</text>
+<text x="64" y="721" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Download finished: C:\Users\me\Downloads\sneakernet-2026-12-04_101500  Next: press "Create transfer zip...".</text>
+<rect x="805.5" y="704.5" width="86" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
+<text x="848.5" y="721" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#a0a0a0" text-anchor="middle" xml:space="preserve">Stop</text>
+<rect x="714.5" y="704.5" width="86" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
+<text x="757.5" y="721" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Clear log</text>
+<rect x="8.5" y="737.5" width="866" height="283" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
+<text x="12" y="752" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#0550ae" text-anchor="start" xml:space="preserve">$ sneakernet collect --out C:\Users\me\Downloads\sneakernet-2026-12-04_101500 --platforms linux-x86_64,windows-x86_64 --wo</text>
+<text x="12" y="767" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#0550ae" text-anchor="start" xml:space="preserve">rk-dir C:\Users\me\Downloads\sneakernet-2026-12-04_101500-work --pypi requests==2.32.3 --python-versions 3.11</text>
+<text x="12" y="782" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO sneakernet 0.5.0, 커밋 bab7464 (2026-12-03)</text>
+<text x="12" y="797" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO OS: Windows 11 (10.0.26200, AMD64)</text>
+<text x="12" y="812" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO Python 3.15.2 64비트 (설치된 것: C:\Program Files\Python315\python.exe)</text>
+<text x="12" y="827" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO pip 26.2.2</text>
+<text x="12" y="842" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO pip download: linux-x86_64, Python 3.11</text>
+<text x="12" y="857" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO pip download: windows-x86_64, Python 3.11</text>
+<text x="12" y="872" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">플랫폼: linux-x86_64, windows-x86_64</text>
+<text x="12" y="887" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">PyPI 파일 6개 (Python 3.11), 0.8 MiB</text>
+<text x="12" y="917" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">출력 디렉토리: C:\Users\me\Downloads\sneakernet-2026-12-04_101500</text>
+<text x="12" y="932" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">== Download finished: C:\Users\me\Downloads\sneakernet-2026-12-04_101500  Next: press "Create transfer zip...". ==</text>
+<rect x="875.5" y="737.5" width="16" height="283" rx="0" fill="#f0f0f0" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="878.5" y="755.5" width="10" height="70" rx="3" fill="#c1c1c1" stroke="none" stroke-width="1"/>
 <rect x="132.5" y="270.5" width="643" height="54" rx="4" fill="none" stroke="#e8590c" stroke-width="2"/>
 <circle cx="131" cy="269" r="11" fill="#e8590c"/>
 <text x="131" y="273.5" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="13px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">1</text>
 <rect x="132.5" y="365.5" width="643" height="26" rx="4" fill="none" stroke="#e8590c" stroke-width="2"/>
 <circle cx="131" cy="364" r="11" fill="#e8590c"/>
 <text x="131" y="368.5" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="13px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">2</text>
-<rect x="5.5" y="697.5" width="872" height="289" rx="4" fill="none" stroke="#e8590c" stroke-width="2"/>
-<circle cx="4" cy="696" r="11" fill="#e8590c"/>
-<text x="4" y="700.5" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="13px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">3</text>
+<rect x="5.5" y="734.5" width="872" height="289" rx="4" fill="none" stroke="#e8590c" stroke-width="2"/>
+<circle cx="4" cy="733" r="11" fill="#e8590c"/>
+<text x="4" y="737.5" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="13px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">3</text>
 </svg>

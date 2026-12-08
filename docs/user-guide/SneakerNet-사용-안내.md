@@ -142,6 +142,12 @@ transfer zip 은 받는 양에 따라 수백 MB 를 넘을 수 있습니다.
    - Maven 오류에 찍힌 classifier 좌표도 그대로 붙여 넣을 수 있습니다:
      `io.netty:netty-resolver-dns-native-macos:jar:osx-x86_64:4.1.141.Final`
    - parent POM 이나 BOM(jar 가 없는 좌표)도 적을 수 있고, 수백 개를 한 번에 붙여 넣어도 됩니다.
+   - **`Extra repositories`** 는 보통 비워 둡니다. Maven Central, Google, Gradle Plugin Portal, Red Hat 은 항상 찾아봅니다.
+     여기에 없는 라이브러리를 받을 때만 그 저장소 주소를 한 줄에 하나씩 적습니다 (로그인이 필요 없는 곳만).
+     적은 주소는 다음에 열어도 남아 있습니다.
+     ```
+     https://packages.confluent.io/maven/
+     ```
 3. **`Target systems`** 에서 라이브러리를 쓸 운영체제를 고릅니다. 기본값(linux-x86_64, windows-x86_64)이면 대부분 충분합니다.
    netty, JavaFX 처럼 운영체제마다 파일이 다른 라이브러리만 영향을 받습니다.
 4. **`Start download`** 를 누릅니다. 저장 위치는 묻지 않고 "다운로드" 폴더에 `sneakernet-<날짜_시각>` 폴더를 새로 만듭니다.
@@ -454,7 +460,8 @@ docker pull nexus.mycompany.local:8082/nginx:1.27
 정말 멈췄다면 `Stop` 으로 멈추고 로그를 복사해 알려 주세요.
 
 **Q. `Could not find artifact ...` / 저장소에 없다는 오류가 나요.**
-적은 버전이나 이름이 공개 저장소에 없는 것입니다. 오류 줄에 있는 최근 버전 목록을 보고 버전을 고칩니다.
+적은 버전이나 이름이 찾아본 저장소에 없는 것입니다. 오류 줄에 있는 최근 버전 목록을 보고 버전을 고칩니다.
+그 라이브러리를 따로 배포하는 저장소가 있으면 그 주소를 Step 1 의 `Extra repositories` 에 적고 다시 받습니다.
 `.redhat-` 버전 중에는 공개 저장소 어디에도 없는 것이 있어 받을 수 없습니다.
 
 **Q. `PKIX path building failed` 가 나와요.**
@@ -507,4 +514,4 @@ zip 을 만들 때 Python 을 넣지 않았고 그 PC 에 Python 도 없는 경�
 - 받은 폴더 안에서 다른 프로그램을 실행하거나 zip 을 그 안에 저장하지 마세요. 함께 업로드될 수 있습니다.
 - 빌드 파일을 하나씩 따로 해석하므로, 상대경로 parent 나 멀티모듈 프로젝트는 실패할 수 있습니다 (경고로 알려 줍니다).
   이때는 빠진 라이브러리를 `Single libraries` 에 좌표로 적어 함께 받습니다.
-- SNAPSHOT 버전, 인증이 필요한 사내 저장소, sources / javadoc 은 받지 않습니다.
+- SNAPSHOT 버전, 로그인이 필요한 저장소(사내 저장소 등), sources / javadoc 은 받지 않습니다.

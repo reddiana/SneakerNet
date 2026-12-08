@@ -180,6 +180,58 @@ def make_fake_mvn(tmp: Path) -> Path:
 
 
 @unittest.skipUnless(HAVE_GRADLE, "gradle 이 필요합니다")
+class ExtraRepository(PipelineBase):
+    """--maven-repo 로 추가한 저장소에만 있는 라이브러리를 받는다."""
+
+    def setUp(self):
+        super().setUp()
+        self.extra_dir = self.tmp / "extra-repo"
+        add_artifact(self.extra_dir, "org.vendor", "only-here", "1.0", deps=[("com.example", "lib-c", "1.0")])
+        self.jar = "org/vendor/only-here/1.0/only-here-1.0.jar"
+
+    def _collect(self, srv, extra, *argv):
+        cfg_file = write_repos_config(self.tmp / "repos.json", srv.url)
+        out = self.tmp / "out"
+        rc, text = run_cli("collect", *argv, "--maven-repo", extra.url, "--out", out, "--repos-config", cfg_file,
+                           "--platforms", "linux-x86_64", "--no-cross", "--no-proxy")
+        self.assertEqual(rc, 0, text)
+        self.assertTrue((out / self.jar).exists(), text)
+        self.assertTrue((out / "com/example/lib-c/1.0/lib-c-1.0.jar").exists(), text)
+        self.assertIn("추가한 Maven 저장소: extra1-", text)
+
+    def test_coordinate(self):
+        mvn = make_fake_mvn(self.tmp)
+        os.environ.update({"FAKE_REPO_DIR": str(self.extra_dir), "FAKE_MVN_LOG": str(self.tmp / "mvn.log")})
+        self.addCleanup(lambda: [os.environ.pop(k, None) for k in ("FAKE_REPO_DIR", "FAKE_MVN_LOG")])
+        # 가짜 mvn 은 FAKE_REPO_DIR 하나만 읽으므로 의존하는 lib-c 도 거기에 둔다
+        add_artifact(self.extra_dir, "com.example", "lib-c", "1.0")
+        with FakeServer(self.repo_dir) as srv, FakeServer(self.extra_dir) as extra:
+            self._collect(srv, extra, "--coordinate", "org.vendor:only-here:1.0", "--mvn-cmd", mvn)
+
+    def _project(self, srv, build: str, settings: str):
+        proj = self.tmp / "app"
+        proj.mkdir()
+        (proj / "build.gradle").write_text("plugins { id 'java-library' }\n" + build
+                                           + "dependencies { implementation 'org.vendor:only-here:1.0' }\n")
+        (proj / "settings.gradle").write_text(settings + "rootProject.name = 'app'\n")
+        return proj / "build.gradle"
+
+    def test_build_file_with_its_own_repositories(self):
+        with FakeServer(self.repo_dir) as srv, FakeServer(self.extra_dir) as extra:
+            build = self._project(srv, f"repositories {{ maven {{ url = '{srv.url}/'; "
+                                       "allowInsecureProtocol = true } }\n", "")
+            self._collect(srv, extra, "--input", build)
+
+    def test_repositories_declared_in_settings(self):
+        with FakeServer(self.repo_dir) as srv, FakeServer(self.extra_dir) as extra:
+            build = self._project(srv, "", "dependencyResolutionManagement {\n"
+                                  "    repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS\n"
+                                  f"    repositories {{ maven {{ url = '{srv.url}/'; allowInsecureProtocol = true }} }}\n"
+                                  "}\n")
+            self._collect(srv, extra, "--input", build)
+
+
+@unittest.skipUnless(HAVE_GRADLE, "gradle 이 필요합니다")
 class CollectEndToEnd(PipelineBase):
     def _collect(self, srv, kind: str, extra_env=None):
         cfg_file = write_repos_config(self.tmp / "repos.json", srv.url)

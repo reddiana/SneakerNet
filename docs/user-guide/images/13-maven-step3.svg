@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="900" height="872" viewBox="0 0 900 872">
-<rect x="0.5" y="0.5" width="899" height="871" rx="0" fill="#f0f0f0" stroke="none" stroke-width="1"/>
-<text x="649" y="22" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Version 0.5.0 (build bab7464, 2026-12-03)</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="909" viewBox="0 0 900 909">
+<rect x="0.5" y="0.5" width="899" height="908" rx="0" fill="#f0f0f0" stroke="none" stroke-width="1"/>
+<text x="559" y="22" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Version 0.6.0 (build 228b698, 2026-12-06 + local changes)</text>
 <text x="12" y="22" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">First choose what you want to bring into the air-gapped network, then follow its steps from left to right.</text>
-<rect x="8.5" y="57.5" width="883" height="605" rx="0" fill="#f0f0f0" stroke="#b6bcc6" stroke-width="1"/>
+<rect x="8.5" y="57.5" width="883" height="642" rx="0" fill="#f0f0f0" stroke="#b6bcc6" stroke-width="1"/>
 <rect x="8.5" y="31.5" width="136" height="26" rx="0" fill="#0a58ca" stroke="#0a58ca" stroke-width="1"/>
 <text x="76.0" y="49" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">Maven / Gradle</text>
 <rect x="145.5" y="33.5" width="64" height="24" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
@@ -14,7 +14,7 @@
 <rect x="430.5" y="33.5" width="121" height="24" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
 <text x="490.5" y="50" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#555" text-anchor="middle" xml:space="preserve">Docker images</text>
 <text x="15" y="80" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Java libraries for Maven and Gradle builds (jar, pom). Nexus repository type: maven2 (hosted).</text>
-<rect x="15.5" y="117.5" width="867" height="542" rx="0" fill="#f0f0f0" stroke="#b6bcc6" stroke-width="1"/>
+<rect x="15.5" y="117.5" width="867" height="579" rx="0" fill="#f0f0f0" stroke="#b6bcc6" stroke-width="1"/>
 <rect x="17.5" y="93.5" width="237" height="24" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
 <text x="135.5" y="110" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#555" text-anchor="middle" xml:space="preserve">Step 1: Download (PC with internet)</text>
 <rect x="255.5" y="93.5" width="243" height="24" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
@@ -25,8 +25,8 @@
 <text x="30" y="157" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">using only your Nexus server and an empty cache. Requires a JDK plus mvn and/or gradle on this PC.</text>
 <text x="30" y="188" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Sample projects folder</text>
 <rect x="161.5" y="173.5" width="611" height="20" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c1748399082624"><rect x="161" y="173" width="608" height="21"/></clipPath>
-<g clip-path="url(#c1748399082624)">
+<clipPath id="c3283081268112"><rect x="161" y="173" width="608" height="21"/></clipPath>
+<g clip-path="url(#c3283081268112)">
 <text x="165" y="188" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">D:\sneakernet-2026-12-04_101500-transfer\bundle\_samples</text>
 </g>
 <rect x="779.5" y="171.5" width="86" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
@@ -34,36 +34,36 @@
 <text x="161" y="211" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">The _samples folder inside the downloaded folder. Filled in automatically when you choose the folder in Step 2.</text>
 <text x="30" y="240" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Nexus address</text>
 <rect x="161.5" y="225.5" width="611" height="20" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c1748399083104"><rect x="161" y="225" width="608" height="21"/></clipPath>
-<g clip-path="url(#c1748399083104)">
+<clipPath id="c3283081268592"><rect x="161" y="225" width="608" height="21"/></clipPath>
+<g clip-path="url(#c3283081268592)">
 <text x="165" y="240" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">http://nexus.mycompany.local:8081</text>
 </g>
 <text x="161" y="263" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Web address of your Nexus 3 server, for example http://nexus.mycompany.local:8081</text>
 <text x="30" y="292" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">User name</text>
 <rect x="161.5" y="277.5" width="611" height="20" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c1748398487856"><rect x="161" y="277" width="608" height="21"/></clipPath>
-<g clip-path="url(#c1748398487856)">
+<clipPath id="c3283080575280"><rect x="161" y="277" width="608" height="21"/></clipPath>
+<g clip-path="url(#c3283080575280)">
 <text x="165" y="292" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">deployer</text>
 </g>
 <text x="161" y="315" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Nexus account that may use the repository below. Leave empty if no login is needed.</text>
 <text x="30" y="344" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Password</text>
 <rect x="161.5" y="329.5" width="611" height="20" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c1748398488304"><rect x="161" y="329" width="608" height="21"/></clipPath>
-<g clip-path="url(#c1748398488304)">
+<clipPath id="c3283080575728"><rect x="161" y="329" width="608" height="21"/></clipPath>
+<g clip-path="url(#c3283080575728)">
 <text x="165" y="344" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">********</text>
 </g>
 <text x="161" y="367" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Never saved; type it each time. The other fields are remembered on this PC.</text>
 <text x="30" y="396" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Maven repository</text>
 <rect x="161.5" y="381.5" width="611" height="20" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c1748398969184"><rect x="161" y="381" width="608" height="21"/></clipPath>
-<g clip-path="url(#c1748398969184)">
+<clipPath id="c3283081450864"><rect x="161" y="381" width="608" height="21"/></clipPath>
+<g clip-path="url(#c3283081450864)">
 <text x="165" y="396" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">maven-hosted</text>
 </g>
 <text x="161" y="419" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Name of a repository of type "maven2 (hosted)" that already exists in Nexus.</text>
 <text x="30" y="448" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Maven program</text>
 <rect x="161.5" y="433.5" width="611" height="20" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c1748397357392"><rect x="161" y="433" width="608" height="21"/></clipPath>
-<g clip-path="url(#c1748397357392)">
+<clipPath id="c3283079411856"><rect x="161" y="433" width="608" height="21"/></clipPath>
+<g clip-path="url(#c3283079411856)">
 <text x="165" y="448" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">C:\Program Files\apache-maven-3.9.16\bin\mvn.cmd</text>
 </g>
 <rect x="779.5" y="431.5" width="86" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
@@ -72,8 +72,8 @@
 <text x="161" y="486" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">is installed, press Choose... and locate it. (Step 1 downloads Maven by itself when none is installed.)</text>
 <text x="30" y="515" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Gradle program</text>
 <rect x="161.5" y="500.5" width="611" height="20" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c1748397357584"><rect x="161" y="500" width="608" height="21"/></clipPath>
-<g clip-path="url(#c1748397357584)">
+<clipPath id="c3283079412432"><rect x="161" y="500" width="608" height="21"/></clipPath>
+<g clip-path="url(#c3283079412432)">
 <text x="165" y="515" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">C:\Program Files\gradle-9.8.0\bin\gradle.bat</text>
 </g>
 <rect x="779.5" y="498.5" width="86" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
@@ -91,15 +91,15 @@
 <text x="182" y="608" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Also run a complete offline Maven build (slower, more thorough)</text>
 <rect x="161.5" y="622.5" width="86" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
 <text x="204.5" y="639" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Start check</text>
-<text x="8" y="684" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Progress:</text>
-<text x="64" y="684" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Ready. Choose a tab above, fill in a step and press its Start button.</text>
-<rect x="805.5" y="667.5" width="86" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
-<text x="848.5" y="684" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#a0a0a0" text-anchor="middle" xml:space="preserve">Stop</text>
-<rect x="714.5" y="667.5" width="86" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
-<text x="757.5" y="684" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Clear log</text>
-<rect x="8.5" y="700.5" width="866" height="163" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<rect x="875.5" y="700.5" width="16" height="163" rx="0" fill="#f0f0f0" stroke="#d0d0d0" stroke-width="1"/>
-<rect x="878.5" y="718.5" width="10" height="40" rx="3" fill="#c1c1c1" stroke="none" stroke-width="1"/>
+<text x="8" y="721" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Progress:</text>
+<text x="64" y="721" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Ready. Choose a tab above, fill in a step and press its Start button.</text>
+<rect x="805.5" y="704.5" width="86" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
+<text x="848.5" y="721" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#a0a0a0" text-anchor="middle" xml:space="preserve">Stop</text>
+<rect x="714.5" y="704.5" width="86" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
+<text x="757.5" y="721" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Clear log</text>
+<rect x="8.5" y="737.5" width="866" height="163" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
+<rect x="875.5" y="737.5" width="16" height="163" rx="0" fill="#f0f0f0" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="878.5" y="755.5" width="10" height="40" rx="3" fill="#c1c1c1" stroke="none" stroke-width="1"/>
 <rect x="158.5" y="170.5" width="617" height="26" rx="4" fill="none" stroke="#e8590c" stroke-width="2"/>
 <circle cx="157" cy="169" r="11" fill="#e8590c"/>
 <text x="157" y="173.5" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="13px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">1</text>

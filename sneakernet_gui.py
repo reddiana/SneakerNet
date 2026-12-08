@@ -22,7 +22,7 @@ from tkinter import filedialog, messagebox, ttk
 from tkinter import font as tkfont
 
 from snk import envinfo, pyruntime
-from snk.common import BundlerError, parse_coordinate
+from snk.common import BundlerError, parse_coordinate, parse_repo_url
 
 HERE = Path(__file__).resolve().parent
 CLI = HERE / "sneakernet.py"
@@ -324,6 +324,7 @@ class App(tk.Tk):
                               for name, _ in TOOL_VERSIONS}
         self.check_exists = tk.BooleanVar()
         self.dry_run = tk.BooleanVar()
+        self.saved_maven_repos = saved.get("maven_repos", "")
         self.inputs: dict[str, tk.Listbox] = {}
         self.specs: dict[str, tk.Text] = {}
         self.platforms: dict[str, dict[str, tk.BooleanVar]] = {}
@@ -515,6 +516,17 @@ class App(tk.Tk):
         self.specs[kind] = text
         return self._hint(parent, row + 1, text_hint)
 
+    def _repo_urls(self, parent, row: int) -> int:
+        """기본 저장소 말고 더 찾아볼 Maven 저장소 (한 줄에 하나). 다음 행 번호를 돌려준다."""
+        self._label(parent, row, "Extra repositories\n(optional)")
+        self.maven_repos = tk.Text(parent, height=2, font=("Consolas", 10))
+        self.maven_repos.grid(row=row, column=1, sticky="ew", pady=3)
+        self.maven_repos.insert("1.0", self.saved_maven_repos)
+        return self._hint(parent, row + 1,
+                          "Only for libraries that are not in Maven Central, Google, the Gradle Plugin Portal or Red Hat "
+                          "(these are always searched). One Maven repository address per line, without login, for "
+                          "example  https://packages.confluent.io/maven/  . Remembered on this PC.")
+
     def _advanced(self, parent, row: int, button_parent) -> ttk.LabelFrame:
         """'Show advanced options' 단추와 그 단추로 여닫는 틀. 틀은 row 행에 놓인다."""
         frame = ttk.LabelFrame(parent, text="Advanced options (the defaults are fine for most cases)", padding=6)
@@ -567,6 +579,7 @@ class App(tk.Tk):
                 "The file that lists your project's libraries: pom.xml (Maven) or build.gradle / build.gradle.kts "
                 "(Gradle). You can add several, and the file name can be anything (for example pom23.xml and pom26.xml).",
                 [("Build files", "*.xml *.pom *.gradle *.gradle.kts"), ("All files", "*.*")])
+            row = self._repo_urls(f, row)
             systems = ("Operating systems the libraries will be used on. Some libraries ship a separate file per "
                        "system (for example netty, JavaFX); only the ticked ones are downloaded.")
         elif kind == "npm":
@@ -767,6 +780,14 @@ class App(tk.Tk):
                               "(or group:artifact:type:classifier:version):\n\n" + bad[0] +
                               "\n\nExamples:\norg.springframework:spring-core:6.1.14\n"
                               "io.netty:netty-resolver-dns-native-macos:jar:osx-x86_64:4.1.141.Final")
+        repos = lines(self.maven_repos) if kind == "maven" else []
+        for url in repos:
+            try:
+                parse_repo_url(url)
+            except BundlerError:
+                return self._need("This line in \"Extra repositories\" is not a repository address:\n\n" + url +
+                                  "\n\nIt must start with http:// or https:// and cannot contain a user name or "
+                                  "password.\n\nExample:\nhttps://packages.confluent.io/maven/")
         if out == self.auto_out and Path(out).exists():   # 자동으로 정한 폴더는 매번 새로 만든다
             out = self.auto_out = self._new_out()
             self.out.set(out)
@@ -790,6 +811,8 @@ class App(tk.Tk):
             if self.apt_recommends.get():
                 args.append("--apt-recommends")
             self._save_settings()
+        for url in repos:
+            args += ["--maven-repo", url]
         if kind == "maven" and self.maven_goals.get().strip():
             args += ["--maven-goals", self.maven_goals.get().strip()]
         if self.keep_logs.get():
@@ -912,6 +935,7 @@ class App(tk.Tk):
                        "docker_url": self.docker_url.get().strip(), "apt_repo": self.apt_repo.get().strip(),
                        "ubuntu_release": self.ubuntu_release.get().strip(), "python_versions": self.python_versions.get().strip(),
                        "zip_dir": self.zip_dir.get().strip(),
+                       "maven_repos": self.maven_repos.get("1.0", "end").strip(),
                        **{f"{name}_version": var.get().strip() for name, var in self.tool_versions.items()}})
 
     def _nexus_args(self, kind: str) -> list[str] | None:
