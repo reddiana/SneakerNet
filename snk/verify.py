@@ -99,7 +99,7 @@ def verify_gradle(name: str, proj: Path, work: Path, grd: str, nexus_base: str, 
     cmd += [f"-Dmaven.repo.local={m2}", "bundlerResolveAll"]
     env = dict(os.environ, BUNDLER_NEXUS_URL=nexus_base, BUNDLER_NEXUS_USER=user or "",
                BUNDLER_NEXUS_PASSWORD=password or "")
-    rc = run_java_cmd(cmd, logfile=logfile, env=env)
+    rc = gradle.run_gradle_cmd(cmd, logfile=logfile, env=env)
     unresolved = gradle._read_lines(out_dir / "gradle-unresolved.txt")
     if rc != 0:
         return False, f"Gradle 실행 실패 (로그: {logfile})\n{log_tail(logfile, 15)}"

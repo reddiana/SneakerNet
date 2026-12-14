@@ -133,6 +133,14 @@ class Toolchain:
         envinfo.tool("java", str(home / "bin" / ("java.exe" if os.name == "nt" else "java")), "mvn / gradle 이 쓰는 JDK")
         self._java_ready = True
 
+    def gradle_java(self) -> Path | None:
+        """Gradle 이 지금 JDK 를 지원하지 않을 때 쓸 JDK (기본 버전, 없으면 받는다). 받을 수 없으면 None."""
+        if not self.download:
+            return None
+        home = self.ensure("jdk", self.config["jdk"]["version"])
+        envinfo.tool("java", str(home / "bin" / ("java.exe" if os.name == "nt" else "java")), "gradle 이 쓰는 JDK")
+        return home
+
     def _managed(self, tool: str, version: str) -> str:
         home = self.ensure(tool, version)
         if tool == "node":   # npm.cmd 와 npm 의 스크립트가 같은 폴더의 node.exe 를 쓰게 한다

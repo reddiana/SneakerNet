@@ -278,6 +278,7 @@ def _collect_java(args, cfg: dict, platforms: list[dict], host: str, inputs: lis
     cross = not args.no_cross
     both = cross or bool(coords)   # 교차 해석과 좌표 해석에는 두 도구가 다 필요하다
     chain.use_java()
+    gradle.fallback_java = chain.gradle_java
     mvn = _tool(chain, "mvn", args.mvn_cmd, required="maven" in kinds, wanted=both)
     grd = _tool(chain, "gradle", args.gradle_cmd, required="gradle" in kinds, wanted=both)
     if coords and not (mvn or grd):

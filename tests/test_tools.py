@@ -234,3 +234,58 @@ class WindowsTrustRetryTest(unittest.TestCase):
         cmd = [self.fake("Could not find artifact"), "go"]
         self.assertEqual(common.run_java_cmd(cmd, logfile=self.tmp / "a.log"), 1)
         self.assertEqual(len(self.calls.read_text().splitlines()), 1)
+
+
+class GradleJavaFallbackTest(unittest.TestCase):
+    """Gradle 이 지원하지 않는 새 JDK 면 fallback_java 의 JDK 로 다시 실행한다 (2026-12-14, Gradle 9.1 + JDK 27)."""
+
+    def setUp(self):
+        from snk import gradle
+        self.gradle = gradle
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = Path(tmp.name)
+        self.good = self.tmp / "jdk-17"
+        (self.good / "bin").mkdir(parents=True)
+        # JAVA_HOME 이 jdk-17 일 때만 성공하는 가짜 gradle
+        self.script = self.tmp / "fake_gradle.py"
+        self.script.write_text(
+            "import os, sys\n"
+            "print('JAVA_HOME=' + os.environ.get('JAVA_HOME', ''))\n"
+            "if os.path.basename(os.environ.get('JAVA_HOME', '')) == 'jdk-17': sys.exit(0)\n"
+            "print(\"BUG! exception in phase 'semantic analysis' Unsupported class file major version 71\")\n"
+            "sys.exit(1)\n", encoding="utf-8")
+        self.cmd = [sys.executable, str(self.script)]
+        self.calls = 0
+        for name, value in (("fallback_java", self.fallback), ("_java_home", None)):
+            patcher = mock.patch.object(gradle, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def fallback(self):
+        self.calls += 1
+        return self.good
+
+    def test_retries_with_fallback_jdk_and_keeps_it(self):
+        log = self.tmp / "g.log"
+        with mock.patch.dict(os.environ, {"JAVA_HOME": str(self.tmp / "jdk-27")}):
+            self.assertEqual(self.gradle.run_gradle_cmd(self.cmd, logfile=log), 0)
+            self.assertEqual(self.gradle.run_gradle_cmd(self.cmd, logfile=log), 0)
+        self.assertEqual(self.calls, 1)
+        text = log.read_text(encoding="utf-8")
+        self.assertEqual(text.count("major version 71"), 1)   # 두 번째 실행은 처음부터 jdk-17
+
+    def test_no_fallback_keeps_failure(self):
+        log = self.tmp / "g.log"
+        with mock.patch.object(self.gradle, "fallback_java", None), \
+                mock.patch.dict(os.environ, {"JAVA_HOME": str(self.tmp / "jdk-27")}), \
+                self.assertLogs("snk", "WARNING") as logs:
+            self.assertEqual(self.gradle.run_gradle_cmd(self.cmd, logfile=log), 1)
+        self.assertIn("Java 27", "\n".join(logs.output))
+
+    def test_other_failure_does_not_switch(self):
+        log = self.tmp / "g.log"
+        script = self.tmp / "fail.py"
+        script.write_text("import sys; print('Could not resolve'); sys.exit(1)\n", encoding="utf-8")
+        self.assertEqual(self.gradle.run_gradle_cmd([sys.executable, str(script)], logfile=log), 1)
+        self.assertEqual(self.calls, 0)
