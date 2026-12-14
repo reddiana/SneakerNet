@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="909" viewBox="0 0 900 909">
 <rect x="0.5" y="0.5" width="899" height="908" rx="0" fill="#f0f0f0" stroke="none" stroke-width="1"/>
-<text x="559" y="22" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Version 0.6.0 (build 228b698, 2026-12-06 + local changes)</text>
+<text x="560" y="22" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Version 0.6.2 (build e9550d0, 2026-12-14 + local changes)</text>
 <text x="12" y="22" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">First choose what you want to bring into the air-gapped network, then follow its steps from left to right.</text>
 <rect x="8.5" y="57.5" width="883" height="642" rx="0" fill="#f0f0f0" stroke="#b6bcc6" stroke-width="1"/>
 <rect x="8.5" y="31.5" width="136" height="26" rx="0" fill="#0a58ca" stroke="#0a58ca" stroke-width="1"/>
@@ -73,15 +73,15 @@
 <text x="133" y="645" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">1) "Start download" saves everything above in a new folder inside your Downloads folder, and opens it.  2) "Create</text>
 <text x="133" y="660" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">transfer zip..." then asks where to save one zip file (for example on a USB drive) that contains this program and the</text>
 <text x="133" y="675" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">downloads. Carry that file.</text>
+<rect x="8.5" y="737.5" width="866" height="163" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
+<rect x="875.5" y="737.5" width="16" height="163" rx="0" fill="#f0f0f0" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="878.5" y="755.5" width="10" height="40" rx="3" fill="#c1c1c1" stroke="none" stroke-width="1"/>
 <text x="8" y="721" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Progress:</text>
 <text x="64" y="721" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Ready. Choose a tab above, fill in a step and press its Start button.</text>
 <rect x="805.5" y="704.5" width="86" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
 <text x="848.5" y="721" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#a0a0a0" text-anchor="middle" xml:space="preserve">Stop</text>
 <rect x="714.5" y="704.5" width="86" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
 <text x="757.5" y="721" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Clear log</text>
-<rect x="8.5" y="737.5" width="866" height="163" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<rect x="875.5" y="737.5" width="16" height="163" rx="0" fill="#f0f0f0" stroke="#d0d0d0" stroke-width="1"/>
-<rect x="878.5" y="755.5" width="10" height="40" rx="3" fill="#c1c1c1" stroke="none" stroke-width="1"/>
 <rect x="5.5" y="28.5" width="889" height="674" rx="4" fill="none" stroke="#e8590c" stroke-width="2"/>
 <circle cx="4" cy="27" r="11" fill="#e8590c"/>
 <text x="4" y="31.5" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="13px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">1</text>
@@ -91,7 +91,7 @@
 <rect x="5.5" y="734.5" width="872" height="169" rx="4" fill="none" stroke="#e8590c" stroke-width="2"/>
 <circle cx="4" cy="733" r="11" fill="#e8590c"/>
 <text x="4" y="737.5" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="13px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">3</text>
-<rect x="556.5" y="5.5" width="334" height="24" rx="4" fill="none" stroke="#e8590c" stroke-width="2"/>
-<circle cx="555" cy="4" r="11" fill="#e8590c"/>
-<text x="555" y="8.5" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="13px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">4</text>
+<rect x="557.5" y="5.5" width="333" height="24" rx="4" fill="none" stroke="#e8590c" stroke-width="2"/>
+<circle cx="556" cy="4" r="11" fill="#e8590c"/>
+<text x="556" y="8.5" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="13px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">4</text>
 </svg>

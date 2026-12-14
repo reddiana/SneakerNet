@@ -185,7 +185,7 @@ transfer zip 은 받는 양에 따라 수백 MB 를 넘을 수 있습니다.
 
 #### 고급 옵션 (보통은 건드리지 않음)
 
-`Show advanced options` 를 누르면 나옵니다.
+`Show advanced options` 를 누르면 나옵니다. 창에 다 들어가지 않으면 탭 오른쪽에 스크롤바가 생깁니다 (마우스 휠도 됩니다).
 
 ![고급 옵션](images/11-maven-step1-advanced.svg)
 

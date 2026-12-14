@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="1029" viewBox="0 0 900 1029">
 <rect x="0.5" y="0.5" width="899" height="1028" rx="0" fill="#f0f0f0" stroke="none" stroke-width="1"/>
-<text x="559" y="22" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Version 0.6.0 (build 228b698, 2026-12-06 + local changes)</text>
+<text x="560" y="22" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Version 0.6.2 (build e9550d0, 2026-12-14 + local changes)</text>
 <text x="12" y="22" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">First choose what you want to bring into the air-gapped network, then follow its steps from left to right.</text>
 <rect x="8.5" y="57.5" width="883" height="642" rx="0" fill="#f0f0f0" stroke="#b6bcc6" stroke-width="1"/>
 <rect x="10.5" y="33.5" width="124" height="24" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
@@ -30,8 +30,8 @@
 <text x="122" y="284" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">installed). Neither Ubuntu nor apt is needed on this PC.</text>
 <text x="30" y="313" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Ubuntu version</text>
 <rect x="122.5" y="298.5" width="749" height="20" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c3283081522000"><rect x="122" y="298" width="746" height="21"/></clipPath>
-<g clip-path="url(#c3283081522000)">
+<clipPath id="c1497129963856"><rect x="122" y="298" width="746" height="21"/></clipPath>
+<g clip-path="url(#c1497129963856)">
 <text x="126" y="313" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">jammy</text>
 </g>
 <text x="122" y="336" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">The Ubuntu release where the packages will be installed: a code name such as jammy, or a number such as 22.04</text>
@@ -62,12 +62,6 @@
 <text x="122" y="574" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">1) "Start download" saves everything above in a new folder inside your Downloads folder, and opens it.  2) "Create</text>
 <text x="122" y="589" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">transfer zip..." then asks where to save one zip file (for example on a USB drive) that contains this program and the</text>
 <text x="122" y="604" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">downloads. Carry that file.</text>
-<text x="8" y="721" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Progress:</text>
-<text x="64" y="721" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Download finished: C:\Users\me\Downloads\sneakernet-2026-12-04_101500  Next: press "Create transfer zip...".</text>
-<rect x="805.5" y="704.5" width="86" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
-<text x="848.5" y="721" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#a0a0a0" text-anchor="middle" xml:space="preserve">Stop</text>
-<rect x="714.5" y="704.5" width="86" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
-<text x="757.5" y="721" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Clear log</text>
 <rect x="8.5" y="737.5" width="866" height="283" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
 <text x="12" y="752" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO Ubuntu 색인 받는 중: jammy universe/binary-amd64/Packages.xz (13.4 MiB)</text>
 <text x="12" y="767" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO Ubuntu 색인 받는 중: jammy multiverse/binary-amd64/Packages.xz (0.2 MiB)</text>
@@ -87,6 +81,12 @@
 <text x="12" y="992" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">== Download finished: C:\Users\me\Downloads\sneakernet-2026-12-04_101500  Next: press "Create transfer zip...". ==</text>
 <rect x="875.5" y="737.5" width="16" height="283" rx="0" fill="#f0f0f0" stroke="#d0d0d0" stroke-width="1"/>
 <rect x="878.5" y="755.5" width="10" height="70" rx="3" fill="#c1c1c1" stroke="none" stroke-width="1"/>
+<text x="8" y="721" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Progress:</text>
+<text x="64" y="721" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Download finished: C:\Users\me\Downloads\sneakernet-2026-12-04_101500  Next: press "Create transfer zip...".</text>
+<rect x="805.5" y="704.5" width="86" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
+<text x="848.5" y="721" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#a0a0a0" text-anchor="middle" xml:space="preserve">Stop</text>
+<rect x="714.5" y="704.5" width="86" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
+<text x="757.5" y="721" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Clear log</text>
 <rect x="119.5" y="170.5" width="755" height="54" rx="4" fill="none" stroke="#e8590c" stroke-width="2"/>
 <circle cx="118" cy="169" r="11" fill="#e8590c"/>
 <text x="118" y="173.5" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="13px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">1</text>

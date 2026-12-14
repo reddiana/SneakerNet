@@ -426,6 +426,7 @@ def main() -> None:
     gui.find_bundle = lambda: ""
     app = gui.App()
     app.geometry("900x920+20+20")
+    app.maxsize(4000, 4000)   # 탭이 스크롤되지 않고 다 보이도록 화면보다 큰 창도 허용한다
     app.update()
     app.version_label = find(app, "Version ", "TLabel")
     r = Renderer(app)

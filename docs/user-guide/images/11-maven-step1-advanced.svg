@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1181" viewBox="0 0 900 1181">
-<rect x="0.5" y="0.5" width="899" height="1180" rx="0" fill="#f0f0f0" stroke="none" stroke-width="1"/>
-<text x="559" y="22" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Version 0.6.0 (build 228b698, 2026-12-06 + local changes)</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1331" viewBox="0 0 900 1331">
+<rect x="0.5" y="0.5" width="899" height="1330" rx="0" fill="#f0f0f0" stroke="none" stroke-width="1"/>
+<text x="560" y="22" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Version 0.6.2 (build e9550d0, 2026-12-14 + local changes)</text>
 <text x="12" y="22" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">First choose what you want to bring into the air-gapped network, then follow its steps from left to right.</text>
 <rect x="8.5" y="57.5" width="883" height="1064" rx="0" fill="#f0f0f0" stroke="#b6bcc6" stroke-width="1"/>
 <rect x="8.5" y="31.5" width="136" height="26" rx="0" fill="#0a58ca" stroke="#0a58ca" stroke-width="1"/>
@@ -81,33 +81,33 @@
 <text x="162" y="800" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Show more detail in the progress log</text>
 <text x="141" y="825" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">JDK version</text>
 <rect x="211.5" y="810.5" width="75" height="20" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c3283080804880"><rect x="211" y="810" width="72" height="21"/></clipPath>
-<g clip-path="url(#c3283080804880)">
+<clipPath id="c1497129237344"><rect x="211" y="810" width="72" height="21"/></clipPath>
+<g clip-path="url(#c1497129237344)">
 </g>
 <text x="299" y="825" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Maven version</text>
 <rect x="385.5" y="810.5" width="75" height="20" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c3283081121296"><rect x="385" y="810" width="72" height="21"/></clipPath>
-<g clip-path="url(#c3283081121296)">
+<clipPath id="c1497129767056"><rect x="385" y="810" width="72" height="21"/></clipPath>
+<g clip-path="url(#c1497129767056)">
 </g>
 <text x="473" y="825" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Gradle version</text>
 <rect x="557.5" y="810.5" width="75" height="20" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c3283081121616"><rect x="557" y="810" width="72" height="21"/></clipPath>
-<g clip-path="url(#c3283081121616)">
+<clipPath id="c1497129767376"><rect x="557" y="810" width="72" height="21"/></clipPath>
+<g clip-path="url(#c1497129767376)">
 </g>
 <text x="141" y="852" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Normally leave empty: the tools installed on this PC are used, and a missing one is downloaded automatically the</text>
 <text x="141" y="868" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">first time (JDK 17, Maven 3.9.16, Gradle 9.8.0; Windows only, no installation). Type a version to download and</text>
 <text x="141" y="882" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">use exactly that one instead, for example the Maven version used by the builds inside the air-gapped network.</text>
 <text x="141" y="914" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Extra Maven goals</text>
 <rect x="249.5" y="899.5" width="285" height="20" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c3283081103216"><rect x="249" y="899" width="282" height="21"/></clipPath>
-<g clip-path="url(#c3283081103216)">
+<clipPath id="c1497129781712"><rect x="249" y="899" width="282" height="21"/></clipPath>
+<g clip-path="url(#c1497129781712)">
 </g>
 <text x="141" y="934" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Only for Maven projects whose offline build later fails because test libraries are missing: type  verify  to run a real</text>
 <text x="141" y="949" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">build here and capture them.</text>
 <text x="141" y="979" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Download folder</text>
 <rect x="241.5" y="964.5" width="529" height="20" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c3283081103520"><rect x="241" y="964" width="526" height="21"/></clipPath>
-<g clip-path="url(#c3283081103520)">
+<clipPath id="c1497129782016"><rect x="241" y="964" width="526" height="21"/></clipPath>
+<g clip-path="url(#c1497129782016)">
 <text x="245" y="979" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">C:\Users\me\Downloads\sneakernet-2026-12-04_101500</text>
 </g>
 <rect x="777.5" y="962.5" width="86" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
@@ -124,15 +124,15 @@
 <text x="133" y="1067" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">1) "Start download" saves everything above in a new folder inside your Downloads folder, and opens it.  2) "Create</text>
 <text x="133" y="1082" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">transfer zip..." then asks where to save one zip file (for example on a USB drive) that contains this program and the</text>
 <text x="133" y="1097" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">downloads. Carry that file.</text>
+<rect x="8.5" y="1159.5" width="866" height="163" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
+<rect x="875.5" y="1159.5" width="16" height="163" rx="0" fill="#f0f0f0" stroke="#d0d0d0" stroke-width="1"/>
+<rect x="878.5" y="1177.5" width="10" height="40" rx="3" fill="#c1c1c1" stroke="none" stroke-width="1"/>
 <text x="8" y="1143" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Progress:</text>
 <text x="64" y="1143" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Ready. Choose a tab above, fill in a step and press its Start button.</text>
 <rect x="805.5" y="1126.5" width="86" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
 <text x="848.5" y="1143" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#a0a0a0" text-anchor="middle" xml:space="preserve">Stop</text>
 <rect x="714.5" y="1126.5" width="86" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
 <text x="757.5" y="1143" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Clear log</text>
-<rect x="8.5" y="1159.5" width="866" height="13" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<rect x="875.5" y="1159.5" width="16" height="13" rx="0" fill="#f0f0f0" stroke="#d0d0d0" stroke-width="1"/>
-<rect x="878.5" y="1177.5" width="10" height="19" rx="3" fill="#c1c1c1" stroke="none" stroke-width="1"/>
 <rect x="130.5" y="597.5" width="744" height="419" rx="4" fill="none" stroke="#e8590c" stroke-width="2"/>
 <circle cx="129" cy="596" r="11" fill="#e8590c"/>
 <text x="129" y="600.5" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="13px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">1</text>
