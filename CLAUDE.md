@@ -72,6 +72,8 @@ Ubuntu 패키지(.deb)도 받아 apt hosted 저장소에 올린다 (2026-12-03 �
   - Nexus 주소/저장소/계정과 zip 위치는 `%APPDATA%\sneakernet\settings.json`에 저장. 비밀번호는 저장하지 않는다.
   - transfer zip의 bat은 Step 2 탭부터 연다 (`--step 2`). 프로젝트 폴더의 bat은 Step 1부터.
   - 로그창은 가로 스크롤 없이 줄바꿈.
+  - Step 탭 내용은 창에 다 들어가지 않으면 세로 스크롤된다 (`_tab` 의 Canvas, 2026-12-14 advanced options 가 창 밖으로 나가
+    설정할 수 없다는 사용자 보고). 로그창은 최소 8줄을 먼저 차지하고 남는 높이도 갖는다.
   - 창 제목과 오른쪽 위에 `Version <번호> (build <커밋>, <날짜>)` 를 보인다 (2026-12-01 사용자 요구, `version_text`).
     버전은 `snk/__init__.py` 의 `__version__` (0.1.2 부터). 같은 번호 안의 판은 커밋으로 구분한다.
     main 에 머지할 때마다 내가 판단해 올린다 (2026-12-01 사용자 지시): 버그 수정은 셋째 자리, 기능 추가나 동작 변경은
@@ -84,6 +86,7 @@ Ubuntu 패키지(.deb)도 받아 apt hosted 저장소에 올린다 (2026-12-03 �
     0.5.1 = 없는 Docker 이미지 안내 줄에 `오류:` 가 두 번 붙던 것 수정.
     0.6.0 = Maven 저장소 추가 (`--maven-repo`, `Extra repositories` 칸).
     0.6.1 = Gradle 이 지원하지 않는 새 JDK 면 JDK 17 로 다시 실행.
+    0.6.2 = Step 탭 세로 스크롤 (advanced options 가 창 밖으로 나가던 것).
   - 고른 탭은 칠해서 보인다 (종류 탭 파랑, Step 탭 초록, 흰 굵은 글씨. 2026-12-01 사용자 요구, `_tab_styles`).
 
 ## 구조

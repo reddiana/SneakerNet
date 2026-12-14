@@ -337,7 +337,6 @@ class App(tk.Tk):
                             "from left to right.", wraplength=WRAP, justify="left").pack(side="left", anchor="w")
         self._tab_styles()
         kinds = ttk.Notebook(self, style="Kind.TNotebook")
-        kinds.pack(fill="x", padx=8, pady=(2, 4))
         self.run_buttons: list[ttk.Button] = []
         self.kind_tabs: dict[str, tuple[ttk.Frame, ttk.Notebook]] = {}
         for kind, title, intro in KINDS:
@@ -347,14 +346,19 @@ class App(tk.Tk):
                 anchor="w", pady=(0, 6))
             steps = ttk.Notebook(page, style="Step.TNotebook")
             steps.pack(fill="x")
-            steps.add(self._collect_tab(steps, kind), text="  Step 1: Download (PC with internet)  ")
-            steps.add(self._upload_tab(steps, kind), text="  Step 2: Upload to Nexus (air-gapped)  ")
+            steps.add(self._collect_tab(steps, kind).page, text="  Step 1: Download (PC with internet)  ")
+            steps.add(self._upload_tab(steps, kind).page, text="  Step 2: Upload to Nexus (air-gapped)  ")
             if kind == "maven":   # verify 는 Maven / Gradle 만 한다
-                steps.add(self._verify_tab(steps), text="  Step 3: Check (optional)  ")
+                steps.add(self._verify_tab(steps).page, text="  Step 3: Check (optional)  ")
             self.kind_tabs[kind] = (page, steps)
 
+        # 로그창과 진행 줄을 먼저 아래에 놓는다. 창이 작으면 pack 은 나중에 놓은 탭 쪽을 줄이고, 탭은 스크롤된다
+        # (2026-12-14, advanced options 를 펼치면 창 밖으로 나가 설정할 수 없었다). 남는 높이는 로그창이 갖는다.
+        box = ttk.Frame(self)
+        box.pack(side="bottom", fill="both", expand=True, padx=8, pady=8)
         bar = ttk.Frame(self)
-        bar.pack(fill="x", padx=8)
+        bar.pack(side="bottom", fill="x", padx=8)
+        kinds.pack(fill="x", padx=8, pady=(2, 4))
         ttk.Label(bar, text="Progress:").pack(side="left")
         self.status = ttk.Label(bar, text="Ready. Choose a tab above, fill in a step and press its Start button.")
         self.status.pack(side="left", padx=4)
@@ -362,8 +366,6 @@ class App(tk.Tk):
         self.stop_button.pack(side="right")
         ttk.Button(bar, text="Clear log", command=lambda: self._set_log("")).pack(side="right", padx=4)
 
-        box = ttk.Frame(self)
-        box.pack(fill="both", expand=True, padx=8, pady=8)
         self.log = tk.Text(box, wrap="char", state="disabled", font=("Consolas", 10), height=8)
         ys = ttk.Scrollbar(box, orient="vertical", command=self.log.yview)
         self.log.configure(yscrollcommand=ys.set)
@@ -384,11 +386,45 @@ class App(tk.Tk):
     # ------------------------------------------------------------------ 위젯 보조
 
     def _tab(self, tabs, intro: str) -> ttk.Frame:
-        f = ttk.Frame(tabs, padding=8)
+        """Step 탭의 내용 틀. 창에 다 들어가지 않으면 세로로 스크롤된다. 탭에 넣을 것은 f.page 다."""
+        page = ttk.Frame(tabs)
+        canvas = tk.Canvas(page, highlightthickness=0, borderwidth=0)
+        bar = ttk.Scrollbar(page, orient="vertical", command=canvas.yview)
+        canvas.configure(yscrollcommand=bar.set)
+        canvas.pack(side="left", fill="both", expand=True)
+        f = ttk.Frame(canvas, padding=8)
+        item = canvas.create_window(0, 0, window=f, anchor="nw")
+
+        def fit(_event=None) -> None:
+            # 내용 높이만큼 요청한다. 창이 작아 그만큼 받지 못하면 스크롤바를 보인다
+            canvas.configure(width=f.winfo_reqwidth(), height=f.winfo_reqheight(),
+                             scrollregion=(0, 0, 0, f.winfo_reqheight()))
+            if canvas.winfo_height() > 1 and f.winfo_reqheight() > canvas.winfo_height() + 1:
+                if not bar.winfo_ismapped():
+                    bar.pack(side="right", fill="y", before=canvas)
+            elif bar.winfo_ismapped():
+                bar.pack_forget()
+                canvas.yview_moveto(0)
+
+        def resize(event) -> None:
+            canvas.itemconfigure(item, width=event.width)
+            fit()
+
+        f.bind("<Configure>", fit)
+        canvas.bind("<Configure>", resize)
+        page.bind("<Enter>", lambda _e: self._wheel_target(canvas, bar))
+        f.page = page
         f.columnconfigure(1, weight=1)
         ttk.Label(f, text=intro, wraplength=WRAP + 200, justify="left").grid(
             row=0, column=0, columnspan=3, sticky="w", padx=6, pady=(0, 8))
         return f
+
+    def _wheel_target(self, canvas: tk.Canvas, bar: ttk.Scrollbar) -> None:
+        """마우스 휠이 마우스가 있는 Step 탭을 스크롤하게 한다 (목록과 입력란은 자기 것을 스크롤한다)."""
+        def wheel(event) -> None:
+            if bar.winfo_ismapped() and not isinstance(event.widget, (tk.Text, tk.Listbox)):
+                canvas.yview_scroll(-1 if event.delta > 0 else 1, "units")
+        self.bind_all("<MouseWheel>", wheel)
 
     def _label(self, parent, row: int, text: str) -> None:
         ttk.Label(parent, text=text).grid(row=row, column=0, sticky="nw", padx=6, pady=4)
