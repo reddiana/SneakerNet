@@ -177,7 +177,7 @@ Step 탭에는 그 종류에 필요한 칸만 나옵니다 (Step 3 확인은 Mav
 
 - 설정 저장 위치: `%APPDATA%\sneakernet\settings.json` (Nexus 주소/저장소/계정, 마지막 zip 저장 위치). 비밀번호는 저장하지 않습니다.
 - FAT32로 포맷된 USB는 4 GB를 넘는 파일을 담지 못합니다. zip이 그보다 크면 exFAT/NTFS USB를 쓰세요.
-- 잘 안 쓰는 옵션(교차 해석 생략, 다운로드 폴더 직접 지정 등)은 Step 1의 `Show advanced options`에 있습니다.
+- 잘 안 쓰는 옵션(교차 해석 생략, 다운로드 폴더 직접 지정 등)은 Step 1의 `Show advanced options`에 있습니다. 펼쳐서 창에 다 들어가지 않으면 탭이 세로로 스크롤됩니다.
 - 반입이 끝나면 "다운로드" 폴더의 `sneakernet-...` 폴더들은 지워도 됩니다.
 
 ## 폐쇄망에서 받아 쓰기 (npm, Python, Ubuntu, Docker)
