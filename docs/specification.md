@@ -550,6 +550,10 @@ Maven / Gradle 만 대상이다.
 
 고른 JDK 는 이 실행의 `JAVA_HOME` 과 `PATH` 앞에 넣어 mvn / gradle 이 물려받게 한다.
 
+gradle 이 `Unsupported class file major version N` 으로 실패하면 (Gradle 판이 지원하는 것보다 새 JDK, 예: Gradle 9.1 + JDK 27)
+기본 버전 JDK(없으면 받는다)를 `JAVA_HOME` 으로 해서 한 번 더 실행하고, 이후 gradle 실행에는 처음부터 그 JDK 를 쓴다.
+mvn 은 그대로 둔다. Step 3(verify)처럼 받을 수 없으면 경고만 남기고 실패한다.
+
 **받는 방법**
 
 | 도구 | 받는 곳 | 체크섬 |

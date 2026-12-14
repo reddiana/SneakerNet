@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 import re
 import shutil
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -12,6 +13,12 @@ from .common import GAV, PKG_DIR, BundlerError, Progress, log, log_tail, run_jav
 INIT_RESOLVE = PKG_DIR / "init-resolve.groovy"
 INIT_NEXUS = PKG_DIR / "init-nexus.groovy"
 _SAFE_PART = re.compile(r"^[A-Za-z0-9_.\-]+$")
+# Gradle 이 지원하는 것보다 새 JDK 로 돌면 build script 를 컴파일하다 이렇게 죽는다 (2026-12-14, Gradle 9.1 + JDK 27).
+# 어느 Gradle 이 어느 JDK 까지 되는지는 판마다 달라 미리 따지지 않고, 이 오류를 보면 맞는 JDK 로 다시 실행한다.
+_JAVA_TOO_NEW_RE = re.compile(r"Unsupported class file major version (\d+)")
+# 그 JDK 의 폴더를 주는 함수. collect 가 Toolchain 으로 정한다 (받을 수 없으면 None 을 준다).
+fallback_java: Callable[[], Path | None] | None = None
+_java_home: Path | None = None   # 한 번 바꾸면 이후 실행에는 처음부터 쓴다
 
 
 @dataclass
@@ -55,6 +62,48 @@ def gradle_command(gradle: str, project_dir: Path, ghome: Path, out_dir: Path, r
     return cmd
 
 
+def _java_env(home: Path, env: dict | None) -> dict:
+    env = dict(os.environ if env is None else env)
+    return {**env, "JAVA_HOME": str(home), "PATH": str(home / "bin") + os.pathsep + env.get("PATH", "")}
+
+
+def _java_too_new(logfile: Path, start: int) -> str | None:
+    """이번 실행 로그에 클래스 파일 버전 오류가 있으면 그 JDK 의 이름 (예: 'Java 27')."""
+    try:
+        with open(logfile, "rb") as f:
+            f.seek(start)
+            m = _JAVA_TOO_NEW_RE.search(f.read().decode("utf-8", errors="replace"))
+    except OSError:
+        return None
+    return f"Java {int(m.group(1)) - 44}" if m else None
+
+
+def run_gradle_cmd(cmd: list[str], *, logfile: Path, env: dict | None = None, progress: Progress | None = None) -> int:
+    """gradle 실행. 지금 JDK 가 이 Gradle 에 너무 새 것이면 fallback_java 의 JDK 로 한 번 더 실행한다."""
+    global _java_home
+    base = env
+    env = _java_env(_java_home, base) if _java_home else base
+    try:
+        start = logfile.stat().st_size
+    except OSError:
+        start = 0
+    rc = run_java_cmd(cmd, logfile=logfile, env=env, progress=progress)
+    if rc == 0 or _java_home:
+        return rc
+    java = _java_too_new(logfile, start)
+    if not java:
+        return rc
+    home = fallback_java() if fallback_java else None
+    if home is None or Path((env or os.environ).get("JAVA_HOME", "")) == home:
+        log.warning("이 Gradle 은 지금 JDK(%s)를 지원하지 않습니다. 더 새 Gradle 을 쓰거나 JDK 17 을 지정하세요.", java)
+        return rc
+    log.warning("이 Gradle 은 지금 JDK(%s)를 지원하지 않아 %s 의 JDK 로 다시 실행합니다.", java, home)
+    _java_home = home
+    if progress:
+        progress.restart()
+    return run_java_cmd(cmd, logfile=logfile, env=_java_env(home, base), progress=progress)
+
+
 def _run(project_dir: Path, work: Path, repos: list[dict], platform: dict | None, host_key: str,
          gradle: str, logdir: Path, tag: str, names: list[str] | None = None) -> GradleResult:
     ghome = work / "gradle-home"
@@ -69,7 +118,7 @@ def _run(project_dir: Path, work: Path, repos: list[dict], platform: dict | None
     # init script 가 configuration 마다 "[bundler] resolving <경로>:<이름>" 을 찍는다 (좌표 모드는 c<번호>)
     progress = Progress(f"Gradle [{tag}]", [ghome / "caches" / "modules-2"],
                         r"\[bundler\] resolving :*c(\d+)\s*$" if names else None, names)
-    rc = run_java_cmd(cmd, logfile=logfile, progress=progress)
+    rc = run_gradle_cmd(cmd, logfile=logfile, progress=progress)
     result = GradleResult(
         ghome=ghome,
         requested=_read_gavs(out_dir / "gradle-requested.txt"),

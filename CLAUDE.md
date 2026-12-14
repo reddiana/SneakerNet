@@ -83,6 +83,7 @@ Ubuntu 패키지(.deb)도 받아 apt hosted 저장소에 올린다 (2026-12-03 �
     0.5.0 = Ubuntu(apt) 패키지 수집과 apt hosted 업로드.
     0.5.1 = 없는 Docker 이미지 안내 줄에 `오류:` 가 두 번 붙던 것 수정.
     0.6.0 = Maven 저장소 추가 (`--maven-repo`, `Extra repositories` 칸).
+    0.6.1 = Gradle 이 지원하지 않는 새 JDK 면 JDK 17 로 다시 실행.
   - 고른 탭은 칠해서 보인다 (종류 탭 파랑, Step 탭 초록, 흰 굵은 글씨. 2026-12-01 사용자 요구, `_tab_styles`).
 
 ## 구조
@@ -139,6 +140,10 @@ Ubuntu 패키지(.deb)도 받아 apt hosted 저장소에 올린다 (2026-12-03 �
   이후 실행에는 처음부터 넣는다 (대비용, 실제 SSL 검사 환경에서는 아직 시험하지 못했다).
   2026-12-01 동료 PC 의 같은 오류는 자동 JDK 선택 전 버전이 설치된 Java 1.7 을 써서 생긴 것이었다
   (Java 1.8 + 권장 Maven 으로 올리자 해결). 지금은 `tools.MIN_JAVA` 미만이면 JDK 17 을 받아 쓴다.
+- 반대로 JDK 가 Gradle 판보다 새것이면 build script 컴파일에서 `Unsupported class file major version 71` 로 죽는다
+  (2026-12-14, Gradle 9.1.0 + Zulu JDK 27, 다른 PC 의 로그). Gradle 판별 최대 JDK 표는 두지 않고, `gradle.run_gradle_cmd` 가
+  이 오류를 보면 `gradle.fallback_java`(collect 가 `Toolchain.gradle_java` 를 넣는다, 기본 JDK)로 다시 실행한다.
+  가짜 gradle 로만 시험했다 (이 PC 에는 JDK 27 / Gradle 9.1 이 없다).
 - `tests/data/pom.xml`, `tests/data/mvn_build_result.txt` 는 테스트가 아니라 사용자가 문제 분석용으로 넣어 둔 자료다.
 
 ## 테스트
