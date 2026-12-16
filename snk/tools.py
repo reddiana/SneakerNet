@@ -18,7 +18,7 @@ import zipfile
 from pathlib import Path
 
 from . import envinfo
-from .common import BundlerError, HttpClient, host_platform_key
+from .common import NO_WINDOW, BundlerError, HttpClient, host_platform_key
 from .common import find_tool as find_program
 
 log = logging.getLogger("sneakernet")
@@ -49,7 +49,8 @@ def java_info(java: Path | str) -> tuple[int, Path] | None:
     """(주 버전, java.home). 실행할 수 없으면 None."""
     try:
         done = subprocess.run([str(java), "-XshowSettings:properties", "-version"], capture_output=True,
-                              text=True, errors="replace", timeout=60)
+                              text=True, errors="replace", timeout=60, stdin=subprocess.DEVNULL,
+                              creationflags=NO_WINDOW)
     except (OSError, subprocess.SubprocessError):
         return None
     text = done.stderr + done.stdout

@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Callable
 from urllib.parse import quote, urlsplit
 
-from .common import BundlerError, HttpClient, log, log_tail, run_cmd, version_key
+from .common import NO_WINDOW, BundlerError, HttpClient, log, log_tail, run_cmd, version_key
 
 _SPEC_RE = re.compile(r"^(@[^/@\s]+/[^/@\s]+|[^/@\s]+)(?:@(\S+))?$")
 _EXACT_RE = re.compile(r"^\d+\.\d+\.\d+[\w.+\-]*$")
@@ -75,7 +75,7 @@ def unreachable_proxies(npm: str, project: Path) -> list[str]:
     for key in ("proxy", "https-proxy"):
         try:
             value = subprocess.run([npm, "config", "get", key], cwd=project, capture_output=True, text=True,
-                                   timeout=60).stdout.strip()
+                                   timeout=60, stdin=subprocess.DEVNULL, creationflags=NO_WINDOW).stdout.strip()
         except (OSError, subprocess.SubprocessError):
             continue
         if not value or value in ("null", "undefined", "false"):

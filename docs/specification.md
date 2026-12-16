@@ -571,6 +571,7 @@ mvn 은 그대로 둔다. Step 3(verify)처럼 받을 수 없으면 경고만 �
 ## 7. GUI
 
 화면 문구는 영어다. CLI 를 하위 프로세스로 실행하고 출력을 로그창에 보여 준다.
+CLI 와 CLI 가 부르는 mvn / gradle / npm / pip 은 모두 창 없이(`CREATE_NO_WINDOW`) 실행한다.
 
 ### 7.1 화면 구조
 

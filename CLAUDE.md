@@ -87,6 +87,7 @@ Ubuntu 패키지(.deb)도 받아 apt hosted 저장소에 올린다 (2026-12-03 �
     0.6.0 = Maven 저장소 추가 (`--maven-repo`, `Extra repositories` 칸).
     0.6.1 = Gradle 이 지원하지 않는 새 JDK 면 JDK 17 로 다시 실행.
     0.6.2 = Step 탭 세로 스크롤 (advanced options 가 창 밖으로 나가던 것).
+    0.6.3 = mvn / gradle / npm 을 창 없이 실행 (창이 닫히면 0xC000013A 로 죽던 것).
   - 고른 탭은 칠해서 보인다 (종류 탭 파랑, Step 탭 초록, 흰 굵은 글씨. 2026-12-01 사용자 요구, `_tab_styles`).
 
 ## 구조
@@ -147,6 +148,9 @@ Ubuntu 패키지(.deb)도 받아 apt hosted 저장소에 올린다 (2026-12-03 �
   (2026-12-14, Gradle 9.1.0 + Zulu JDK 27, 다른 PC 의 로그). Gradle 판별 최대 JDK 표는 두지 않고, `gradle.run_gradle_cmd` 가
   이 오류를 보면 `gradle.fallback_java`(collect 가 `Toolchain.gradle_java` 를 넣는다, 기본 JDK)로 다시 실행한다.
   가짜 gradle 로만 시험했다 (이 PC 에는 JDK 27 / Gradle 9.1 이 없다).
+- GUI 의 CLI 는 콘솔 없는 pythonw 라, 자식을 그냥 띄우면 실행마다 새 콘솔 창(Windows 11 은 Windows Terminal)이 열리고
+  그 창이 닫히면 자식이 0xC000013A(3221225786)로 출력 없이 죽는다 (2026-12-16, Gradle / Maven 에서 재현).
+  자식 프로세스는 모두 `common.NO_WINDOW` + stdin DEVNULL 로 띄운다. 새 subprocess 호출도 지킨다.
 - `tests/data/pom.xml`, `tests/data/mvn_build_result.txt` 는 테스트가 아니라 사용자가 문제 분석용으로 넣어 둔 자료다.
 
 ## 테스트
