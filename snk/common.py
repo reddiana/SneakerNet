@@ -386,6 +386,12 @@ class Ticker:
         return f"{self.label} {self.done}/{self.total} 완료 ({secs // 60}분 {secs % 60:02d}초)"
 
 
+# GUI 의 CLI 는 콘솔 없는 pythonw 라서, 그냥 띄운 mvn / gradle / npm 은 각자 새 콘솔 창(Windows 11 은 Windows Terminal)을 연다.
+# 그 창이 닫히면 그 프로그램은 0xC000013A(3221225786, Ctrl+C 종료)로 죽는다 (2026-12-16, Gradle 이 출력 없이 이 코드로 실패).
+# 그래서 자식 프로그램은 창 없는 콘솔에서 돌린다.
+NO_WINDOW = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
+
+
 def run_cmd(cmd: list[str], *, logfile: Path, cwd: Path | None = None, env: dict | None = None,
             progress: Progress | None = None) -> int:
     logfile.parent.mkdir(parents=True, exist_ok=True)
@@ -393,7 +399,8 @@ def run_cmd(cmd: list[str], *, logfile: Path, cwd: Path | None = None, env: dict
         f.write(("$ " + " ".join(shlex.quote(str(c)) for c in cmd) + "\n").encode("utf-8"))
         f.flush()
         start = f.tell()
-        proc = subprocess.Popen([str(c) for c in cmd], cwd=cwd, env=env, stdout=f, stderr=subprocess.STDOUT)
+        proc = subprocess.Popen([str(c) for c in cmd], cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=f,
+                                stderr=subprocess.STDOUT, creationflags=NO_WINDOW)
     if progress is None:
         return proc.wait()
     pos, pending, last = start, "", time.monotonic()
