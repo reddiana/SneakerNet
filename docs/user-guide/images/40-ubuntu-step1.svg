@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="1029" viewBox="0 0 900 1029">
 <rect x="0.5" y="0.5" width="899" height="1028" rx="0" fill="#f0f0f0" stroke="none" stroke-width="1"/>
-<text x="560" y="22" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Version 0.6.2 (build e9550d0, 2026-12-14 + local changes)</text>
+<text x="561" y="22" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Version 0.7.0 (build 6c1043c, 2026-12-16 + local changes)</text>
 <text x="12" y="22" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">First choose what you want to bring into the air-gapped network, then follow its steps from left to right.</text>
 <rect x="8.5" y="57.5" width="883" height="642" rx="0" fill="#f0f0f0" stroke="#b6bcc6" stroke-width="1"/>
 <rect x="10.5" y="33.5" width="124" height="24" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
@@ -30,8 +30,8 @@
 <text x="122" y="284" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">installed). Neither Ubuntu nor apt is needed on this PC.</text>
 <text x="30" y="313" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Ubuntu version</text>
 <rect x="122.5" y="298.5" width="749" height="20" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c1497129963856"><rect x="122" y="298" width="746" height="21"/></clipPath>
-<g clip-path="url(#c1497129963856)">
+<clipPath id="c2967209399376"><rect x="122" y="298" width="746" height="21"/></clipPath>
+<g clip-path="url(#c2967209399376)">
 <text x="126" y="313" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">jammy</text>
 </g>
 <text x="122" y="336" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">The Ubuntu release where the packages will be installed: a code name such as jammy, or a number such as 22.04</text>

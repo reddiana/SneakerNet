@@ -24,6 +24,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import quote, urlencode, urljoin
 
+from .cache import Cache
 from .common import BundlerError, log
 
 INDEX_TYPES = ("application/vnd.oci.image.index.v1+json", "application/vnd.docker.distribution.manifest.list.v2+json")
@@ -231,7 +232,8 @@ def check_refs(refs: list[ImageRef], no_proxy: bool) -> dict[ImageRef, str]:
     return missing
 
 
-def pull(ref: ImageRef, root: Path, cache: Path, wanted: list[str], no_proxy: bool, workers: int) -> dict:
+def pull(ref: ImageRef, root: Path, cache: Path, wanted: list[str], no_proxy: bool, workers: int,
+         stats: Cache | None = None) -> dict:
     """이미지 하나를 cache 에 받아 플랫폼마다 root(_docker) 에 tar 로 묶고, images.json 에 넣을 기록을 돌려준다."""
     reg = Registry(no_proxy=no_proxy)
     body, media = _get_manifest(reg, ref, ref.digest or ref.tag)
@@ -275,8 +277,13 @@ def pull(ref: ImageRef, root: Path, cache: Path, wanted: list[str], no_proxy: bo
 
     def fetch(digest: str) -> None:
         target = _blob_path(cache, digest)
-        if not target.is_file():
-            reg.download(f"{ref.base}/blobs/{digest}", target, digest)
+        if target.is_file():
+            if stats:
+                stats.note("hit", target)
+            return
+        reg.download(f"{ref.base}/blobs/{digest}", target, digest)
+        if stats:
+            stats.note("stored", target)
 
     with ThreadPoolExecutor(max_workers=max(1, min(workers, 4))) as pool:
         list(pool.map(fetch, blobs))
@@ -331,11 +338,16 @@ def write_archive(path: Path, cache: Path, manifest: bytes, entry: dict, ref: Im
 
 
 def collect(refs: list[ImageRef], out: Path, work: Path, platforms: list[dict], no_proxy: bool,
-            workers: int) -> tuple[int, list[str]]:
+            workers: int, cache: Cache | None = None) -> tuple[int, list[str]]:
     """out/_docker 에 이미지를 tar 로 모은다. (이미지 수, 경고) 를 돌려준다."""
     root = out / "_docker"
     root.mkdir(parents=True, exist_ok=True)
-    cache = work / "docker-blobs"   # 이미지끼리 같은 레이어를 한 번만 받도록 모아 두는 곳
+    # 이미지끼리 같은 레이어를 한 번만 받도록 모아 두는 곳. 다운로드 캐시가 있으면 그 안에 두어 다음 실행에도 쓴다
+    # (블롭은 digest 로 찾고, 받을 때 digest 를 확인한다)
+    blobs_dir = cache.path("docker", "store") if cache and cache.enabled else None
+    keep = blobs_dir is not None
+    cache_stats = cache if keep else None
+    cache = blobs_dir or work / "docker-blobs"
     wanted = wanted_platforms(platforms)
     warnings = []
     if not any(p.get("docker_platform") for p in platforms):
@@ -344,14 +356,15 @@ def collect(refs: list[ImageRef], out: Path, work: Path, platforms: list[dict], 
     try:
         for ref in refs:
             log.info("Docker 이미지 받기: %s (%s)", ref, ", ".join(wanted))
-            record = pull(ref, root, cache, wanted, no_proxy, workers)
+            record = pull(ref, root, cache, wanted, no_proxy, workers, stats=cache_stats)
             for entry in record["manifests"]:
                 key = f"{entry['platform'].get('os')}/{entry['platform'].get('architecture')}"
                 if key not in wanted:
                     warnings.append(f"Docker: {ref} 은(는) {key} 용 이미지 하나뿐이라 그대로 받았습니다.")
             records.append(record)
     finally:
-        shutil.rmtree(cache, ignore_errors=True)
+        if not keep:
+            shutil.rmtree(cache, ignore_errors=True)
     (root / "images.json").write_text(json.dumps(records, indent=2), encoding="utf-8")
     return len(records), warnings
 

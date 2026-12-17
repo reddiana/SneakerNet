@@ -143,6 +143,7 @@ classifier 좌표 (`common.parse_coordinate`):
 4. 작업 디렉토리를 만든다. `--work-dir` 을 주면 그곳을 (있던 것은 지우고) 쓰고 끝나도 남긴다. 주지 않으면 임시 폴더를 쓰고
    `--keep-work` 가 없으면 끝날 때 지운다. 로그는 `<작업 디렉토리>/logs/` 에 있다.
 5. 종류별 수집을 차례로 한다: Maven / Gradle (3.4) → npm (3.5) → PyPI (3.6) → Ubuntu (3.11) → Docker (3.7).
+   이때 다운로드 캐시를 쓴다 (3.12).
 6. `_artifacts.csv`, `_report.txt` 를 쓰고 요약을 출력한다 (3.8).
 
 ### 3.3 존재 확인과 부분 실패
@@ -407,6 +408,8 @@ docker 프로그램 없이 레지스트리 HTTP API(v2)로 직접 받는다.
 | `--work-dir`, `--keep-work` | | 작업 디렉토리와 로그를 남김 |
 | `--force` | 끔 | 비어 있지 않은 출력 디렉토리를 지움 |
 | `--no-proxy` | 끔 | 환경 변수의 프록시를 무시 |
+| `--cache-dir` | `%LOCALAPPDATA%\sneakernet\cache` | 다운로드 캐시 위치 (3.12) |
+| `--no-cache` | 끔 | 다운로드 캐시를 읽지도 채우지도 않음 |
 
 ### 3.11 Ubuntu (apt)
 
@@ -428,6 +431,28 @@ apt 나 dpkg 없이(Windows 에서) Ubuntu 저장소의 색인을 직접 읽어 
   찾은 것은 받는다 (종료 코드 2).
 - **다운로드**: `<mirror><Filename>` 을 `--workers` 개 병렬로 받아 색인의 SHA256 과 맞춰 본다 (3번까지 다시 받는다).
   맞지 않으면 `[문제]` 다. `_apt/<Filename 의 파일 이름>` 에 두고, `_apt/sneakernet-apt.json` 에 릴리스, 아키텍처, 받은 목록을 적는다.
+
+### 3.12 다운로드 캐시
+
+한 번 받은 파일을 캐시 폴더(`--cache-dir`, 시험할 때는 환경 변수 `SNEAKERNET_CACHE_DIR`)에 두고, 다음 실행부터는
+네트워크에서 받지 않고 캐시에서 가져온다. 출력 디렉토리에는 예전처럼 이번 실행에 필요한 것만 들어간다 (캐시 전체가 아니다).
+지우지 않는다 (크기 제한 없음). 지우면 다음 실행에서 다시 채운다.
+
+| 종류 | 방법 | 찾는 열쇠 |
+|---|---|---|
+| Maven / Gradle (mvn, gradle) | 캐시 프록시 `snk/cache.py` 의 `MavenProxy` (127.0.0.1 의 빈 포트). mvn settings 와 init script 의 저장소 주소를 `http://127.0.0.1:<포트>/<scheme>/<host>/<path>` 로 바꾼다. 빌드 파일에 적힌 http(s) Maven 저장소도 init script 가 바꾼다 (로그인 정보가 있는 저장소는 그대로). pom.xml 의 `<repositories>` 는 바꾸지 않는다 | 원래 URL (host + path) |
+| 보강, 좌표 존재 확인 | `Enricher.fetch`, `missing_coordinates` 가 캐시를 먼저 본다 | 원래 URL |
+| npm | lock 의 tarball. 꺼낼 때 integrity 를 다시 확인한다 | tarball URL |
+| Ubuntu | .deb 와 `Packages.xz`. Release 는 매번 받고, 색인은 Release 의 SHA256 으로 찾는다 | SHA256 |
+| Docker | 블롭과 매니페스트 (받을 때 digest 확인) | digest |
+| PyPI | 캐시하지 않는다. pip 이 자기 캐시를 쓴다 | |
+
+- Maven 에서 넣는 것은 200 응답이고, `maven-metadata*`, SNAPSHOT, 확장자 없는 경로는 넣지 않는다.
+- 프록시는 404 를 기억하지 않는다 (새로 나온 버전을 놓치지 않도록). 보강 단계는 모든 저장소가 404 를 준 파일(classifier, `.module` 등)을
+  `cache/missing/<저장소 목록 해시>/` 에 기록해 30일 동안 다시 묻지 않는다. 접속 실패는 기록하지 않고, 저장소를 더하면 다시 묻는다.
+  (guava 좌표 하나로 두 번째 실행 92초 → 44초, 2026-12-17)
+- 프록시가 원래 저장소에 닿지 못하면 502 를 준다. 오류 이유와 로그 꼬리의 프록시 주소는 원래 주소로 되돌려 보여 준다 (`MavenProxy.unmap`).
+- `_report.txt` 에 "다운로드 캐시: 이전에 받은 파일 N개 … 새로 받은 M개 …" 한 줄을 남긴다.
 
 ## 4. upload
 
@@ -596,6 +621,7 @@ CLI 와 CLI 가 부르는 mvn / gradle / npm / pip 은 모두 창 없이(`CREATE
 | 고급: one build tool only / no older versions (Maven 탭) | `--no-cross` / `--no-losers` |
 | 고급: Keep logs (기본 켬) | `--work-dir <다운로드 폴더>-work` |
 | 고급: more detail | `-v` |
+| 고급: Download everything again (Python 탭에는 없음) | `--no-cache` |
 | 고급: JDK / Maven / Gradle version (Maven 탭), Node.js version (npm 탭) | `--jdk-version` 등 |
 | 고급: Extra Maven goals | `--maven-goals` |
 | 고급: Download folder | `--out` |

@@ -196,6 +196,7 @@ transfer zip 은 받는 양에 따라 수백 MB 를 넘을 수 있습니다.
 | Keep the Maven / Gradle logs | 기본 켬. 실패 원인 분석용 `-work` 폴더 |
 | JDK / Maven / Gradle version | **폐쇄망 빌드의 Maven 버전과 맞추고 싶을 때** 적습니다 (예: `3.8.8`). 비우면 설치된 것, 없으면 기본 버전 |
 | Extra Maven goals | 폐쇄망 오프라인 빌드에서 테스트 라이브러리(surefire provider 등)가 빠질 때 `verify` 를 적습니다 |
+| Download everything again (do not reuse earlier downloads) | 받은 파일이 깨졌다고 의심될 때만. 보통은 끕니다 (아래 "다운로드 캐시") |
 | Download folder | 받을 폴더를 직접 정할 때 |
 
 ### Step 2: Upload to Nexus — 폐쇄망 PC 에서
@@ -510,6 +511,9 @@ zip 을 만들 때 Python 을 넣지 않았고 그 PC 에 Python 도 없는 경�
 
 ### 알아 두면 좋은 것
 
+- **다운로드 캐시**: 한 번 받은 라이브러리는 `%LOCALAPPDATA%\sneakernet\cache` 에 남겨 두고, 다음에 다시 필요하면
+  인터넷에서 받지 않고 여기서 가져옵니다. 받은 폴더에는 예전처럼 이번에 필요한 것만 들어갑니다.
+  Maven / Gradle, npm, Ubuntu, Docker 에 적용됩니다 (Python 은 pip 이 자기 캐시를 씁니다). 공간이 부족하면 그 폴더를 지워도 됩니다.
 - 설정은 `%APPDATA%\sneakernet\settings.json` 에 저장됩니다 (Nexus 주소, 저장소, 계정, zip 위치. 비밀번호 제외).
 - 받은 폴더 안에서 다른 프로그램을 실행하거나 zip 을 그 안에 저장하지 마세요. 함께 업로드될 수 있습니다.
 - 빌드 파일을 하나씩 따로 해석하므로, 상대경로 parent 나 멀티모듈 프로젝트는 실패할 수 있습니다 (경고로 알려 줍니다).

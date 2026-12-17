@@ -19,6 +19,8 @@ _JAVA_TOO_NEW_RE = re.compile(r"Unsupported class file major version (\d+)")
 # 그 JDK 의 폴더를 주는 함수. collect 가 Toolchain 으로 정한다 (받을 수 없으면 None 을 준다).
 fallback_java: Callable[[], Path | None] | None = None
 _java_home: Path | None = None   # 한 번 바꾸면 이후 실행에는 처음부터 쓴다
+# 다운로드 캐시 프록시 주소 (collect 가 넣는다). init script 가 빌드에 적힌 저장소도 이 주소를 거치게 바꾼다.
+proxy_base: str | None = None
 
 
 @dataclass
@@ -57,6 +59,8 @@ def gradle_command(gradle: str, project_dir: Path, ghome: Path, out_dir: Path, r
         cmd.append(f"-Dbundler.repo.{i}={repo['url']}")
     for i, repo in enumerate(r for r in repos if r.get("extra")):
         cmd.append(f"-Dbundler.extra.{i}={repo['url']}")
+    if proxy_base and INIT_RESOLVE in (init_scripts or [INIT_RESOLVE]):
+        cmd.append(f"-Dbundler.proxy={proxy_base}")
     if platform and platform["key"] != host_key:
         cmd += [f"-Dos.name={platform['os_name']}", f"-Dos.arch={platform['os_arch']}"]
     return cmd

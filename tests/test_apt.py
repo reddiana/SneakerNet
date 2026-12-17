@@ -88,6 +88,21 @@ class AptTests(unittest.TestCase):
     def debs(self) -> list[str]:
         return sorted(f.name for f in (self.out / "_apt").glob("*.deb"))
 
+    def test_second_collect_uses_download_cache(self):
+        cache = ["--cache-dir", self.tmp / "cache"]
+        with FakeServer(self.tmp / "mirror") as srv:
+            rc, text = self._collect(srv, "zip", extra=cache)
+            self.assertEqual(rc, 0, text)
+            first = self.debs()
+            shutil.rmtree(self.out)
+            srv.requests.clear()
+            rc, text = self._collect(srv, "zip", extra=cache)
+            self.assertEqual(rc, 0, text)
+            asked = [p for _, p in srv.requests]
+        self.assertEqual(self.debs(), first)
+        self.assertFalse([p for p in asked if p.endswith((".deb", ".xz"))], asked)   # Release 만 다시 받는다
+        self.assertIn("이전에 받은 파일", text)
+
     def test_collect_with_dependencies_then_upload(self):
         with FakeServer(self.tmp / "mirror") as srv:
             rc, text = self._collect(srv, "zip", "mailer", "oldy", "docs")

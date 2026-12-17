@@ -318,6 +318,7 @@ class App(tk.Tk):
         self.no_losers = tk.BooleanVar()
         self.keep_logs = tk.BooleanVar(value=True)
         self.verbose = tk.BooleanVar()
+        self.no_cache = tk.BooleanVar()
         self.maven_goals = tk.StringVar()
         # 자동으로 받아 쓸 도구 버전 (비우면 설치된 것, 없으면 기본 버전)
         self.tool_versions = {name: tk.StringVar(value=saved.get(f"{name}_version", ""))
@@ -691,6 +692,11 @@ class App(tk.Tk):
             self._check(adv, "Keep the work files and logs", self.keep_logs,
                         "Saved next to the download folder as <folder>-work. Useful when something fails.")
         self._check(adv, "Show more detail in the progress log", self.verbose)
+        if kind != "pypi":   # pip 은 자기 캐시를 쓴다
+            self._check(adv, "Download everything again (do not reuse earlier downloads)", self.no_cache,
+                        "Files downloaded before are kept on this PC (%LOCALAPPDATA%\\sneakernet\\cache) and reused, "
+                        "so libraries needed again are not downloaded again. Tick this only if you suspect a damaged "
+                        "file. To free the space, delete that folder.")
         if kind in ("maven", "npm"):
             self._version_fields(adv, ["jdk", "maven", "gradle"] if kind == "maven" else ["node"])
         if kind == "maven":
@@ -854,7 +860,7 @@ class App(tk.Tk):
         if self.keep_logs.get():
             # 로그는 결과 디렉토리 옆에 둔다 (결과 디렉토리 안에 두면 업로드 대상이 된다).
             args += ["--work-dir", out.rstrip("\\/") + "-work"]
-        options = [("--force", self.force)]
+        options = [("--force", self.force), ("--no-cache", self.no_cache)]
         if kind == "maven":
             options += [("--no-cross", self.no_cross), ("--no-losers", self.no_losers)]
         args += [flag for flag, var in options if var.get()]

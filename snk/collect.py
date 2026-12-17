@@ -1,6 +1,7 @@
 """collect 서브커맨드: 입력 해석 → 수집 → 정규화 → 교차 해석 → 보강 → 반입용 디렉토리 출력."""
 from __future__ import annotations
 
+import contextlib
 import csv
 import re
 import shutil
@@ -12,6 +13,7 @@ from pathlib import Path
 from . import apt, docker, envinfo, gradle, maven, normalize, npm, pypi
 from .common import (GAV, BundlerError, add_repositories, parse_coordinate, HttpClient, Ticker, host_platform_key, load_config, log,
                      select_platforms)
+from .cache import Cache, MavenProxy, cached_maven_get, default_dir, maven_cached
 from .enrich import Enricher, parse_pom_bytes
 from .tools import Toolchain
 
@@ -122,7 +124,7 @@ def missing_files(rels: list[str], repos: list[dict], client: HttpClient) -> dic
 
 
 def missing_coordinates(coords: list[GAV], repos: list[dict], client: HttpClient, source: str = "",
-                        packaging: dict[GAV, str] | None = None) -> dict[GAV, str]:
+                        packaging: dict[GAV, str] | None = None, cache: Cache | None = None) -> dict[GAV, str]:
     """저장소에 없는 것이 확실한 좌표 → 설명('오류:' 로 시작하는 줄들).
 
     packaging 을 주면 POM 을 받아 읽어 좌표의 <packaging> 을 채운다. parent / BOM 처럼 jar 가 없는(pom) 좌표는
@@ -138,10 +140,10 @@ def missing_coordinates(coords: list[GAV], repos: list[dict], client: HttpClient
             for repo in repos:   # 한 곳에라도 있으면 더 묻지 않는다
                 url = repo["url"] + gav.file("pom")
                 if packaging is None:
-                    if client.head(url) != 404:
+                    if (cache and maven_cached(cache, url)) or client.head(url) != 404:
                         return False
                     continue
-                code, body = client.get(url)
+                code, body = cached_maven_get(cache, client, url) if cache else client.get(url)
                 if code == 200 and (info := parse_pom_bytes(body, url)):
                     packaging[gav] = info.packaging
                 if code != 404:
@@ -269,9 +271,16 @@ def pom_literal_gavs(source: str) -> list[GAV]:
 
 def _collect_java(args, cfg: dict, platforms: list[dict], host: str, inputs: list[Path], kinds: list[str],
                   coords: list[GAV], out: Path, work: Path, checker: HttpClient, warnings: list[str],
-                  failed: dict[str, str], chain: Toolchain, pom_only: set[GAV] | None = None):
-    """Maven / Gradle 입력과 단일 좌표를 해석해 stage 에 모으고 보강한다. (stage, origins, enricher) 를 돌려준다."""
+                  failed: dict[str, str], chain: Toolchain, pom_only: set[GAV] | None = None,
+                  cache: Cache | None = None, proxy: MavenProxy | None = None):
+    """Maven / Gradle 입력과 단일 좌표를 해석해 stage 에 모으고 보강한다. (stage, origins, enricher) 를 돌려준다.
+
+    proxy 가 있으면 mvn / gradle 은 저장소 대신 그 주소를 본다 (다운로드 캐시). 직접 확인과 보강은 원래 주소로 한다.
+    """
     repos = cfg["repositories"]
+    tool_repos = proxy.repos(repos) if proxy else repos
+    unmap = proxy.unmap if proxy else (lambda text: text)
+    gradle.proxy_base = proxy.base if proxy else None
     logdir = work / "logs"
     stage = work / "stage"
     stage.mkdir()
@@ -309,9 +318,9 @@ def _collect_java(args, cfg: dict, platforms: list[dict], host: str, inputs: lis
             _copy_sample(proj, out, f"{idx:02d}-{path.parent.name or 'maven'}-maven")
             for plat in platforms:
                 try:
-                    res = maven.resolve_project(pom, work, repos, plat, host, mvn, args.maven_goals, logdir)
+                    res = maven.resolve_project(pom, work, tool_repos, plat, host, mvn, args.maven_goals, logdir)
                 except BundlerError as e:
-                    raise explain_failure(e, path, logdir / f"maven-{plat['key']}.log", repos, checker) from None
+                    raise explain_failure(BundlerError(unmap(str(e))), path, logdir / f"maven-{plat['key']}.log", repos, checker) from None
                 maven_losers |= res.losers
                 roots_for_gradle |= res.direct | res.losers
         else:
@@ -319,9 +328,9 @@ def _collect_java(args, cfg: dict, platforms: list[dict], host: str, inputs: lis
             _copy_sample(proj, out, f"{idx:02d}-{path.parent.name or 'gradle'}-gradle")
             for plat in platforms:
                 try:
-                    gres = gradle.resolve_project(proj, work, repos, plat, host, grd, logdir)
+                    gres = gradle.resolve_project(proj, work, tool_repos, plat, host, grd, logdir)
                 except BundlerError as e:
-                    raise explain_failure(e, path, logdir / f"gradle-project-{plat['key']}.log", repos, checker) from None
+                    raise explain_failure(BundlerError(unmap(str(e))), path, logdir / f"gradle-project-{plat['key']}.log", repos, checker) from None
                 gradle_requested |= gres.requested
                 gradle_selected |= gres.selected
                 roots_for_maven |= gres.direct
@@ -344,14 +353,14 @@ def _collect_java(args, cfg: dict, platforms: list[dict], host: str, inputs: lis
         for plat in platforms:
             tag = f"coords-{plat['key']}"
             if mvn:
-                for gav, why in maven.resolve_coordinates(coords, work, repos, plat, host, mvn, logdir, tag,
+                for gav, why in maven.resolve_coordinates(coords, work, tool_repos, plat, host, mvn, logdir, tag,
                                                           pom_only=pom_only, strict=True).items():
-                    reasons.setdefault(gav, []).append(f"Maven [{plat['key']}]: {why} (로그: {logdir / f'maven-{tag}.log'})")
+                    reasons.setdefault(gav, []).append(f"Maven [{plat['key']}]: {unmap(why)} (로그: {logdir / f'maven-{tag}.log'})")
             if grd:
-                gres = gradle.resolve_coordinates(coords, work, repos, plat, host, grd, logdir, tag,
+                gres = gradle.resolve_coordinates(coords, work, tool_repos, plat, host, grd, logdir, tag,
                                                   pom_only=pom_only, strict=True)
                 for gav, why in gradle.failed_coordinates(gres, coords).items():
-                    reasons.setdefault(gav, []).append(f"Gradle [{plat['key']}]: {why} (로그: {logdir / f'gradle-{tag}.log'})")
+                    reasons.setdefault(gav, []).append(f"Gradle [{plat['key']}]: {unmap(why)} (로그: {logdir / f'gradle-{tag}.log'})")
         for gav, whys in sorted(reasons.items()):
             failed[str(gav)] = (f"오류: 해석하지 못했습니다: {gav}\n"
                                 + "".join(f"{m}\n" for m in missing_dependencies(gav, whys, repos, checker))
@@ -366,13 +375,13 @@ def _collect_java(args, cfg: dict, platforms: list[dict], host: str, inputs: lis
         no_jar = {g for g in have if not any(f.endswith((".jar", ".aar", ".war")) for f in have[g])}
         if roots_for_gradle:
             if grd:
-                gradle.resolve_coordinates(sorted(roots_for_gradle), work, repos, None, host, grd, logdir, "cross",
+                gradle.resolve_coordinates(sorted(roots_for_gradle), work, tool_repos, None, host, grd, logdir, "cross",
                                            pom_only=roots_for_gradle & no_jar)
             else:
                 warnings.append("gradle 이 없어 Gradle 소비자용 교차 해석을 건너뛰었습니다.")
         if roots_for_maven:
             if mvn:
-                maven.resolve_coordinates(sorted(roots_for_maven), work, repos, None, host, mvn, logdir, "cross",
+                maven.resolve_coordinates(sorted(roots_for_maven), work, tool_repos, None, host, mvn, logdir, "cross",
                                           pom_only=roots_for_maven & no_jar)
             else:
                 warnings.append("mvn 이 없어 Maven 소비자용 교차 해석을 건너뛰었습니다.")
@@ -389,7 +398,7 @@ def _collect_java(args, cfg: dict, platforms: list[dict], host: str, inputs: lis
     client = HttpClient(no_proxy=args.no_proxy)
     log.info("보강 시작: GAV %d개", len(seeds))
     enricher = Enricher(stage, repos, client, platforms, cfg["native_hints"], origins,
-                        with_sources=False, workers=args.workers).run(seeds)
+                        with_sources=False, workers=args.workers, cache=cache).run(seeds)
 
     if snapshots:
         warnings.append(f"SNAPSHOT 버전 {len(snapshots)}개는 반입 대상에서 제외했습니다: " + ", ".join(sorted(snapshots)[:5]))
@@ -440,6 +449,7 @@ def run(args) -> int:
 
     # 직접 적은 것이 저장소에 있는지 먼저 확인한다. 없는 것은 빼고 나머지를 받는다 (모두 없으면 받지 않고 끝낸다).
     checker = HttpClient(no_proxy=args.no_proxy, timeout=20, retries=1)
+    cache = Cache(None if getattr(args, "no_cache", False) else (getattr(args, "cache_dir", None) or default_dir()))
     if coords or by_kind("maven", "gradle"):
         check_extra_repositories(added, checker)
     failed: dict[str, str] = {}   # 받지 못한 것 → 설명('오류:' 줄들). 끝에 모아 보여 준다.
@@ -448,9 +458,9 @@ def run(args) -> int:
         apt_cfg = apt.apt_settings(cfg)
         apt_plan = apt.plan(apt_specs, apt.release_codename(getattr(args, "ubuntu_release", None), apt_cfg["default_release"]),
                             platforms, apt_cfg, HttpClient(no_proxy=args.no_proxy),
-                            bool(getattr(args, "apt_recommends", False)))
+                            bool(getattr(args, "apt_recommends", False)), cache=cache)
     coord_packaging: dict[GAV, str] = {}
-    checks = [(missing_coordinates(coords, repos, checker, packaging=coord_packaging), "찾아본 저장소: " + ", ".join(r["id"] for r in repos)),
+    checks = [(missing_coordinates(coords, repos, checker, packaging=coord_packaging, cache=cache), "찾아본 저장소: " + ", ".join(r["id"] for r in repos)),
               (npm.check_specs(npm_specs, npm_registry, checker), f"찾아본 npm 저장소: {npm_registry}"),
               (pypi.check_specs(pypi_specs, pypi_index, checker), f"찾아본 PyPI 색인: {pypi_index}"),
               (docker.check_refs(images, args.no_proxy), ""),
@@ -505,10 +515,13 @@ def run(args) -> int:
     # ---- Maven / Gradle
     java_inputs = by_kind("maven", "gradle")
     if java_inputs or coords:
-        stage, origins, enricher = _collect_java(args, cfg, platforms, host, java_inputs,
-                                                 [k for k in kinds if k in ("maven", "gradle")], coords, out, work,
-                                                 checker, warnings, failed, chain,
-                                                 pom_only={g for g, p in coord_packaging.items() if p == "pom"})
+        proxy = MavenProxy(cache, HttpClient(no_proxy=args.no_proxy)) if cache.enabled else None
+        with proxy or contextlib.nullcontext():
+            stage, origins, enricher = _collect_java(args, cfg, platforms, host, java_inputs,
+                                                     [k for k in kinds if k in ("maven", "gradle")], coords, out, work,
+                                                     checker, warnings, failed, chain,
+                                                     pom_only={g for g, p in coord_packaging.items() if p == "pom"},
+                                                     cache=cache, proxy=proxy)
         for rel, text in coord_files.items():   # 좌표에 적은 classifier / type 파일
             if not enricher.fetch(rel, "classifier"):
                 failed[text] = f"오류: {text} - {rel.rsplit('/', 1)[-1]} 를 받지 못했습니다"
@@ -532,7 +545,7 @@ def run(args) -> int:
     if by_kind("npm") or npm_specs:
         count, warns, probs, npm_failed = npm.collect(by_kind("npm"), npm_specs, out, work, npm_registry, platforms,
                                                       lambda: chain.program("npm", args.npm_cmd), client,
-                                                      args.workers, args.no_proxy)
+                                                      args.workers, args.no_proxy, cache=cache)
         failed.update(npm_failed)
         warnings += warns
         problems += probs
@@ -546,11 +559,11 @@ def run(args) -> int:
     if apt_plan and apt_specs:
         failed.update(apt_plan.failed)
         warnings += apt_plan.warnings
-        count, probs = apt.collect(apt_plan, out, HttpClient(no_proxy=args.no_proxy), args.workers)
+        count, probs = apt.collect(apt_plan, out, HttpClient(no_proxy=args.no_proxy), args.workers, cache=cache)
         problems += probs
         section("_apt", f"Ubuntu 패키지 {count}개 (Ubuntu {apt_plan.release}, {', '.join(apt_plan.arches)})")
     if images:
-        count, warns = docker.collect(images, out, work, platforms, args.no_proxy, args.workers)
+        count, warns = docker.collect(images, out, work, platforms, args.no_proxy, args.workers, cache=cache)
         warnings += warns
         section("_docker", f"Docker 이미지 {count}개 ({', '.join(docker.wanted_platforms(platforms))})")
 
@@ -560,6 +573,8 @@ def run(args) -> int:
         w.writerow(["path", "size", "origin"])
         w.writerows(rows)
     report += [f"자동으로 받아 둔 도구 사용: {t}" for t in dict.fromkeys(chain.used)]
+    if cache.summary():
+        report.append(cache.summary())
     report += [f"[경고] {w}" for w in warnings]
     report += [f"[문제] {p}" for p in problems]
     if failed:
