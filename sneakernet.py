@@ -65,6 +65,9 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--no-losers", action="store_true", help="충돌로 탈락한 버전의 POM/jar 를 수집하지 않음")
     c.add_argument("--no-proxy", action="store_true", help="환경 변수의 HTTP 프록시를 무시")
     c.add_argument("--workers", type=int, default=8, help="보강 단계 동시 다운로드 수 (기본 8)")
+    c.add_argument("--cache-dir", help="다운로드 캐시 위치 (기본 %%LOCALAPPDATA%%\\sneakernet\\cache). "
+                                       "전에 받은 파일은 여기서 가져와 다시 받지 않는다")
+    c.add_argument("--no-cache", action="store_true", help="다운로드 캐시를 쓰지 않음 (모두 새로 받고 캐시에 넣지도 않음)")
     c.add_argument("--work-dir", help="작업 디렉토리 지정 (지정하면 삭제하지 않고 로그를 남김)")
     c.add_argument("--keep-work", action="store_true", help="작업 디렉토리를 삭제하지 않음")
     c.add_argument("--force", action="store_true", help="출력 디렉토리가 비어 있지 않으면 삭제 후 다시 만듦")

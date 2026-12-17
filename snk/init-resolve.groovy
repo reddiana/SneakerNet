@@ -6,6 +6,8 @@
 //   bundler.out      결과 파일을 쓸 디렉토리
 //   bundler.repo.N   빌드에 저장소가 하나도 선언되지 않았을 때 쓸 기본 저장소 URL (N = 0, 1, 2 ...)
 //   bundler.extra.N  사용자가 추가한 저장소 URL. 빌드가 저장소를 선언했어도 뒤에 덧붙인다 (bundler.repo 에도 들어 있다)
+//   bundler.proxy    다운로드 캐시 프록시 주소 (http://127.0.0.1:<포트>/). 빌드에 적힌 http(s) Maven 저장소도
+//                    <프록시>/<scheme>/<host>/<path> 로 바꿔 캐시를 거치게 한다 (로그인이 필요한 저장소는 그대로 둔다)
 // 출력 파일(bundler.out 아래):
 //   gradle-requested.txt   요청된(탈락했을 수도 있는) 모든 g:a:v
 //   gradle-direct.txt      각 configuration 루트의 직접 의존성(해석 결과 g:a:v)
@@ -16,6 +18,7 @@
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.gradle.api.artifacts.component.ModuleComponentSelector
 import org.gradle.api.artifacts.dsl.RepositoryHandler
+import org.gradle.api.artifacts.repositories.MavenArtifactRepository
 import org.gradle.api.artifacts.result.ResolvedDependencyResult
 import org.gradle.api.artifacts.result.UnresolvedDependencyResult
 
@@ -41,6 +44,24 @@ def addUrls = { RepositoryHandler handler, List urls, String name ->
         }
     }
 }
+def proxyBase = System.getProperty('bundler.proxy')
+def proxify = { RepositoryHandler handler ->
+    if (!proxyBase) return
+    handler.withType(MavenArtifactRepository).configureEach { MavenArtifactRepository r ->
+        try {
+            def u = r.url
+            if (u == null || !(u.scheme in ['http', 'https']) || u.toString().startsWith(proxyBase)) return
+            // getCredentials() 는 부르기만 해도 로그인 정보를 쓰는 저장소가 되므로 내부 속성으로 본다
+            def creds = null
+            try { creds = r.configuredCredentials?.getOrNull() } catch (Throwable ignored) { }
+            if (creds != null) return
+            r.url = proxyBase + u.scheme + '/' + u.toString().substring(u.scheme.length() + 3)
+            r.allowInsecureProtocol = true
+        } catch (Throwable t) {
+            logger.info("[bundler] 저장소 ${r.name} 은(는) 캐시를 거치지 않습니다: ${t.message}")
+        }
+    }
+}
 def addRepos = { RepositoryHandler handler -> addUrls(handler, repoUrls, 'bundler') }
 def addExtra = { RepositoryHandler handler -> addUrls(handler, extraUrls, 'bundlerExtra') }
 
@@ -57,12 +78,14 @@ def state = [drmHasRepos: false]
 gradle.settingsEvaluated { settings ->
     try {
         def pm = settings.pluginManagement.repositories
+        proxify(pm)
         if (pm.isEmpty()) addRepos(pm) else addExtra(pm)
     } catch (Throwable t) {
         logger.warn("[bundler] pluginManagement 저장소 설정 실패: ${t.message}")
     }
     try {
         def drm = settings.dependencyResolutionManagement.repositories
+        proxify(drm)
         state.drmHasRepos = !drm.isEmpty()
         if (state.drmHasRepos) addExtra(drm)
     } catch (Throwable ignored) {
@@ -70,6 +93,8 @@ gradle.settingsEvaluated { settings ->
 }
 
 gradle.allprojects { project ->
+    proxify(project.buildscript.repositories)
+    proxify(project.repositories)
     addExtra(project.buildscript.repositories)   // buildscript 의 classpath 는 afterEvaluate 보다 먼저 해석된다
     project.afterEvaluate {
         try {

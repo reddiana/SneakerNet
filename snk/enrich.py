@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 from html.entities import name2codepoint
 from pathlib import Path
 
+from .cache import Cache, maven_cacheable
 from .common import GAV, BundlerError, HttpClient, Ticker, file_matches_platforms, log, sha1_hex
 
 # POM <packaging> → 대표 아티팩트 확장자 (None 이면 파일 없음)
@@ -137,8 +138,12 @@ def module_files(path: Path, with_sources: bool = False) -> list[str]:
 
 class Enricher:
     def __init__(self, stage: Path, repos: list[dict], client: HttpClient, platforms: list[dict],
-                 hints: list[dict], origins: dict[str, str], *, with_sources: bool = False, workers: int = 8):
+                 hints: list[dict], origins: dict[str, str], *, with_sources: bool = False, workers: int = 8,
+                 cache: Cache | None = None):
         self.stage = stage
+        self.cache = cache
+        # 없는 파일 기록은 저장소 목록마다 따로 둔다 (저장소를 더하면 다시 묻는다)
+        self.missing_tag = sha1_hex("\n".join(r["url"] for r in repos).encode("utf-8"))[:12]
         self.repos = repos
         self.client = client
         self.platforms = platforms
@@ -172,6 +177,20 @@ class Enricher:
             if rel in self.missing:
                 return False
         errors: list[str] = []
+        cache_missing = bool(self.cache and self.cache.enabled and maven_cacheable(self.repos[0]["url"] + rel)) \
+            if self.repos else False
+        if cache_missing and self.cache.known_missing(f"{self.missing_tag}/{rel}"):   # 얼마 전 모든 저장소에 없던 파일 (classifier, .module 등)
+            with self.lock:
+                self.missing.add(rel)
+            return False
+        if self.cache and self.cache.enabled:   # 전에 받아 둔 것 (어느 저장소의 것이든 먼저 본다)
+            for repo in self.repos:
+                if maven_cacheable(repo["url"] + rel) and \
+                        self.cache.copy_to("maven", self.cache.url_key(repo["url"] + rel), dest):
+                    with self.lock:
+                        self.origins[rel] = f"enrich:{repo['id']}"
+                        self.counts[kind] += 1
+                    return True
         for repo in self.repos:
             url = repo["url"] + rel
             try:
@@ -189,10 +208,14 @@ class Enricher:
             tmp = dest.with_name(f".{dest.name}.{threading.get_ident()}.part")
             tmp.write_bytes(data)
             os.replace(tmp, dest)
+            if self.cache and maven_cacheable(url):
+                self.cache.put("maven", self.cache.url_key(url), data)
             with self.lock:
                 self.origins[rel] = f"enrich:{repo['id']}"
                 self.counts[kind] += 1
             return True
+        if cache_missing and not errors:   # 모든 저장소가 404 일 때만 (접속 실패는 기억하지 않는다)
+            self.cache.mark_missing(f"{self.missing_tag}/{rel}")
         with self.lock:
             self.missing.add(rel)
             if errors:

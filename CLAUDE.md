@@ -88,6 +88,7 @@ Ubuntu 패키지(.deb)도 받아 apt hosted 저장소에 올린다 (2026-12-03 �
     0.6.1 = Gradle 이 지원하지 않는 새 JDK 면 JDK 17 로 다시 실행.
     0.6.2 = Step 탭 세로 스크롤 (advanced options 가 창 밖으로 나가던 것).
     0.6.3 = mvn / gradle / npm 을 창 없이 실행 (창이 닫히면 0xC000013A 로 죽던 것).
+    0.7.0 = 다운로드 캐시.
   - 고른 탭은 칠해서 보인다 (종류 탭 파랑, Step 탭 초록, 흰 굵은 글씨. 2026-12-01 사용자 요구, `_tab_styles`).
 
 ## 구조
@@ -115,6 +116,12 @@ Ubuntu 패키지(.deb)도 받아 apt hosted 저장소에 올린다 (2026-12-03 �
   (2026-12-01 사용자 요구, `upload.check_nexus` / `check_docker`). 업로드 권한은 확인하지 못한다. "401 이 아니면 로그인 성공"은
   Nexus 가 틀린 계정에 401 을 준다는 전제이며 **실제 Nexus 로는 아직 확인하지 않았다** (가짜 서버로만 시험).
   실제 업로드의 `preflight` 는 예전대로 목록 조회가 401/403 이면 경고만 한다.
+- 다운로드 캐시 (2026-12-17 사용자 요구: 전에 받은 모듈을 다시 받느라 오래 걸린다). `snk/cache.py`, 명세 3.12.
+  `%LOCALAPPDATA%\sneakernet\cache` (`--cache-dir`, 끄기 `--no-cache`, GUI 고급 옵션 `Download everything again`).
+  반입 폴더에는 이번 것만 들어가야 해서 캐시를 m2 / gradle-home 으로 쓰지 않고, mvn / gradle 은 127.0.0.1 의
+  캐시 프록시(`MavenProxy`)를 저장소로 본다. 빌드 파일에 적힌 저장소도 init script 의 `proxify` 가 프록시로 바꾼다.
+  404 는 캐시하지 않는다. pom.xml 의 `<repositories>` 는 프록시를 거치지 않는다. PyPI 는 pip 자체 캐시. 위치·기본값·GUI 는 내가 정했다.
+  테스트는 `tests/__init__.py` 가 프로세스마다 빈 캐시(`SNEAKERNET_CACHE_DIR`)를 준다.
 - `repos.json` 저장소, 플랫폼, `native_hints`, `tools`(기본 버전과 받는 곳) 설정. `npm_registry`, `pypi_index`, 플랫폼별 `pip_platforms` / `docker_platform` 도 여기 있다.
 - `docs/specification.md` 기능 동작 명세 (2026-12-01 사용자 요청). 동작을 바꾸면 함께 고친다.
 - `docs/user-guide/SneakerNet-사용-안내.md` 동료용 사용 안내, md 한 파일 + `images/` (2026-12-04 사용자 요청, 폐쇄망 Obsidian 에 올려 공유). 그림(`images/*.svg`)은

@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import envinfo
+from .cache import Cache
 from .common import BundlerError, HttpClient, Ticker, log
 
 INFO_FILE = "sneakernet-apt.json"
@@ -246,7 +247,7 @@ def _get(client: HttpClient, url: str) -> bytes:
     return body
 
 
-def load_index(client: HttpClient, settings: dict, release: str, arch: str) -> Index:
+def load_index(client: HttpClient, settings: dict, release: str, arch: str, cache: Cache | None = None) -> Index:
     mirror = mirror_for(arch, settings)
     index = Index(release, arch)
     for pocket in settings["pockets"]:
@@ -268,10 +269,17 @@ def load_index(client: HttpClient, settings: dict, release: str, arch: str) -> I
             rel = f"{comp}/binary-{arch}/Packages.xz"
             if rel not in sums:
                 continue   # 이 포켓에 없는 구성 요소
-            log.info("Ubuntu 색인 받는 중: %s %s (%.1f MiB)", suite, rel, sums[rel][1] / 1048576)
-            data = _get(client, f"{mirror}dists/{suite}/{rel}")
-            if hashlib.sha256(data).hexdigest() != sums[rel][0]:
-                raise BundlerError(f"Ubuntu 색인의 체크섬이 Release 와 다릅니다: {mirror}dists/{suite}/{rel}")
+            # 색인은 Release 에 적힌 SHA256 으로 찾는다 (Release 는 매번 새로 받으므로 색인이 바뀌면 다시 받는다)
+            data = cache.read("apt", _sha_key(sums[rel][0])) if cache else None
+            if data is None or hashlib.sha256(data).hexdigest() != sums[rel][0]:
+                log.info("Ubuntu 색인 받는 중: %s %s (%.1f MiB)", suite, rel, sums[rel][1] / 1048576)
+                data = _get(client, f"{mirror}dists/{suite}/{rel}")
+                if hashlib.sha256(data).hexdigest() != sums[rel][0]:
+                    raise BundlerError(f"Ubuntu 색인의 체크섬이 Release 와 다릅니다: {mirror}dists/{suite}/{rel}")
+                if cache:
+                    cache.put("apt", _sha_key(sums[rel][0]), data)
+            else:
+                log.info("Ubuntu 색인: %s %s (다운로드 캐시)", suite, rel)
             index.add(parse_packages(lzma.decompress(data).decode("utf-8", errors="replace"), mirror))
     log.info("Ubuntu %s %s 색인: 패키지 %d개", release, arch, len(index.packages))
     return index
@@ -361,7 +369,7 @@ def resolve(index: Index, specs: list[tuple[str, str | None]], recommends: bool)
 
 
 def plan(specs: list[str], release: str, platforms: list[dict], settings: dict, client: HttpClient,
-         recommends: bool) -> Plan:
+         recommends: bool, cache: Cache | None = None) -> Plan:
     """색인을 받아 받을 .deb 목록을 정한다 (아직 받지 않는다)."""
     parsed = [parse_spec(s) for s in specs]
     arches = target_arches(platforms)
@@ -371,7 +379,7 @@ def plan(specs: list[str], release: str, platforms: list[dict], settings: dict, 
     result = Plan(release, arches)
     per_arch_missing: dict[str, list[str]] = {}
     for arch in arches:
-        index = load_index(client, settings, release, arch)
+        index = load_index(client, settings, release, arch, cache)
         packages, missing, failed = resolve(index, parsed, recommends)
         result.packages.update(packages)
         for spec, text in missing.items():
@@ -389,8 +397,14 @@ def plan(specs: list[str], release: str, platforms: list[dict], settings: dict, 
 
 # --------------------------------------------------------------------------- 다운로드
 
-def _download(client: HttpClient, pkg: Package, target: Path) -> None:
+def _sha_key(sha256: str) -> str:
+    return f"sha256/{sha256[:2]}/{sha256}"
+
+
+def _download(client: HttpClient, pkg: Package, target: Path, cache: Cache | None = None) -> None:
     url = pkg.mirror + pkg.filename
+    if cache and pkg.sha256 and cache.copy_to("apt", _sha_key(pkg.sha256), target):
+        return
     for attempt in range(3):
         digest = hashlib.sha256()
         try:
@@ -408,10 +422,13 @@ def _download(client: HttpClient, pkg: Package, target: Path) -> None:
             if attempt == 2:
                 raise BundlerError(f"체크섬이 색인과 다릅니다: {url}")
             continue
+        if cache and pkg.sha256:
+            cache.put_file("apt", _sha_key(pkg.sha256), target)
         return
 
 
-def collect(the_plan: Plan, out: Path, client: HttpClient, workers: int) -> tuple[int, list[str]]:
+def collect(the_plan: Plan, out: Path, client: HttpClient, workers: int,
+            cache: Cache | None = None) -> tuple[int, list[str]]:
     """out/_apt 에 .deb 를 받는다. (파일 수, 문제) 를 돌려준다."""
     dest = out / "_apt"
     dest.mkdir(parents=True, exist_ok=True)
@@ -423,7 +440,7 @@ def collect(the_plan: Plan, out: Path, client: HttpClient, workers: int) -> tupl
 
     def fetch(pkg: Package) -> None:
         try:
-            _download(client, pkg, dest / pkg.filename.rsplit("/", 1)[-1])
+            _download(client, pkg, dest / pkg.filename.rsplit("/", 1)[-1], cache)
         except BundlerError as e:
             problems.append(str(e))
         finally:

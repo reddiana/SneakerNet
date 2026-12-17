@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="909" viewBox="0 0 900 909">
 <rect x="0.5" y="0.5" width="899" height="908" rx="0" fill="#f0f0f0" stroke="none" stroke-width="1"/>
-<text x="560" y="22" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Version 0.6.2 (build e9550d0, 2026-12-14 + local changes)</text>
+<text x="561" y="22" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Version 0.7.0 (build 6c1043c, 2026-12-16 + local changes)</text>
 <text x="12" y="22" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">First choose what you want to bring into the air-gapped network, then follow its steps from left to right.</text>
 <rect x="8.5" y="57.5" width="883" height="642" rx="0" fill="#f0f0f0" stroke="#b6bcc6" stroke-width="1"/>
 <rect x="10.5" y="33.5" width="124" height="24" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
@@ -23,8 +23,8 @@
 <text x="30" y="157" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Python is needed on this PC.</text>
 <text x="30" y="188" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Downloaded folder</text>
 <rect x="143.5" y="173.5" width="629" height="20" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c1497129574128"><rect x="143" y="173" width="626" height="21"/></clipPath>
-<g clip-path="url(#c1497129574128)">
+<clipPath id="c2967209008880"><rect x="143" y="173" width="626" height="21"/></clipPath>
+<g clip-path="url(#c2967209008880)">
 <text x="147" y="188" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">D:\sneakernet-2026-12-04_101500-transfer\bundle</text>
 </g>
 <rect x="779.5" y="171.5" width="86" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
@@ -33,29 +33,29 @@
 <text x="143" y="226" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">this program.</text>
 <text x="30" y="255" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Nexus address</text>
 <rect x="143.5" y="240.5" width="629" height="20" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c1497129574288"><rect x="143" y="240" width="626" height="21"/></clipPath>
-<g clip-path="url(#c1497129574288)">
+<clipPath id="c2967209009040"><rect x="143" y="240" width="626" height="21"/></clipPath>
+<g clip-path="url(#c2967209009040)">
 <text x="147" y="255" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">http://nexus.mycompany.local:8081</text>
 </g>
 <text x="143" y="278" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Web address of your Nexus 3 server, for example http://nexus.mycompany.local:8081</text>
 <text x="30" y="307" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">User name</text>
 <rect x="143.5" y="292.5" width="629" height="20" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c1497128926336"><rect x="143" y="292" width="626" height="21"/></clipPath>
-<g clip-path="url(#c1497128926336)">
+<clipPath id="c2967208361088"><rect x="143" y="292" width="626" height="21"/></clipPath>
+<g clip-path="url(#c2967208361088)">
 <text x="147" y="307" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">deployer</text>
 </g>
 <text x="143" y="330" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Nexus account that may use the repository below. Leave empty if no login is needed.</text>
 <text x="30" y="359" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Password</text>
 <rect x="143.5" y="344.5" width="629" height="20" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c1497129883216"><rect x="143" y="344" width="626" height="21"/></clipPath>
-<g clip-path="url(#c1497129883216)">
+<clipPath id="c2967209335120"><rect x="143" y="344" width="626" height="21"/></clipPath>
+<g clip-path="url(#c2967209335120)">
 <text x="147" y="359" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">********</text>
 </g>
 <text x="143" y="382" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Never saved; type it each time. The other fields are remembered on this PC.</text>
 <text x="30" y="411" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">npm repository</text>
 <rect x="143.5" y="396.5" width="629" height="20" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c1497129883600"><rect x="143" y="396" width="626" height="21"/></clipPath>
-<g clip-path="url(#c1497129883600)">
+<clipPath id="c2967209335504"><rect x="143" y="396" width="626" height="21"/></clipPath>
+<g clip-path="url(#c2967209335504)">
 <text x="147" y="411" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">npm-hosted</text>
 </g>
 <text x="143" y="434" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Name of a repository of type "npm (hosted)" that already exists in Nexus.</text>

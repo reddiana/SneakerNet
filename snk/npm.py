@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Callable
 from urllib.parse import quote, urlsplit
 
+from .cache import Cache
 from .common import NO_WINDOW, BundlerError, HttpClient, log, log_tail, run_cmd, version_key
 
 _SPEC_RE = re.compile(r"^(@[^/@\s]+/[^/@\s]+|[^/@\s]+)(?:@(\S+))?$")
@@ -153,7 +154,7 @@ def _intact(data: bytes, integrity: str | None) -> bool:
 
 def collect(inputs: list[Path], specs: list[tuple[str, str]], out: Path, work: Path, registry: str,
             platforms: list[dict], locate_npm: Callable[[], str], client: HttpClient, workers: int,
-            no_proxy: bool = False) -> tuple[int, list[str], list[str], dict[str, str]]:
+            no_proxy: bool = False, cache: Cache | None = None) -> tuple[int, list[str], list[str], dict[str, str]]:
     """out/_npm 에 tarball 을 모은다. (파일 수, 경고, 문제, 받지 못한 패키지 → 설명) 을 돌려준다.
 
     이름@버전으로 적은 패키지는 하나씩 따로 해석한다. 한 package.json 에 모으면 같은 패키지의 다른 메이저 버전끼리
@@ -251,6 +252,12 @@ def collect(inputs: list[Path], specs: list[tuple[str, str]], out: Path, work: P
     def fetch(entry: dict) -> str | None:
         url = entry["resolved"]
         target = dest / entry["name"] / Path(urlsplit(url).path).name
+        key = cache.url_key(url) if cache and entry.get("integrity") and not urlsplit(url).query else None
+        body = cache.read("npm", key) if key else None   # tarball 은 integrity 로 같은 것인지 확인한다
+        if body is not None and _intact(body, entry.get("integrity")):
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(body)
+            return None
         try:
             code, body = client.get(url)
         except BundlerError as e:
@@ -261,6 +268,8 @@ def collect(inputs: list[Path], specs: list[tuple[str, str]], out: Path, work: P
             return f"npm {entry['name']}@{entry.get('version')}: 체크섬이 맞지 않습니다 ({url})"
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(body)
+        if key:
+            cache.put("npm", key, body)
         return None
 
     log.info("npm 다운로드: 파일 %d개", len(jobs))
