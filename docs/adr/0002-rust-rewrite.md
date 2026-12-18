@@ -107,6 +107,25 @@ Rust 실행 파일이 `python/` 을 대신한다. 실행 파일 크기는 첫 �
 
 - Rust stable, 대상 `x86_64-pc-windows-gnu`. Visual Studio Build Tools(수 GB, 회사 라이선스 확인 필요)가 없어도
   rustup 이 링커를 함께 설치한다. 이 PC 에는 2026-12-18 현재 Rust 가 없다.
-- HTTP 는 rustls 계열을 써서 OpenSSL DLL 을 넣지 않는다. 회사 SSL 검사 대비로 Windows 인증서 저장소를 읽는다 (지금 Python 과 같은 동작).
+- HTTP 는 `ureq` 2 + `native-tls`(Windows 의 schannel)다. OpenSSL DLL 이 없고, Windows 인증서 저장소를 쓰므로
+  회사 SSL 검사 인증서도 Python 처럼 믿는다. rustls 는 ring / aws-lc 가 C 컴파일러를 요구해 이 PC 에서 빌드되지 않는다.
+  `schannel` 0.1.28+ / `windows-sys` 0.61 은 GNU 툴체인에서 dlltool + 어셈블러(as)를 요구해 역시 빌드되지 않아,
+  `native-tls = "=0.2.12"`, `schannel 0.1.27`(Cargo.lock), `windows-sys 0.59`(미리 만든 import 라이브러리)로 고정했다.
 - GUI 라이브러리는 3단계 전에 크기와 한글 표시를 시제품으로 보고 정한다 (후보: egui, Win32 직접).
 - 소스는 이 저장소의 `rust/` 에 둔다.
+
+## 진행
+
+### 1단계 upload (2026-12-18, `rust/`)
+
+- Maven, npm, PyPI, apt, Docker 업로드와 시험 실행(`--dry-run`)을 모두 옮겼다. 인자, 출력 문구, 보고서 JSON 은 Python 판과 같다.
+  버전은 빌드할 때 `snk/__init__.py` 의 `__version__` 을, 커밋은 git 을 읽어 넣는다 (`rust/build.rs`).
+  upload 밖의 명령(collect, verify)은 "아직 없습니다" 로 끝난다 (종료 코드 2).
+- `SNEAKERNET_CLI=rust/target/release/sneakernet.exe SNEAKERNET_CLI_COMMANDS=upload python run_tests.py` 로
+  전체 101개가 통과한다 (업로드를 부르는 test_pipeline / test_packages / test_apt / test_cache 포함). Rust 단위 테스트 8개.
+- 릴리스 exe 0.93 MB, zip 압축 0.48 MB (동봉 Python 19.9 MB). DLL 없이 단독 실행되고, 실제 HTTPS(repo1.maven.org)에 접속됐다.
+- Python 판과 다른 점 (알고 둔 것):
+  - 프록시: 환경 변수(`HTTP_PROXY` 등)만 읽는다. Python urllib 은 환경 변수가 없으면 Windows 인터넷 옵션의 프록시도 읽는다.
+  - 끝내 실패한 요청의 이유 문구 (`HTTP 500 <본문>` / 연결 오류는 ureq 의 영어 문구). 테스트는 앞부분만 본다.
+  - 실행 환경 줄: Python 줄 대신 `실행 파일: <경로>`, 첫 줄 끝에 `Rust 판`.
+- **남은 확인**: 폐쇄망 PC 에서 백신·보안 프로그램이 exe 를 막지 않는지, 실제 Nexus 에 올라가는지 (사용자).

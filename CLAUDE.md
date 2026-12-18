@@ -126,6 +126,8 @@ Ubuntu 패키지(.deb)도 받아 apt hosted 저장소에 올린다 (2026-12-03 �
   캐시 프록시(`MavenProxy`)를 저장소로 본다. 빌드 파일에 적힌 저장소도 init script 의 `proxify` 가 프록시로 바꾼다.
   404 는 캐시하지 않는다. pom.xml 의 `<repositories>` 는 프록시를 거치지 않는다. PyPI 는 pip 자체 캐시. 위치·기본값·GUI 는 내가 정했다.
   테스트는 `tests/__init__.py` 가 프로세스마다 빈 캐시(`SNEAKERNET_CACHE_DIR`)를 준다.
+- `rust/` Rust 판 CLI (ADR 0002). 지금은 upload 만: `main.rs`(인자, 오류, 실행 환경), `upload.rs`, `npm.rs`, `docker.rs`,
+  `http.rs`(재시도 규칙은 `common.HttpClient` 와 같다), `tar.rs`, `envinfo.rs`. Python 판을 고치면 Rust 판도 같이 고친다.
 - `repos.json` 저장소, 플랫폼, `native_hints`, `tools`(기본 버전과 받는 곳) 설정. `npm_registry`, `pypi_index`, 플랫폼별 `pip_platforms` / `docker_platform` 도 여기 있다.
 - `docs/specification.md` 기능 동작 명세 (2026-12-01 사용자 요청). 동작을 바꾸면 함께 고친다.
 - `docs/user-guide/SneakerNet-사용-안내.md` 동료용 사용 안내, md 한 파일 + `images/` (2026-12-04 사용자 요청, 폐쇄망 Obsidian 에 올려 공유). 그림(`images/*.svg`)은
@@ -252,4 +254,10 @@ python -m unittest discover -s tests -t .   # 차례로 약 7.5분
 - Rust (2026-12-18 winget 으로 rustup 설치, 툴체인 `stable-x86_64-pc-windows-gnu`, rustc 1.100.1). rustup 이 스스로 1.29.4 로
   업데이트한 뒤 `%USERPROFILE%\.cargo\bin` 의 프록시 exe(cargo, rustup 등)가 시작하자마자 멈추고 종료도 되지 않는다
   (CPU 0, 원인 미확인. 회사 보안 프로그램으로 추정). `%USERPROFILE%\.rustup\toolchains\stable-x86_64-pc-windows-gnu\bin`
-  을 PATH 앞에 두고 cargo / rustc 를 직접 부르면 빌드된다.
+  을 PATH 앞에 두고 cargo / rustc 를 직접 부르면 빌드된다. clippy 는 `cargo clippy` 대신 그 폴더의 `cargo-clippy.exe clippy`.
+  `native-tls` / `schannel` / `windows-sys` 를 올리면 dlltool + 어셈블러가 필요해져 빌드가 깨진다 (ADR 0002 "도구").
+```bash
+export PATH="$HOME/.rustup/toolchains/stable-x86_64-pc-windows-gnu/bin:$PATH"
+(cd rust && cargo build --release && cargo test)
+SNEAKERNET_CLI="$PWD/rust/target/release/sneakernet.exe" SNEAKERNET_CLI_COMMANDS=upload python run_tests.py
+```
