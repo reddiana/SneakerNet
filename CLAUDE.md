@@ -249,3 +249,7 @@ python -m unittest discover -s tests -t .   # 차례로 약 7.5분
 - Nexus는 폐쇄망에만 있다. upload/verify/빌드 결과는 사용자가 알려 줘야 하고, GUI를 고치면 zip을 다시 만들어 반입해야 반영된다.
 - 이 PC의 기본 `JAVA_HOME`은 사용자 변수로 JDK 17(`%USERPROFILE%\.jdks\azul-17.0.18`)이다 (시스템 변수는 JDK 11).
 - GUI를 고친 뒤에는 떠 있는 창을 닫고 다시 열어야 반영된다.
+- Rust (2026-12-18 winget 으로 rustup 설치, 툴체인 `stable-x86_64-pc-windows-gnu`, rustc 1.100.1). rustup 이 스스로 1.29.4 로
+  업데이트한 뒤 `%USERPROFILE%\.cargo\bin` 의 프록시 exe(cargo, rustup 등)가 시작하자마자 멈추고 종료도 되지 않는다
+  (CPU 0, 원인 미확인. 회사 보안 프로그램으로 추정). `%USERPROFILE%\.rustup\toolchains\stable-x86_64-pc-windows-gnu\bin`
+  을 PATH 앞에 두고 cargo / rustc 를 직접 부르면 빌드된다.
