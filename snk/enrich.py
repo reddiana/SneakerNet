@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import fnmatch
 import json
-import os
 import re
 import threading
 import xml.etree.ElementTree as ET
@@ -21,7 +20,7 @@ from html.entities import name2codepoint
 from pathlib import Path
 
 from .cache import Cache, maven_cacheable
-from .common import GAV, BundlerError, HttpClient, Ticker, file_matches_platforms, log, sha1_hex
+from .common import GAV, BundlerError, HttpClient, Ticker, file_matches_platforms, log, replace_file, sha1_hex
 
 # POM <packaging> → 대표 아티팩트 확장자 (None 이면 파일 없음)
 _PACKAGING_EXT = {
@@ -152,6 +151,7 @@ class Enricher:
         self.with_sources = with_sources
         self.workers = workers
         self.lock = threading.Lock()
+        self.file_locks: dict[str, threading.Lock] = {}   # 같은 파일(공유 parent POM 등)을 두 스레드가 동시에 받지 않도록
         self.missing: set[str] = set()
         self.seen: set[GAV] = set()
         self.counts: Counter = Counter()
@@ -176,6 +176,16 @@ class Enricher:
         with self.lock:
             if rel in self.missing:
                 return False
+            file_lock = self.file_locks.setdefault(rel, threading.Lock())
+        with file_lock:   # 먼저 잡은 스레드가 받는 동안 기다렸다가 그 결과를 쓴다
+            if dest.exists():
+                return True
+            with self.lock:
+                if rel in self.missing:
+                    return False
+            return self._download(rel, kind, dest)
+
+    def _download(self, rel: str, kind: str, dest: Path) -> bool:
         errors: list[str] = []
         cache_missing = bool(self.cache and self.cache.enabled and maven_cacheable(self.repos[0]["url"] + rel)) \
             if self.repos else False
@@ -207,7 +217,7 @@ class Enricher:
             dest.parent.mkdir(parents=True, exist_ok=True)
             tmp = dest.with_name(f".{dest.name}.{threading.get_ident()}.part")
             tmp.write_bytes(data)
-            os.replace(tmp, dest)
+            replace_file(tmp, dest)
             if self.cache and maven_cacheable(url):
                 self.cache.put("maven", self.cache.url_key(url), data)
             with self.lock:
