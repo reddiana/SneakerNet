@@ -17,7 +17,7 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from .common import BundlerError, HttpClient, log
+from .common import BundlerError, HttpClient, log, replace_file
 
 
 def default_dir() -> Path:
@@ -107,7 +107,7 @@ class Cache:
 
     def _commit(self, tmp: Path, dest: Path) -> None:
         size = tmp.stat().st_size
-        os.replace(tmp, dest)
+        replace_file(tmp, dest)   # 다른 스레드 / 다른 실행이 같은 파일을 넣고 있어도 견딘다
         if dest.is_relative_to(self.root / "missing"):
             return
         with self.lock:
@@ -144,9 +144,12 @@ class Cache:
         if p is None:
             return False
         target.parent.mkdir(parents=True, exist_ok=True)
-        try:
-            shutil.copyfile(p, target)
+        tmp = target.with_name(f".{target.name}.{threading.get_ident()}.part")
+        try:   # 임시 파일에 복사한 뒤 옮긴다 (target 을 반쯤 쓴 채로 남기거나 다른 스레드와 겹쳐 쓰지 않게)
+            shutil.copyfile(p, tmp)
+            replace_file(tmp, target)
         except OSError:
+            tmp.unlink(missing_ok=True)
             return False
         return True
 
