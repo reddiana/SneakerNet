@@ -21,24 +21,37 @@ ROOT = Path(__file__).resolve().parent.parent
 
 # Rust 로 옮기는 중 (ADR 0002): SNEAKERNET_CLI 에 실행 파일 경로를 주면 같은 테스트를 그 실행 파일로 돌린다.
 # 비어 있으면 지금처럼 Python 의 sneakernet.main 을 같은 프로세스에서 부른다.
+# 옮기는 동안에는 SNEAKERNET_CLI_COMMANDS 에 옮긴 명령만 적는다 (예: upload). 나머지(예: 반입 폴더를 만드는 collect)는 Python 으로.
 CLI_EXE = os.environ.get("SNEAKERNET_CLI", "")
+CLI_COMMANDS = {c.strip() for c in os.environ.get("SNEAKERNET_CLI_COMMANDS", "").split(",") if c.strip()}
 
 
-def cli_command() -> list[str]:
+def _uses_exe(args: list[str]) -> bool:
+    return bool(CLI_EXE) and (not CLI_COMMANDS or bool(set(args[:1]) & CLI_COMMANDS))
+
+
+def cli_command(command: str = "") -> list[str]:
     """CLI 를 별도 프로세스로 띄우는 명령."""
-    return [CLI_EXE] if CLI_EXE else [sys.executable, str(ROOT / "sneakernet.py")]
+    return [CLI_EXE] if _uses_exe([command]) else [sys.executable, str(ROOT / "sneakernet.py")]
 
 
-def run_cli(*argv, stderr: bool = True) -> tuple[int, str]:
-    """CLI 를 실행하고 (종료 코드, 출력). stderr 가 참이면 표준 오류도 뒤에 붙인다."""
+def run_cli(*argv, stderr: bool = True, env: dict[str, str] | None = None) -> tuple[int, str]:
+    """CLI 를 실행하고 (종료 코드, 출력). stderr 가 참이면 표준 오류도 뒤에 붙인다.
+
+    표준 입력은 터미널이 아니다 (GUI 에서 띄울 때와 같다). env 는 이번 실행에만 더할 환경 변수.
+    """
     args = [str(a) for a in argv]
-    if CLI_EXE:
+    if _uses_exe(args):
         done = subprocess.run([CLI_EXE, *args], capture_output=True, encoding="utf-8", errors="replace",
-                              stdin=subprocess.DEVNULL)
+                              stdin=subprocess.DEVNULL, env={**os.environ, **(env or {})})
         return done.returncode, done.stdout + (done.stderr if stderr else "")
+    import logging
     import sneakernet
+    from unittest import mock
+    logging.root.handlers.clear()   # 앞 실행의 출력 대상(StringIO)에 붙은 로그 처리기를 떼어, 이번 출력으로 받는다
     out, err = io.StringIO(), io.StringIO()
-    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err if stderr else io.StringIO()):
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err if stderr else io.StringIO()), \
+            mock.patch.dict(os.environ, env or {}), mock.patch.object(sys, "stdin", io.StringIO()):
         rc = sneakernet.main(args)
     return rc, out.getvalue() + err.getvalue()
 
@@ -124,8 +137,12 @@ class FakeServer:
 
     def __init__(self, root: Path, *, nexus_repo: str | None = None, allow_redeploy: bool = True,
                  auth: tuple[str, str] | None = None, other_repos: dict[str, str] | None = None,
-                 apt_distributions: dict[str, str] | None = None):
+                 apt_distributions: dict[str, str] | None = None, fail: dict[str, int] | None = None,
+                 flaky: set[str] | None = None, repos_status: int = 200):
         self.root = root
+        self.fail = dict(fail or {})        # 이 글자로 끝나는 경로의 PUT / POST 는 늘 이 상태 코드
+        self.flaky = set(flaky or ())       # 이 글자로 끝나는 경로의 첫 PUT 은 503
+        self.repos_status = repos_status    # 저장소 목록 조회의 응답 (403 이면 권한 없음)
         self.apt_distributions = apt_distributions or {}   # apt hosted 저장소 이름 → distribution
         self.nexus_repo = nexus_repo
         self.other_repos = other_repos or {}          # {저장소 이름: 형식} (npm, pypi)
@@ -172,6 +189,20 @@ class FakeServer:
                     path = "/" + path[len(prefix):]
                 return outer.root / path.lstrip("/")
 
+            def _injected(self, name: str = "") -> bool:
+                """시험용으로 정한 실패를 돌려줬으면 True."""
+                key = name or self.path
+                for end, status in outer.fail.items():
+                    if key.endswith(end):
+                        self._send(status, b"injected failure")
+                        return True
+                for end in list(outer.flaky):
+                    if key.endswith(end):
+                        outer.flaky.discard(end)
+                        self._send(503, b"try again")
+                        return True
+                return False
+
             def _send(self, status: int, body: bytes = b"", ctype="application/octet-stream", head=False):
                 self.send_response(status)
                 self.send_header("Content-Type", ctype)
@@ -193,6 +224,8 @@ class FakeServer:
                         return self._send(404, b"", head=head)
                     body = json.dumps({"name": m.group(1), "format": "apt", "apt": {"distribution": dist}}).encode()
                     return self._send(200, body, "application/json", head)
+                if self.path.startswith("/service/rest/v1/repositories") and outer.repos_status != 200:
+                    return self._send(outer.repos_status, b"forbidden", head=head)
                 if self.path.startswith("/service/rest/v1/repositories"):
                     repos = [{"name": outer.nexus_repo or "none", "format": "maven2", "type": "hosted"}]
                     repos += [{"name": n, "format": f, "type": "hosted"} for n, f in outer.other_repos.items()]
@@ -220,6 +253,8 @@ class FakeServer:
                 part = re.search(rb'name="([^"]+)"; filename="([^"]+)"', data)
                 if not m or m.group(1) not in outer.other_repos or not part:
                     return self._send(404, b"no repo")
+                if self._injected(part.group(2).decode()):
+                    return
                 item = (m.group(1), part.group(1).decode(), part.group(2).decode())
                 if item in outer.components and not outer.allow_redeploy:
                     return self._send(400, b"Repository does not allow updating assets: " + m.group(1).encode())
@@ -234,6 +269,8 @@ class FakeServer:
                 length = int(self.headers.get("Content-Length", 0))
                 data = self.rfile.read(length)
                 if not self._check_auth():
+                    return
+                if self._injected():
                     return
                 npm_key = self._npm_name()
                 if npm_key:   # npm publish: 패키지 정보 + base64 tgz 를 한 번에 받는다
@@ -277,13 +314,16 @@ class FakeServer:
         self.httpd.server_close()
 
 
-def npm_tarball(name: str, version: str) -> bytes:
+def npm_tarball(name: str, version: str, readme: str = "") -> bytes:
     buf = io.BytesIO()
+    files = {"package/package.json": json.dumps({"name": name, "version": version}).encode()}
+    if readme:
+        files["package/README.md"] = readme.encode("utf-8")
     with tarfile.open(fileobj=buf, mode="w:gz") as tar:
-        data = json.dumps({"name": name, "version": version}).encode()
-        info = tarfile.TarInfo("package/package.json")
-        info.size = len(data)
-        tar.addfile(info, io.BytesIO(data))
+        for path, data in files.items():
+            info = tarfile.TarInfo(path)
+            info.size = len(data)
+            tar.addfile(info, io.BytesIO(data))
     return buf.getvalue()
 
 

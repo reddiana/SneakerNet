@@ -94,6 +94,13 @@ Rust 실행 파일이 `python/` 을 대신한다. 실행 파일 크기는 첫 �
   직접 부르는 테스트는 그 모듈을 옮길 때 같은 입력과 기대값으로 Rust 의 `#[test]` 로 옮긴다.
 - 모듈을 옮기기 **전에** 그 기능의 CLI 테스트에 빈 곳이 없는지 보고, 모자라면 Python 판에 먼저 테스트를 더해 통과시킨다.
   그 테스트가 Rust 판의 기준이 된다.
+- 옮기는 동안에는 `SNEAKERNET_CLI_COMMANDS=upload` 처럼 옮긴 명령만 실행 파일로 돌리고, 반입 폴더를 만드는 collect 는 Python 으로 돌린다.
+- 업로드 (2026-12-18): `tests/test_upload.py` 17개를 더했다. collect 없이 반입 폴더를 직접 만들고 `snk` 를 import 하지 않아,
+  Python 판을 지운 뒤에도 남는다. 다룬 것: 올리는 파일과 빼는 파일, 내용 그대로인지, 올리는 순서, 주소 형식, `--check-exists`,
+  재배포 금지 저장소, 503 재시도와 끝내 실패한 파일, 인증 실패, `NEXUS_PASSWORD`, 저장소 문제, 입력 오류, 접속 실패,
+  npm 태그·scoped 이름·체크섬·README, 깨진 tgz, PyPI sdist, apt Distribution 을 못 읽을 때, 모든 종류를 한 번에, 대상 누락 안내,
+  옛 형식 Docker 폴더. 가짜 Nexus 에 실패를 일부러 내는 옵션(`fail`, `flaky`, `repos_status`)을 더했다.
+  HTTP 라이브러리가 만드는 오류 문구(예: urllib 의 "HTTP Error 500")는 검사하지 않는다.
 - 실제 환경에서 찾아 고친 예외(이 문서 "옮길 때의 위험", CLAUDE.md 의 "실제 환경에서 확인한 것")는 테스트가 없으면 옮기기 전에 테스트로 만든다.
 
 ### 도구
