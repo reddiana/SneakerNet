@@ -15,7 +15,9 @@ import zipfile
 from pathlib import Path
 from unittest import mock
 
-from snk import common, envinfo, pyruntime, tools
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import helpers  # noqa: E402
+from snk import common, envinfo, pyruntime, tools  # noqa: E402
 from snk.common import BundlerError
 
 
@@ -118,7 +120,7 @@ class EnvironmentLogTest(unittest.TestCase):
     """복사한 로그만으로 환경을 알 수 있어야 한다."""
 
     def run_cli(self, *args):
-        done = subprocess.run([sys.executable, str(common.ROOT_DIR / "sneakernet.py"), *args], capture_output=True,
+        done = subprocess.run([*helpers.cli_command(), *args], capture_output=True,
                               encoding="utf-8", env=dict(os.environ, PYTHONIOENCODING="utf-8"))
         return done.returncode, done.stdout, done.stderr
 

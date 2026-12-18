@@ -13,7 +13,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
 
-import sneakernet  # noqa: E402
+import helpers  # noqa: E402
 from helpers import FAKE_MVN, FakeServer, add_artifact, build_fake_repo, write_repos_config  # noqa: E402
 from snk import enrich, normalize  # noqa: E402
 from snk.common import GAV, HttpClient, load_config, select_platforms  # noqa: E402
@@ -22,10 +22,7 @@ HAVE_GRADLE = shutil.which("gradle") is not None
 
 
 def run_cli(*argv) -> tuple[int, str]:
-    buf = io.StringIO()
-    with contextlib.redirect_stdout(buf):
-        rc = sneakernet.main([str(a) for a in argv])
-    return rc, buf.getvalue()
+    return helpers.run_cli(*argv, stderr=False)
 
 
 class PipelineBase(unittest.TestCase):
@@ -401,14 +398,12 @@ class CollectEndToEnd(PipelineBase):
     def test_coordinate_that_does_not_exist_is_reported_before_download(self):
         (self.repo_dir / "com/example/lib-a/maven-metadata.xml").write_text(
             "<metadata><versioning><versions><version>1.0</version></versions></versioning></metadata>")
-        err = io.StringIO()
-        with FakeServer(self.repo_dir) as srv, contextlib.redirect_stderr(err):
+        with FakeServer(self.repo_dir) as srv:
             cfg_file = write_repos_config(self.tmp / "repos.json", srv.url)
             out = self.tmp / "out"
-            rc, _ = run_cli("collect", "--coordinate", "com.example:lib-a:9.9", "--coordinate", "no.such:thing:1.0",
-                               "--out", out, "--repos-config", cfg_file, "--mvn-cmd", make_fake_mvn(self.tmp),
-                               "--platforms", "linux-x86_64")
-        text = err.getvalue()
+            rc, text = helpers.run_cli("collect", "--coordinate", "com.example:lib-a:9.9", "--coordinate", "no.such:thing:1.0",
+                                       "--out", out, "--repos-config", cfg_file, "--mvn-cmd", make_fake_mvn(self.tmp),
+                                       "--platforms", "linux-x86_64")
         self.assertEqual(rc, 1, text)
         self.assertIn("버전 9.9 은(는) 없습니다: com.example:lib-a:9.9", text)
         self.assertIn("최근 버전: 1.0", text)

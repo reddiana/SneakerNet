@@ -14,17 +14,11 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
 
-import sneakernet  # noqa: E402
-from helpers import FakeRegistry, FakeServer, check_docker_archive, build_fake_pypi, npm_tarball, write_repos_config  # noqa: E402
+from helpers import run_cli, FakeRegistry, FakeServer, check_docker_archive, build_fake_pypi, npm_tarball, write_repos_config  # noqa: E402
 from snk import docker, npm, pypi  # noqa: E402
 from snk.common import BundlerError, load_config, select_platforms  # noqa: E402
 
 
-def run_cli(*argv) -> tuple[int, str]:
-    out, err = io.StringIO(), io.StringIO()
-    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-        rc = sneakernet.main([str(a) for a in argv])
-    return rc, out.getvalue() + err.getvalue()
 
 
 class ParseTests(unittest.TestCase):

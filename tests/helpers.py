@@ -1,17 +1,47 @@
 """테스트 보조: 가짜 Maven 저장소 생성, 가짜 Nexus/저장소 HTTP 서버, 가짜 Docker 레지스트리, 가짜 mvn."""
 from __future__ import annotations
 
+import contextlib
 import gzip
 import hashlib
 import io
 import json
+import os
 import re
+import subprocess
+import sys
 import tarfile
 import threading
 import uuid
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+# Rust 로 옮기는 중 (ADR 0002): SNEAKERNET_CLI 에 실행 파일 경로를 주면 같은 테스트를 그 실행 파일로 돌린다.
+# 비어 있으면 지금처럼 Python 의 sneakernet.main 을 같은 프로세스에서 부른다.
+CLI_EXE = os.environ.get("SNEAKERNET_CLI", "")
+
+
+def cli_command() -> list[str]:
+    """CLI 를 별도 프로세스로 띄우는 명령."""
+    return [CLI_EXE] if CLI_EXE else [sys.executable, str(ROOT / "sneakernet.py")]
+
+
+def run_cli(*argv, stderr: bool = True) -> tuple[int, str]:
+    """CLI 를 실행하고 (종료 코드, 출력). stderr 가 참이면 표준 오류도 뒤에 붙인다."""
+    args = [str(a) for a in argv]
+    if CLI_EXE:
+        done = subprocess.run([CLI_EXE, *args], capture_output=True, encoding="utf-8", errors="replace",
+                              stdin=subprocess.DEVNULL)
+        return done.returncode, done.stdout + (done.stderr if stderr else "")
+    import sneakernet
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err if stderr else io.StringIO()):
+        rc = sneakernet.main(args)
+    return rc, out.getvalue() + err.getvalue()
+
 
 POM_NS = 'xmlns="http://maven.apache.org/POM/4.0.0"'
 

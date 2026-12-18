@@ -58,6 +58,10 @@ Ubuntu 패키지(.deb)도 받아 apt hosted 저장소에 올린다 (2026-12-03 �
   - Step 1 은 없는 JDK / Maven / Gradle / Node 를 받는다. 순서: 명시한 실행 파일 → 지정한 버전 → 설치된 것 → 기본 버전.
     GUI 에서 버전 칸을 채우면 그 도구의 실행 파일 경로는 넘기지 않는다. Step 3 은 받지 않는다.
   - 개발 중의 세부 결정은 ADR 0001 의 표에 있다 (사용자가 맡겼고, 사용자가 보고 바꿀 수 있다).
+- Rust 로 옮기는 중 (2026-12-18 사용자 결정, 목적: 반입 zip 용량. `docs/adr/0002-rust-rewrite.md`).
+  순서는 upload → verify → GUI Step 2/3 (여기서 반입 zip 에서 Python 을 뺀다) → collect → GUI Step 1.
+  "테스트를 충분히 확보하고 진행" 이 사용자 요구다: `SNEAKERNET_CLI=<exe>` 로 같은 Python 테스트를 Rust 판에 돌리고,
+  모듈을 옮기기 전에 그 기능의 CLI 테스트부터 채운다.
 - GUI (사용자 요구로 확정된 것)
   - 화면 문구는 영어. 설명 없이 쓸 수 있도록 탭마다 안내문, 입력란마다 회색 설명을 둔다. 새 입력란을 추가할 때도 지킨다.
   - 최상위 탭이 종류(Maven / Gradle, npm, Python, Docker), 그 안에 Step 탭 (2026-10-20 사용자 요구). 각 Step 에는 그 종류에
