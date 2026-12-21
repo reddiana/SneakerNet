@@ -1,4 +1,4 @@
-//! 로그만 받아도 원인을 좁힐 수 있게 실행 환경을 남긴다 (Python 판 snk/envinfo.py).
+//! 로그만 받아도 원인을 좁힐 수 있게 실행 환경을 남긴다.
 //! 실행할 때 로그 앞부분에 찍고, 실패하면 끝에 한 번 더 모아 찍는다.
 
 use std::path::Path;
@@ -38,7 +38,7 @@ fn os_version() -> String {
 }
 
 pub fn basic() {
-    note(format!("sneakernet {VERSION}, 커밋 {BUILD}, Rust 판"));
+    note(format!("sneakernet {VERSION}, 커밋 {BUILD}"));
     note(format!("OS: {} ({})", os_version(), std::env::consts::ARCH));
     let exe = std::env::current_exe().map(|p| p.display().to_string()).unwrap_or_default();
     note(format!("실행 파일: {exe}"));

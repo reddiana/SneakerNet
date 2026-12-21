@@ -104,7 +104,8 @@ class Renderer:
                     self.middle(x, y, h, c.text, self.font, color)
                 else:
                     for i, s in enumerate(self.wrap(c.text, w)):
-                        self.text(x, y + i * line, s, self.font, color)
+                        right = c.style & 0x1F == 2   # SS_RIGHT
+                        self.text(x + w * right, y + i * line, s, self.font, color, "end" if right else "start")
             elif c.cls == "button" and c.style & 0xF == 7:   # 틀
                 self.rect(x, y + line / 2, w, h - line / 2, stroke="#d5dfe5", rx=2)
                 self.rect(x + 6, y, self.font.measure(c.text) + 6, line, fill=BG)
@@ -144,7 +145,7 @@ class Renderer:
                 self.parts.append("</g>")
             elif c.cls == "richedit50w":
                 self.rect(x, y, w, h, fill="#fff", stroke="#7a7a7a")
-                cols, ls = (w - 24) // self.mono.measure("0"), self.mono.metrics("linespace")
+                cols, ls = (w - 40) // self.mono.measure("0"), self.mono.metrics("linespace")
                 rows = [(s[i:i + cols], log_color(s)) for s in (self.log or "").splitlines() for i in range(0, max(len(s), 1), cols)]
                 for i, (s, color) in enumerate(rows[-max((h - 6) // ls, 1):]):   # 끝을 보여 준다
                     self.text(x + 5, y + 3 + i * ls, s, self.mono, color)

@@ -1,5 +1,5 @@
 //! verify 명령: 업로드된 Nexus 만 바라보게 한 상태에서 Maven / Gradle 이 샘플 프로젝트를 해석하는지 확인한다
-//! (Python 판 snk/verify.py). 모든 저장소를 Nexus 로 바꿔치기하고 빈 캐시에서 실행하므로, Nexus 에 없는 파일이 있으면 실패한다.
+//! 모든 저장소를 Nexus 로 바꿔치기하고 빈 캐시에서 실행하므로, Nexus 에 없는 파일이 있으면 실패한다.
 
 use std::path::{Path, PathBuf};
 
@@ -26,10 +26,10 @@ pub const OPTIONS: &[Opt] = &[
     opt("work-dir", None, "WORK_DIR", "작업 디렉토리 (지정하면 지우지 않고 로그를 남김)"),
 ];
 
-// Python 판과 같은 init script 를 실행 파일에 넣고, 실행할 때 작업 디렉토리에 쓴다.
+// init script 를 실행 파일에 넣고, 실행할 때 작업 디렉토리에 쓴다.
 pub const INIT_SCRIPTS: [(&str, &str); 2] = [
-    ("init-resolve.groovy", include_str!("../../snk/init-resolve.groovy")),
-    ("init-nexus.groovy", include_str!("../../snk/init-nexus.groovy")),
+    ("init-resolve.groovy", include_str!("init-resolve.groovy")),
+    ("init-nexus.groovy", include_str!("init-nexus.groovy")),
 ];
 
 pub struct Args {

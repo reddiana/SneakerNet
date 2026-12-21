@@ -1,4 +1,4 @@
-//! npm 패키지 업로드: npm publish 와 같은 방식 (패키지 정보 JSON + base64 tgz 를 PUT). Python 판 snk/upload.py 의 npm 부분.
+//! npm 패키지 업로드: npm publish 와 같은 방식 (패키지 정보 JSON + base64 tgz 를 PUT).
 
 use std::cmp::Ordering;
 use std::collections::HashSet;

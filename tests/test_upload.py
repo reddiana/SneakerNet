@@ -1,8 +1,4 @@
-"""upload 명령의 CLI 테스트 (Rust 판의 기준, ADR 0002).
-
-반입 폴더를 collect 없이 직접 만들어 upload 만 시험한다. 그래서 SNEAKERNET_CLI_COMMANDS=upload 로
-upload 만 옮긴 실행 파일에도 그대로 돌릴 수 있다. snk 를 import 하지 않는다 (Python 판을 지운 뒤에도 남는다).
-"""
+"""upload 명령의 CLI 테스트. 반입 폴더를 collect 없이 직접 만들어 upload 만 시험한다."""
 import base64
 import hashlib
 import json

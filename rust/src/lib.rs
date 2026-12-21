@@ -30,10 +30,10 @@ pub mod zip;
 use std::process::ExitCode;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-pub const VERSION: &str = env!("SNEAKERNET_VERSION");
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const BUILD: &str = env!("SNEAKERNET_BUILD");
 
-/// Python 판의 BundlerError. fatal 은 업로드를 더 진행해도 의미가 없는 오류 (FatalUploadError).
+/// 사용자에게 보여 줄 오류. fatal 은 업로드를 더 진행해도 의미가 없는 오류 (FatalUploadError).
 #[derive(Debug)]
 pub struct Error {
     pub message: String,

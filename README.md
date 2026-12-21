@@ -1,7 +1,7 @@
 # SneakerNet
 
 `pom.xml` / `build.gradle` / 단일 좌표의 종속성을 **하나의 디렉토리**로 모아 폐쇄망 Nexus에 올리고,
-올라간 Nexus에서 **Maven과 Gradle이 모두** 내려받을 수 있게 만드는 도구입니다. Python 3 표준 라이브러리만 사용합니다.
+올라간 Nexus에서 **Maven과 Gradle이 모두** 내려받을 수 있게 만드는 도구입니다. Windows 실행 파일(Rust)이라 폐쇄망 PC에 아무것도 설치하지 않아도 됩니다.
 
 같은 방식으로 **npm 패키지, Python(PyPI) 패키지, Ubuntu 패키지(.deb), Docker 이미지**도 함께 받아 Nexus의 npm / pypi / apt / docker 저장소에 올립니다.
 
@@ -13,28 +13,22 @@
 
 ## 준비물
 
-이 프로그램은 zip 파일 두 가지로 옮겨 다닙니다. 둘 다 압축을 풀고 안의 `Start sneakernet.bat`을 더블클릭해 씁니다.
+이 프로그램은 zip 파일 두 가지로 옮겨 다닙니다. 둘 다 압축을 풀고 안의 `Start sneakernet.exe`를 더블클릭해 씁니다.
 
 | zip | 파일 이름 | 들어 있는 것 | 얻는 곳 | 쓰는 곳 |
 |---|---|---|---|---|
-| **dist zip** (프로그램 배포용) | `sneakernet-<버전>-dist.zip` | 이 프로그램, Python | [GitHub Releases](https://github.com/reddiana/SneakerNet/releases)에서 받거나 직접 만듦 (아래) | 인터넷 PC에서 Step 1 다운로드 |
-| **transfer zip** (폐쇄망 반입용) | `sneakernet-<날짜_시각>-transfer.zip` | 이 프로그램, Step 1에서 받은 라이브러리, (고르면) Python | Step 1 끝에 GUI의 `Create transfer zip...` | 폐쇄망 PC로 옮겨(USB 등) Step 2 업로드, Step 3 확인 |
+| **dist zip** (프로그램 배포용) | `sneakernet-<버전>-dist.zip` | 이 프로그램 | [GitHub Releases](https://github.com/reddiana/SneakerNet/releases)에서 받거나 직접 만듦 (아래) | 인터넷 PC에서 Step 1 다운로드 |
+| **transfer zip** (폐쇄망 반입용) | `sneakernet-<날짜_시각>-transfer.zip` | 이 프로그램, Step 1에서 받은 라이브러리 | Step 1 끝에 GUI의 `Create transfer zip...` | 폐쇄망 PC로 옮겨(USB 등) Step 2 업로드, Step 3 확인 |
 
 | 단계 | 어디서 | 필요한 것 |
 |---|---|---|
-| Step 1 다운로드 (collect) | 인터넷 PC | dist zip을 쓰는 Windows 64비트는 **없음** (zip에 Python이 있고, 나머지 도구는 자동으로 받음). 그 밖에는 Python 3과 받을 종류에 맞는 도구 |
-| Step 2 업로드 (upload) | 폐쇄망 PC | transfer zip에 Python을 넣었으면 **없음** (Windows 64비트), 아니면 Python 3 |
-| Step 3 확인 (verify, 선택) | 폐쇄망 PC | JDK, `mvn` 및/또는 `gradle` (Python은 Step 2와 같음). 도구를 자동으로 받지 않음 |
+| Step 1 다운로드 (collect) | 인터넷 PC | Windows 64비트. 설치할 것 **없음** (JDK, Maven 같은 도구는 없으면 자동으로 받음) |
+| Step 2 업로드 (upload) | 폐쇄망 PC | Windows 64비트. 설치할 것 **없음** |
+| Step 3 확인 (verify, 선택) | 폐쇄망 PC | JDK, `mvn` 및/또는 `gradle`. 도구를 자동으로 받지 않음 |
 
 - **dist zip 받기**: [GitHub Releases](https://github.com/reddiana/SneakerNet/releases)의 최신 버전에서 `sneakernet-<버전>-dist.zip`을 받습니다.
   `v<버전>` 태그를 push하면 GitHub Actions가 만들어 올립니다 (`.github/workflows/release.yml`).
-- **dist zip 직접 만들기**: Python이 설치된 Windows PC에서 이 저장소 폴더에서 아래 명령을 실행합니다 (약 22MB).
-  실행한 Python이 zip에 들어갑니다. 받은 사람은 Python을 설치하지 않아도 됩니다.
-  (Python이 설치되지 않은 PC에서의 실행은 아직 확인하지 못했습니다.)
-
-  ```bash
-  python make_dist.py          # sneakernet-<버전>-dist.zip 을 만듦 (다른 경로를 인자로 줄 수 있음)
-  ```
+- **소스에서 직접 만들기**: 아래 "개발"을 보세요. 저장소를 `git clone`한 폴더에는 실행 파일이 없으므로, 쓰기만 할 때는 dist zip을 받으세요.
 
 - **도구 자동 받기** (Step 1, Windows 64비트): 필요한 도구가 없으면 처음 한 번 공식 배포처에서 받아
   `%LOCALAPPDATA%\sneakernet\tools`에 풉니다. 설치, 관리자 권한, `PATH` / `JAVA_HOME` 설정이 필요 없고, 배포처가 알려 주는
@@ -46,6 +40,7 @@
   | Maven | Maven / Gradle | 3.9.16 | repo.maven.apache.org | 약 9MB |
   | Gradle | Maven / Gradle | 9.8.0 | services.gradle.org (파일은 GitHub) | 약 145MB |
   | Node.js | npm에서 lock 파일 없이 받을 때 | 26.14.0 | nodejs.org | 약 39MB |
+  | Python | Python (pip) | 3.13.17 | www.python.org | 약 30MB |
 
   - 쓰는 도구는 **직접 지정한 실행 파일**(`--mvn-cmd` 등) → **지정한 버전**(GUI advanced options의 버전 칸, `--maven-version` 등)
     → **설치된 도구**(JDK는 17 이상) → **기본 버전** 순서로 정합니다.
@@ -53,7 +48,7 @@
   - `pom.xml`에 버전이 없는 기본 플러그인은 Maven 버전에 따라 달라지므로, 필요하면 `Maven version`을 폐쇄망 빌드와 맞추세요.
   - 기본 버전과 받는 곳(사내 미러)은 `repos.json`의 `tools`에서 바꿉니다. `--no-tool-download`로 끌 수 있습니다.
   - 회사 정책이나 프록시가 받는 곳을 막으면 직접 설치해야 합니다.
-- **Python**: 3.13, 3.15에서 시험했습니다. 추가 패키지 설치는 없습니다 (Python 패키지 수집에는 `pip`).
+- **Python**은 인터넷 PC에서 Python 패키지를 받을 때(`pip download`)만 씁니다. pip이 있는 Python 3.9 이상이 설치돼 있으면 그것을 씁니다.
 - **Nexus**: Repository 3의 **maven2 (hosted)** 저장소가 미리 있어야 합니다. Version policy는 Release,
   Deployment policy는 "Allow redeploy"를 권장합니다 (재배포가 금지돼 있어도 이미 있는 파일은 건너뛰고 계속 진행합니다).
   `proxy`, `group` 타입 저장소에는 올릴 수 없습니다.
@@ -64,11 +59,7 @@
 
 ## 사용법 (GUI)
 
-Windows에서는 `Start sneakernet.bat`을 더블클릭합니다. 그 밖에는 다음과 같이 실행합니다.
-
-```bash
-python sneakernet_gui.py
-```
+`Start sneakernet.exe`를 더블클릭합니다.
 
 맨 위 탭에서 받을 종류(`Maven / Gradle`, `npm`, `Python (pip)`, `Ubuntu (apt)`, `Docker images`)를 고르면, 그 안의 Step 탭이 작업 순서입니다.
 Step 탭에는 그 종류에 필요한 칸만 나옵니다 (Step 3 확인은 Maven / Gradle 에만 있습니다).
@@ -125,9 +116,8 @@ Step 탭에는 그 종류에 필요한 칸만 나옵니다 (Step 3 확인은 Mav
    다 받으면 받은 폴더가 탐색기로 열립니다. **Docker 이미지만 받았다면** `_docker` 폴더가 열리고, 그 안의 `.tar` 파일만
    가져가서 `docker load -i <파일>.tar`로 읽으면 되므로 zip을 만들 필요가 없습니다 (Nexus에 올리려면 zip을 만드세요).
 4. `Open summary report`로 `_report.txt`를 열어 `[문제]`가 없는지 확인합니다.
-5. `Create transfer zip...`을 누릅니다. 먼저 **transfer zip에 Python을 넣을지** 묻습니다. 폐쇄망 PC에 Python 3이 있는 것을 아는 경우에만
-   `No`를 고르세요 (`Yes`면 zip이 약 20MB 커지고, 폐쇄망 PC가 Windows 64비트여야 합니다).
-   이어서 zip을 저장할 곳(USB 드라이브 등)을 고릅니다. 마지막으로 고른 위치에서 시작합니다.
+5. `Create transfer zip...`을 누르고 zip을 저장할 곳(USB 드라이브 등)을 고릅니다. 마지막으로 고른 위치에서 시작합니다.
+   프로그램이 차지하는 크기는 약 1MB입니다.
    zip이 만들어지면 그 폴더가 파일 탐색기로 열리고 zip이 선택되어 있습니다.
 
 | 무엇 | 어디에 | 언제 |
@@ -142,7 +132,7 @@ Step 탭에는 그 종류에 필요한 칸만 나옵니다 (Step 3 확인은 Mav
 
 ### Step 2: Upload to Nexus — 폐쇄망 PC에서
 
-1. transfer zip을 폐쇄망 PC로 옮겨 압축을 풀고 `Start sneakernet.bat`을 더블클릭합니다.
+1. transfer zip을 폐쇄망 PC로 옮겨 압축을 풀고 `Start sneakernet.exe`를 더블클릭합니다.
 2. zip에 든 종류의 `Step 2` 탭이 바로 열립니다. `Downloaded folder`는 압축 푼 곳의 `bundle` 폴더로 자동으로 채워집니다.
 3. `Nexus address`, `User name`, `Password`와, 그 종류의 저장소를 넣습니다. 비밀번호를 뺀 값은 이 PC에 기억됩니다.
    - `Maven repository` (maven2 hosted), `npm repository` (npm hosted), `PyPI repository` (pypi hosted): 저장소 **이름**
@@ -168,7 +158,7 @@ Step 탭에는 그 종류에 필요한 칸만 나옵니다 (Step 3 확인은 Mav
 ### 문제를 알릴 때
 
 로그창의 내용을 복사해 보내면 됩니다. 프로그램 버전은 창 제목과 오른쪽 위에 `Version <번호> (build <커밋>, <날짜>)`로 보입니다.
-실행할 때마다 앞부분에 프로그램의 커밋, Windows, Python 버전이 찍히고,
+실행할 때마다 앞부분에 프로그램의 버전과 커밋, Windows 버전이 찍히고,
 도구를 쓸 때 JDK / Maven / Gradle / Node.js / pip 버전과 위치가, 업로드와 확인에서는 Nexus 버전(서버가 알려 주는 값)이 찍힙니다.
 실패하면 끝의 `---- 실행 환경 ----` 아래에 이 정보와 실행한 명령(비밀번호는 가림)을 다시 모아 보여 주므로, 뒷부분만 복사해도 됩니다.
 다운로드 폴더의 `_report.txt`에도 `[실행 환경]`이 남습니다. 로그에는 파일 경로(Windows 사용자 이름 포함)와 Nexus 주소가 들어 있습니다.
@@ -241,24 +231,25 @@ sudo apt install zip
 ## 사용법 (명령줄)
 
 GUI는 아래 명령을 그대로 실행합니다. 자동화하거나 GUI를 쓸 수 없을 때 직접 쓰세요.
+실행 파일은 압축을 푼 폴더의 `sneakernet\sneakernet.exe`입니다.
 
 ```bash
 # 1) 인터넷 PC: 수집
-python sneakernet.py collect --input pom.xml --out ./bundle
-python sneakernet.py collect --input build.gradle --input pom.xml --out ./bundle      # 여러 개도 가능
-python sneakernet.py collect --coordinate org.springframework:spring-core:6.1.14 --out ./bundle
-python sneakernet.py collect --input package-lock.json --input requirements.txt --python-versions 3.11 \
+sneakernet collect --input pom.xml --out ./bundle
+sneakernet collect --input build.gradle --input pom.xml --out ./bundle      # 여러 개도 가능
+sneakernet collect --coordinate org.springframework:spring-core:6.1.14 --out ./bundle
+sneakernet collect --input package-lock.json --input requirements.txt --python-versions 3.11 \
                              --image nginx:1.27 --npm express@4.19.2 --pypi requests==2.32.3 --out ./bundle
 
 # 2) 프로그램 폴더와 ./bundle 디렉토리를 폐쇄망으로 반입
 
 # 3) 폐쇄망: 업로드 (비밀번호는 환경 변수 NEXUS_PASSWORD 또는 프롬프트 입력)
-python sneakernet.py upload --dir ./bundle --url http://nexus:8081 --repo maven-hosted --user admin
-python sneakernet.py upload --dir ./bundle --url http://nexus:8081 --user admin \
+sneakernet upload --dir ./bundle --url http://nexus:8081 --repo maven-hosted --user admin
+sneakernet upload --dir ./bundle --url http://nexus:8081 --user admin \
                             --npm-repo npm-hosted --pypi-repo pypi-hosted --docker-url http://nexus:8082
 
 # 4) 폐쇄망: 검증
-python sneakernet.py verify --url http://nexus:8081 --repo maven-hosted --user admin --samples ./bundle/_samples
+sneakernet verify --url http://nexus:8081 --repo maven-hosted --user admin --samples ./bundle/_samples
 ```
 
 ### collect 옵션
@@ -270,7 +261,7 @@ python sneakernet.py verify --url http://nexus:8081 --repo maven-hosted --user a
 | `--maven-repo URL` | 기본 저장소 뒤에 더 찾아볼 Maven 저장소 (여러 번 지정 가능, 로그인 없는 곳만) |
 | `--npm NAME@VERSION` | npm 패키지 (여러 번 지정 가능) |
 | `--pypi NAME==VERSION` | Python 패키지 (여러 번 지정 가능) |
-| `--python-versions` | Python 패키지를 쓸 Python 버전, 쉼표 구분 (기본: 실행한 Python의 버전) |
+| `--python-versions` | Python 패키지를 쓸 Python 버전, 쉼표 구분 (기본: 설치된 Python의 버전, 없으면 3.13) |
 | `--apt NAME[=VERSION]` | Ubuntu 패키지 (여러 번 지정 가능). 종속성까지 모두 받음 |
 | `--ubuntu-release` | Ubuntu 버전, 예: `jammy`, `22.04` (기본: `repos.json`의 `apt.default_release` = jammy) |
 | `--apt-recommends` | Ubuntu 패키지의 Recommends 도 받음 |
@@ -285,7 +276,7 @@ python sneakernet.py verify --url http://nexus:8081 --repo maven-hosted --user a
 | `--no-cross` | 반대 도구용 교차 해석 생략 (빠르지만 덜 완전) |
 | `--no-losers` | 충돌로 탈락한 버전 수집 생략 |
 | `--work-dir`, `--keep-work` | 작업 디렉토리와 도구별 로그(`logs/`) 보존 |
-| `--no-proxy` | 환경 변수의 HTTP 프록시 무시 |
+| `--no-proxy` | 환경 변수와 Windows 설정의 HTTP 프록시 무시 |
 
 ### upload / verify 옵션
 
@@ -337,7 +328,7 @@ bundle/
   `npm install --package-lock-only`로 lock 파일만 만듭니다. `os` / `cpu` 제한이 있는 패키지는 선택한 플랫폼 것만 받습니다.
 - **Python**: 플랫폼과 Python 버전마다 `pip download --only-binary=:all: --platform ... --python-version ...`를 실행합니다.
   pip은 환경 마커(`; sys_platform == "win32"` 등)를 수집 PC 기준으로 평가하므로, 대상 플랫폼 기준으로 평가하도록
-  바꿔서 실행합니다 (`snk/pip_target.py`).
+  바꿔서 실행합니다 (`rust/src/pip_target.py`).
 - **Ubuntu**: apt 없이 Ubuntu 저장소의 `Release`와 `Packages.xz`를 직접 읽어(SHA256 확인) dpkg 규칙으로 버전을 비교하고
   종속성을 따라갑니다. `.deb`는 색인의 SHA256과 맞춰 봅니다. 업로드는 Nexus components API(`apt.asset`)를 씁니다.
 - **Docker**: 레지스트리 API로 매니페스트와 블롭을 받아 sha256을 확인하고, `docker save`(Docker 25 이상)와 같은 형식의
@@ -365,7 +356,7 @@ bundle/
 - **HTTPS 인증서 오류(`PKIX path building failed`)**: Java 1.7처럼 오래된 JDK로 Maven을 실행하면 납니다
   (Step 1은 17 미만의 설치된 JDK를 쓰지 않고 JDK 17을 받아 씁니다). 회사 SSL 검사로 같은 오류가 나면
   Windows 인증서 저장소(`-Djavax.net.ssl.trustStoreType=Windows-ROOT`)를 쓰도록 해서 자동으로 한 번 더 실행합니다.
-- **`Unsupported class file major version 71`**: Gradle 판보다 새 JDK(예: Gradle 9.1 + JDK 27)에서 납니다.
+- **`Unsupported class file major version 71`**: Gradle이 지원하는 것보다 새 JDK(예: Gradle 9.1 + JDK 27)에서 납니다.
   Step 1 은 기본 JDK 17 로 gradle 을 자동으로 한 번 더 실행합니다. Step 3 에서 나면 JDK 17 이나 더 새 Gradle 을 쓰세요.
 - **Red Hat 빌드(`.redhat-` 버전)**: Red Hat GA 저장소에서 받습니다. 다만 Red Hat POM 이 공개되지 않은 버전을 가리키는 경우가 있어
   (예: `commons-digester 2.1.0.redhat-00004` → `commons-beanutils 1.8.3.redhat-7`) 그 의존성은 받지 못합니다.
@@ -373,19 +364,25 @@ bundle/
 - SNAPSHOT, 인증이 필요한 사내 저장소, Gradle Wrapper 배포본, sources/javadoc은 포함하지 않습니다.
 - 라이선스/보안 점검은 하지 않습니다 (`_artifacts.csv`를 점검 도구에 넘길 수 있습니다).
 
-## 테스트
+## 개발
+
+소스는 `rust/`에 있고, 실행 파일은 두 개입니다: 화면(`sneakernet-gui.exe`, zip 안에서는 `Start sneakernet.exe`)과
+일을 하는 명령줄 프로그램(`sneakernet.exe`). Rust stable(`x86_64-pc-windows-gnu`)만 있으면 빌드되고, Visual Studio는 필요 없습니다.
 
 ```bash
-python run_tests.py                         # 60개를 동시에, 약 2분 (gradle 과 JDK 17+ 필요)
-python run_tests.py test_unit               # 이름에 이 글자가 든 테스트만
-python -m unittest discover -s tests -t .   # 하나씩 차례로, 약 7분
+cd rust && cargo build --release && cargo test && cd ..
+python run_tests.py                         # 전체 시험, 동시에 8개씩 약 4분 (Python 3.11+, gradle, JDK 17+ 필요)
+python run_tests.py test_upload             # 이름에 이 글자가 든 테스트만
+python make_dist.py                         # sneakernet-<버전>-dist.zip 을 만듦
+python tools/render_gui_screens.py          # 화면을 바꿨으면 사용 안내의 그림을 다시 그림
 ```
 
-가짜 Maven 저장소와 가짜 Nexus를 로컬에 띄워 enrich / upload / Gradle 수집 / verify를 end-to-end로 검증합니다.
+Python은 테스트와 이 스크립트들에만 씁니다. 테스트는 빌드한 실행 파일을 별도 프로세스로 띄우고, 가짜 Maven / npm / PyPI / Ubuntu 저장소,
+가짜 Docker 레지스트리, 가짜 Nexus를 상대로 수집, 업로드, 확인, 화면 조작을 끝에서 끝까지 확인합니다.
 Maven 수집은 플러그인 다운로드가 필요해서 테스트에서는 `mvn`을 대체하는 스텁을 사용합니다.
-npm / Python / Docker도 가짜 저장소, 가짜 레지스트리, 가짜 Nexus로 수집과 업로드를 검증합니다 (`tests/test_packages.py`).
-실제 `mvn`/`gradle` 수집과 실제 Nexus 3 업로드(Maven)는 별도로 확인했고, 실제 Nexus를 상대로 한 verify는 아직 확인하지 못했습니다.
-npm / Python / Docker는 실제 저장소에서 받는 것까지 확인했습니다. 실제 Nexus 업로드는 npm만 예전 방식(components API)으로
-확인했고, **지금의 `npm publish` 방식과 Python / Docker 업로드는 실제 Nexus로 아직 확인하지 못했습니다.**
+
+실제 `mvn` / `gradle`, npm, PyPI, Ubuntu, Docker Hub에서 받는 것은 따로 확인했습니다. 실제 Nexus 3 업로드는 Python으로 만들었던
+0.7.1까지의 버전에서 Maven과 npm(예전 방식인 components API)만 확인했습니다. **Rust로 바꾼 뒤의 업로드와, `npm publish` 방식,
+Python / Docker 업로드, 확인(verify)은 실제 Nexus로 아직 확인하지 못했습니다.** 마지막 Python 버전은 태그 `python-0.7.1`에 있습니다.
 
 기능별 자세한 동작은 [docs/specification.md](docs/specification.md)에 있습니다.

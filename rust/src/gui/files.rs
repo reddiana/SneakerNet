@@ -39,7 +39,7 @@ pub fn platforms(cfg: &Config, kind: &str) -> Vec<(String, bool)> {
     names.into_iter().enumerate().map(|(i, n)| (n.clone(), if any { defaults.contains(&n) } else { i == 0 })).collect()
 }
 
-/// "0.1.2 (build 33e0d92, 2026-12-01)". 같은 번호 안의 판은 커밋으로 구분한다.
+/// "0.1.2 (build 33e0d92, 2026-12-01)". 같은 번호 안의 빌드는 커밋으로 구분한다.
 pub fn version_text() -> String {
     let build = BUILD.replace(" + 커밋하지 않은 수정", " + local changes").replace("알 수 없음", "unknown");
     let build = match build.split_once(" (").and_then(|(id, rest)| Some((id, rest.split_once(')')?))) {

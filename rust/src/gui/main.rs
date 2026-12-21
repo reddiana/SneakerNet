@@ -26,7 +26,7 @@ use windows_sys::Win32::Foundation::*;
 use windows_sys::Win32::Graphics::Gdi::*;
 use windows_sys::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
 use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleW, LoadLibraryW};
-use windows_sys::Win32::System::SystemServices::SS_NOPREFIX;
+use windows_sys::Win32::System::SystemServices::{SS_NOPREFIX, SS_RIGHT};
 use windows_sys::Win32::UI::Controls::*;
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
@@ -480,8 +480,8 @@ impl App {
         let cfg = files::config();
         let saved = files::load_settings();
         let shared = Shared::default();
-        let label = |text: &str, hint: bool| {
-            let h = create("STATIC", text, WS_VISIBLE | SS_NOPREFIX, 0, hwnd, 0);
+        let label = |text: &str, hint: bool, align: u32| {
+            let h = create("STATIC", text, WS_VISIBLE | SS_NOPREFIX | align, 0, hwnd, 0);
             send(h, WM_SETFONT, look.font as usize, 0);
             if hint {
                 // SAFETY: 방금 만든 창
@@ -492,15 +492,16 @@ impl App {
         let top = label(
             "First choose what you want to bring into the air-gapped network, then follow its steps from left to right.",
             false,
+            0,
         );
-        let version = label(&format!("Version {}", files::version_text()), true);
+        let version = label(&format!("Version {}", files::version_text()), true, SS_RIGHT);
         let kind_tabs = tab_strip(hwnd, look, &KINDS.map(|k| k.1));
 
         let release = cfg.data.pointer("/apt/default_release").and_then(Value::as_str).unwrap_or("jammy").to_string();
         let mut b = Builder { cfg: &cfg, saved: &saved, shared: &shared, buttons: Vec::new(), release };
         let mut kinds = Vec::new();
         for (name, _, intro) in KINDS {
-            let intro = label(intro, true);
+            let intro = label(intro, true, 0);
             let count = if name == "maven" { 3 } else { 2 }; // verify 는 Maven / Gradle 만 한다
             let steps = tab_strip(hwnd, look, &STEPS[..count]);
             let pages: Vec<Page> = (0..count).map(|_| Page::new(hwnd, look)).collect();
@@ -518,8 +519,8 @@ impl App {
             send(h, WM_SETFONT, look.font as usize, 0);
             h
         };
-        let progress = label("Progress:", false);
-        let status = label("Ready. Choose a tab above, fill in a step and press its Start button.", false);
+        let progress = label("Progress:", false, 0);
+        let status = label("Ready. Choose a tab above, fill in a step and press its Start button.", false, 0);
         let (clear, stop) = (button("Clear log", CLEAR), button("Stop", STOP));
         enable(stop, false);
         let style = (ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | ES_NOHIDESEL) as u32 | WS_VSCROLL | WS_VISIBLE | WS_TABSTOP;

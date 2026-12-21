@@ -1,4 +1,4 @@
-//! Docker 이미지 업로드 (Python 판 snk/docker.py 의 Registry, push, check_docker).
+//! Docker 이미지 업로드 (레지스트리 v2 API).
 //! 반입 폴더의 `_docker/images.json` 과 이미지마다의 tar(`docker save` 형식)에서 블롭을 꺼내 레지스트리 v2 API 로 올린다.
 
 use std::path::Path;
@@ -170,7 +170,7 @@ fn join(base: &str, location: &str) -> String {
     url::Url::parse(base).and_then(|b| b.join(location)).map(|u| u.to_string()).unwrap_or_else(|_| location.to_string())
 }
 
-/// json.dumps 의 기본 출력 (", " / ": ", ASCII 로). 만든 index 의 digest 가 Python 판과 같도록.
+/// json.dumps 의 기본 출력 (", " / ": ", ASCII 로). 전에 올린 index 와 digest 가 같도록.
 pub fn py_dumps(v: &Value) -> String {
     match v {
         Value::Null => "null".into(),

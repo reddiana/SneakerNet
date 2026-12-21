@@ -19,7 +19,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from helpers import (FAKE_MVN, FakeServer, add_artifact, build_fake_repo, cli_command, npm_tarball,  # noqa: E402
+from helpers import (CLI_EXE, FAKE_MVN, FakeServer, add_artifact, build_fake_repo, npm_tarball,  # noqa: E402
                      write_repos_config)
 
 # 환경 변수로 실패를 흉내 내는 앞부분. 나머지는 helpers 의 FAKE_MVN 그대로다.
@@ -141,7 +141,7 @@ class Base(unittest.TestCase):
         return path
 
     def run_cli(self, *argv, **env) -> tuple[int, str]:
-        done = subprocess.run([*cli_command("collect"), *map(str, argv)], stdin=subprocess.DEVNULL, capture_output=True,
+        done = subprocess.run([CLI_EXE, *map(str, argv)], stdin=subprocess.DEVNULL, capture_output=True,
                               encoding="utf-8", errors="replace", timeout=120,
                               env={**os.environ, "PYTHONIOENCODING": "utf-8", **self.env, **env})
         return done.returncode, done.stdout + done.stderr
@@ -220,6 +220,24 @@ class Inputs(Base):
         rc, text = self.collect("-c", "com.example:lib-c:1.0", "--maven-repo", "http://127.0.0.1:9/repo")
         self.assertEqual(rc, 1, text)
         self.assertIn("추가한 Maven 저장소에 접속할 수 없습니다: http://127.0.0.1:9/repo/", text)
+
+
+    def test_environment_is_logged_at_start_and_after_a_failure(self):
+        """복사한 로그만으로 버전과 환경을 알 수 있어야 한다."""
+        rc, text = self.run_cli("collect", "-c", "bad", "-o", "unused")
+        self.assertEqual(rc, 1)
+        start, _, end = text.partition("---- 실행 환경")
+        for part in (start, end):
+            self.assertRegex(part, r"sneakernet \d+\.\d+\.\d+, 커밋 ")
+            self.assertIn("OS: ", part)
+        self.assertIn("명령: sneakernet collect -c bad", end)
+
+    def test_password_is_not_in_the_log(self):
+        for secret in (["--password", "S3CRET"], ["--pass=S3CRET"], ["-p", "S3CRET"], ["-pS3CRET"]):
+            rc, text = self.run_cli("upload", "-d", "no-such-dir", "--url", "http://me:S3CRET@nexus", *secret)
+            self.assertEqual(rc, 1, secret)
+            self.assertIn("****", text)
+            self.assertNotIn("S3CRET", text.partition("---- 실행 환경")[2], secret)
 
 
 class Java(Base):
@@ -340,6 +358,34 @@ class Java(Base):
         self.assertIn("이런 라이브러리는 없습니다: no.such:dep:1.0", text)
         self.assertIn("오류:   Gradle [linux-x86_64]: Could not find no.such:dep:1.0. (로그: ", text)
         self.assertIn("com/example/lib-c/1.0/lib-c-1.0.jar", self.files())
+
+    def test_missing_dependency_is_checked_in_every_repository(self):
+        """도구는 저장소 하나만 적는다. 다른 저장소에도 없다는 것과 있는 버전을 직접 확인해 보여 준다."""
+        add_artifact(self.repo, "com.example", "user", "1.0", deps=[("com.example", "lib-a", "7.7")])
+        versions = ["1.0", "7.7.redhat-6", *(f"{n}.0" for n in range(2, 12))]
+        self.write("repo/com/example/lib-a/maven-metadata.xml", "<metadata><versioning><versions>"
+                   + "".join(f"<version>{v}</version>" for v in versions) + "</versions></versioning></metadata>")
+        with FakeServer(self.repo) as srv:
+            self.config = {"repositories": [{"id": i, "url": srv.url + "/"} for i in ("fake", "other")]}
+            rc, text = self.collect("-c", "com.example:user:1.0", "-c", "com.example:lib-c:1.0", "--no-cross", srv=srv)
+        self.assertEqual(rc, 2, text)
+        self.assertIn("com.example:user:1.0 이(가) 요구하는 것이 설정된 저장소 어디에도 없습니다 (찾아본 저장소: fake, other)", text)
+        self.assertIn("버전 7.7 은(는) 없습니다: com.example:lib-a:7.7", text)
+        self.assertIn("최근 버전: 4.0, 5.0", text)
+        self.assertIn("7.7 의 다른 판: 7.7.redhat-6", text)   # 최근 8개에 들지 못해도 같은 번호의 판은 보여 준다
+
+    def test_native_files_of_the_target_systems(self):
+        rc, text = self.collect("-c", "io.netty:netty-tcnative-boringssl-static:2.0.0", "-c", "com.example:lib-c:1.0",
+                                "--no-cross", "--platforms", "linux-x86_64,windows-x86_64")
+        self.assertEqual(rc, 0, text)
+        files = self.files()
+        base = "io/netty/netty-tcnative-boringssl-static/2.0.0/netty-tcnative-boringssl-static-2.0.0"
+        for system, there in (("linux-x86_64", True), ("windows-x86_64", True), ("osx-x86_64", False)):
+            self.assertEqual(f"{base}-{system}.jar" in files, there, system)
+        self.assertNotIn("com/example/lib-b/2.0/lib-b-2.0-sources.jar", files)
+        self.assertFalse([f for f in files if f.endswith((".sha1", ".part"))])
+        parent = [p for p in self.requests if p.endswith("/parent-1.0.pom")]
+        self.assertLessEqual(len(parent), 1)   # 여러 라이브러리가 함께 쓰는 파일도 한 번만 받는다
 
     def test_failed_reactor_module_is_named(self):
         fail = ("[ERROR] Failed to execute goal x:y:1:go-offline (default-cli) on project m1: "

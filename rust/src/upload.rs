@@ -1,4 +1,4 @@
-//! upload 명령: 반입 디렉토리를 Nexus Repository 3 의 hosted 저장소에 올린다 (Python 판 snk/upload.py).
+//! upload 명령: 반입 디렉토리를 Nexus Repository 3 의 hosted 저장소에 올린다.
 //!
 //! Maven 레이아웃 파일은 maven2 저장소에 HTTP PUT, _npm 은 npm publish 와 같은 방식(npm.rs),
 //! _pypi 와 _apt 는 components API, _docker 는 레지스트리 API(docker.rs)로 올린다.
@@ -576,7 +576,7 @@ pub fn run(args: &Args) -> Result<i32, Error> {
     if !images.is_empty() {
         println!("업로드 대상: Docker 이미지 {}개 → {docker_url}", images.len());
     }
-    // {저장소: 형식}, 순서는 Python 판의 dict 와 같게 (같은 저장소면 처음 것의 자리, 나중 것의 형식)
+    // {저장소: 형식}, 순서는 처음 나온 대로 (같은 저장소면 처음 것의 자리, 나중 것의 형식)
     let mut wanted: BTreeMap<String, &str> = BTreeMap::new();
     let mut order: Vec<String> = Vec::new();
     for (have, r, fmt) in [

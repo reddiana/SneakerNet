@@ -1,8 +1,9 @@
 $ sneakernet collect --out C:\Users\me\Downloads\sneakernet-2026-12-04_101500 --platforms linux-x86_64,windows-x86_64 --work-dir C:\Users\me\Downloads\sneakernet-2026-12-04_101500-work --pypi requests==2.32.3 --python-versions 3.11
-INFO sneakernet 0.5.0, 커밋 bab7464 (2026-12-03)
-INFO OS: Windows 11 (10.0.26200, AMD64)
-INFO Python 3.15.2 64비트 (설치된 것: C:\Program Files\Python315\python.exe)
-INFO pip 26.2.2
+INFO sneakernet 0.8.0, 커밋 1a2b3c4 (2026-12-21)
+INFO OS: Microsoft Windows [Version 10.0.26200.0] (x86_64)
+INFO 실행 파일: C:\Users\me\sneakernet-0.8.0-dist\sneakernet\sneakernet.exe
+INFO python: Python 3.13.17 (C:\Users\me\AppData\Local\sneakernet\tools\python-3.13.17\python.exe, 자동으로 받은 기본 버전)
+INFO pip 26.1 from C:\Users\me\AppData\Local\sneakernet\tools\python-3.13.17\Lib\site-packages\pip (python 3.13)
 INFO pip download: linux-x86_64, Python 3.11
 INFO pip download: windows-x86_64, Python 3.11
 플랫폼: linux-x86_64, windows-x86_64

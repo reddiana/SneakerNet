@@ -1,5 +1,3 @@
-import contextlib
-import io
 import json
 import os
 import shutil
@@ -15,8 +13,6 @@ sys.path.insert(0, str(HERE))
 
 import helpers  # noqa: E402
 from helpers import FAKE_MVN, FakeServer, add_artifact, build_fake_repo, write_repos_config  # noqa: E402
-from snk import enrich, normalize  # noqa: E402
-from snk.common import GAV, HttpClient, load_config, select_platforms  # noqa: E402
 
 HAVE_GRADLE = shutil.which("gradle") is not None
 
@@ -30,58 +26,6 @@ class PipelineBase(unittest.TestCase):
         self.tmp = Path(tempfile.mkdtemp(prefix="nbt-"))
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
         self.repo_dir = build_fake_repo(self.tmp / "repo")
-
-
-class EnrichTests(PipelineBase):
-    def test_enrich_fills_parent_bom_module_natives_and_checks_checksum(self):
-        stage = self.tmp / "stage"
-        # Gradle 이 pom 만 받아 둔 상황을 흉내: lib-a 의 pom 한 개만 있다.
-        src = self.repo_dir / "com/example/lib-a/1.0/lib-a-1.0.pom"
-        dst = stage / "com/example/lib-a/1.0/lib-a-1.0.pom"
-        dst.parent.mkdir(parents=True)
-        shutil.copy2(src, dst)
-        cfg = load_config()
-        platforms = select_platforms(cfg, None)
-        with FakeServer(self.repo_dir) as srv:
-            repos = [{"id": "fake", "url": srv.url + "/"}]
-            seeds = {GAV("com.example", "lib-a", "1.0"), GAV("com.example", "lib-b", "2.0"),
-                     GAV("io.netty", "netty-tcnative-boringssl-static", "2.0.0")}
-            e = enrich.Enricher(stage, repos, HttpClient(), platforms, cfg["native_hints"], {}, workers=4).run(seeds)
-        self.assertEqual(e.problems, [])
-        has = lambda rel: (stage / rel).exists()  # noqa: E731
-        self.assertTrue(has("com/example/lib-a/1.0/lib-a-1.0.jar"))          # 대표 아티팩트
-        self.assertTrue(has("com/example/parent/1.0/parent-1.0.pom"))        # parent
-        self.assertTrue(has("com/example/bom/1.0/bom-1.0.pom"))              # parent 속성으로 버전이 정해진 BOM import
-        self.assertTrue(has("com/example/lib-b/2.0/lib-b-2.0.module"))
-        self.assertTrue(has("com/example/lib-b/2.0/lib-b-2.0-natives-linux.jar"))
-        self.assertFalse(has("com/example/lib-b/2.0/lib-b-2.0-natives-macos.jar"))   # 다른 플랫폼
-        self.assertFalse(has("com/example/lib-b/2.0/lib-b-2.0-sources.jar"))         # sources 제외
-        base = "io/netty/netty-tcnative-boringssl-static/2.0.0/netty-tcnative-boringssl-static-2.0.0"
-        self.assertTrue(has(base + "-linux-x86_64.jar"))
-        self.assertTrue(has(base + "-windows-x86_64.jar"))
-        self.assertFalse(has(base + "-osx-x86_64.jar"))
-        self.assertFalse(list(stage.rglob("*.sha1")))
-
-    def test_enrich_rejects_checksum_mismatch(self):
-        (self.repo_dir / "com/example/lib-c/1.0/lib-c-1.0.jar.sha1").write_text("0" * 40)
-        stage = self.tmp / "stage"
-        stage.mkdir()
-        cfg = load_config()
-        with FakeServer(self.repo_dir) as srv:
-            e = enrich.Enricher(stage, [{"id": "fake", "url": srv.url + "/"}], HttpClient(retries=0),
-                                select_platforms(cfg, None), [], {}, workers=2).run({GAV("com.example", "lib-c", "1.0")})
-        self.assertFalse((stage / "com/example/lib-c/1.0/lib-c-1.0.jar").exists())
-        self.assertTrue((stage / "com/example/lib-c/1.0/lib-c-1.0.pom").exists())
-        self.assertTrue(any("체크섬" in w for w in e.warnings), e.warnings)
-
-    def test_missing_pom_is_reported(self):
-        stage = self.tmp / "stage"
-        stage.mkdir()
-        cfg = load_config()
-        with FakeServer(self.repo_dir) as srv:
-            e = enrich.Enricher(stage, [{"id": "fake", "url": srv.url + "/"}], HttpClient(retries=0),
-                                select_platforms(cfg, None), [], {}, workers=2).run({GAV("no.such", "thing", "1")})
-        self.assertTrue(any("no.such:thing:1" in p for p in e.problems))
 
 
 class UploadTests(PipelineBase):
@@ -409,57 +353,6 @@ class CollectEndToEnd(PipelineBase):
         self.assertIn("최근 버전: 1.0", text)
         self.assertIn("이런 라이브러리는 없습니다: no.such:thing:1.0", text)
         self.assertFalse(out.exists())
-
-    def test_wrong_version_in_pom_is_explained(self):
-        from snk import collect
-        from snk.common import BundlerError, HttpClient
-        (self.repo_dir / "com/example/lib-a/maven-metadata.xml").write_text(
-            "<metadata><versioning><versions><version>1.0</version></versions></versioning></metadata>")
-        pom = self.tmp / "pom.xml"
-        pom.write_text('<project xmlns="http://maven.apache.org/POM/4.0.0">\n'
-                       "<groupId>my</groupId><artifactId>app</artifactId><version>1</version>\n"
-                       "<properties><b.version>7.7</b.version></properties>\n<dependencies>\n"
-                       "<dependency><groupId>com.example</groupId><artifactId>lib-a</artifactId><version>9.9</version></dependency>\n"
-                       "<dependency><groupId>com.example</groupId><artifactId>lib-b</artifactId><version>${b.version}</version></dependency>\n"
-                       "<dependency><groupId>com.example</groupId><artifactId>lib-c</artifactId><version>1.0</version></dependency>\n"
-                       "</dependencies></project>\n", encoding="utf-8")
-        logfile = self.tmp / "maven.log"   # 실제 Maven 은 첫 번째 실패만 알려 준다
-        logfile.write_text("[ERROR] Failed to execute goal org.apache.maven.plugins:maven-dependency-plugin:3.8.1:go-offline "
-                           "(default-cli) on project app: Could not resolve dependencies for project my:app:jar:1: "
-                           "The following artifacts could not be resolved: com.example:lib-a:jar:9.9 (absent): "
-                           "Could not find artifact com.example:lib-a:jar:9.9 in central (http://x/)\n", encoding="utf-8")
-        with FakeServer(self.repo_dir) as srv:
-            repos = [{"id": "fake", "url": srv.url + "/"}]
-            text = str(collect.explain_failure(BundlerError("mvn 실패"), pom, logfile, repos, HttpClient(no_proxy=True)))
-        self.assertIn("버전 9.9 은(는) 없습니다: com.example:lib-a:9.9 (5번째 줄)", text)
-        self.assertIn("최근 버전: 1.0", text)
-        self.assertIn("com.example:lib-b:7.7 (6번째 줄)", text)   # 로그에는 없지만 파일에 적힌 것도 함께
-        self.assertNotIn("my:app", text)                           # 프로젝트 자신과 goal 은 좌표로 보지 않는다
-        self.assertNotIn("go-offline 은", text)
-        self.assertNotIn("lib-c", text)
-
-    def test_missing_transitive_dependency_is_checked_in_every_repo(self):
-        # 실제 Maven 은 저장소 하나(central)만 적는다. 다른 저장소에도 없다는 것과 있는 버전을 직접 확인해 보여 준다.
-        from snk import collect
-        from snk.common import GAV, HttpClient
-        (self.repo_dir / "com/example/lib-a/maven-metadata.xml").write_text(
-            "<metadata><versioning><versions><version>1.0</version><version>7.7.redhat-6</version>"
-            + "".join(f"<version>{n}.0</version>" for n in range(2, 12)) + "</versions></versioning></metadata>")
-        whys = ["Maven [linux-x86_64]: The following artifacts could not be resolved: com.example:lib-a:jar:7.7 (absent): "
-                "Could not find artifact com.example:lib-a:jar:7.7 in central (https://repo.maven.apache.org/maven2/)",
-                "Gradle [linux-x86_64]: Could not find com.example:lib-a:7.7."]
-        top = GAV("com.example", "lib-b", "1.0")
-        with FakeServer(self.repo_dir) as srv:
-            repos = [{"id": "fake", "url": srv.url + "/"}, {"id": "other", "url": srv.url + "/"}]
-            lines = collect.missing_dependencies(top, whys, repos, HttpClient(no_proxy=True))
-            whys_found = ["Could not find com.example:lib-a:1.0."]   # 저장소에 있으면 아무것도 덧붙이지 않는다
-            self.assertEqual(collect.missing_dependencies(top, whys_found, repos, HttpClient(no_proxy=True)), [])
-        text = "\n".join(lines)
-        self.assertTrue(all(line.startswith("오류:") for line in lines), text)
-        self.assertIn("com.example:lib-b:1.0 이(가) 요구하는 것이 설정된 저장소 어디에도 없습니다 (찾아본 저장소: fake, other)", text)
-        self.assertIn("버전 7.7 은(는) 없습니다: com.example:lib-a:7.7", text)
-        self.assertIn("최근 버전: 4.0, 5.0", text)
-        self.assertIn("7.7 의 다른 판: 7.7.redhat-6", text)   # 최근 8개에 들지 못해도 같은 번호의 판은 보여 준다
 
     def test_unresolvable_dependency_is_an_error(self):
         bad = self.tmp / "bad/build.gradle"

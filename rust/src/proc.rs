@@ -1,4 +1,4 @@
-//! mvn / gradle 찾기와 실행 (Python 판 snk/common.py 의 find_tool, run_cmd, run_java_cmd, log_tail).
+//! mvn / gradle 찾기와 실행.
 
 use std::collections::HashSet;
 use std::ffi::OsStr;
@@ -222,7 +222,7 @@ fn java_env(home: &Path, env: &Env) -> Env {
 }
 
 /// gradle 실행. 지금 JDK 가 이 Gradle 에 너무 새 것이면 fallback 이 주는 JDK 로 한 번 더 실행한다.
-/// 어느 Gradle 이 어느 JDK 까지 되는지는 판마다 달라 미리 따지지 않는다 (2026-12-14, Gradle 9.1 + JDK 27).
+/// 어느 Gradle 이 어느 JDK 까지 되는지는 버전마다 달라 미리 따지지 않는다 (2026-12-14, Gradle 9.1 + JDK 27).
 pub fn run_gradle(program: &Path, args: &[String], logfile: &Path, env: &Env, mut progress: Option<&mut Progress>,
                   fallback: &dyn Fn() -> Result<Option<PathBuf>, Error>) -> Result<i32, Error> {
     let chosen = JAVA_HOME.lock().unwrap().clone();

@@ -1,6 +1,6 @@
 [package]
 name = "sneakernet"
-version = "0.1.0"
+version = "0.8.0"   # 프로그램의 버전 (창 제목, 로그, release 태그)
 edition = "2024"
 default-run = "sneakernet"
 

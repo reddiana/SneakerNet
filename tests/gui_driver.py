@@ -9,8 +9,9 @@ import time
 from ctypes import wintypes as wt
 from pathlib import Path
 
-RELEASE = Path(__file__).resolve().parent.parent / "rust" / "target" / "release"
-GUI_EXE = Path(os.environ.get("SNEAKERNET_GUI") or RELEASE / "sneakernet-gui.exe")
+from helpers import CLI_EXE
+
+GUI_EXE = Path(CLI_EXE).with_name("sneakernet-gui.exe")
 
 user32 = ctypes.WinDLL("user32", use_last_error=True)
 kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -185,17 +186,17 @@ class Gui:
         return next((c for c in self.controls() if c.cls == cls and c.text.startswith(text)), None)
 
     def button(self, text: str) -> Control:
-        found = self.find("button", text)
-        assert found, f"단추가 없습니다: {text}"
-        return found
+        """단추를 누른 결과로 나타나는 것일 수 있어 잠깐 기다려 찾는다."""
+        return self._wait(lambda: self.find("button", text), 5, f"단추가 없습니다: {text}")
 
     def field(self, label: str) -> Control:
-        """이 라벨 바로 다음에 만든 입력란 / 목록."""
-        controls = self.controls()
-        for i, c in enumerate(controls):
-            if c.cls == "static" and c.text.startswith(label):
-                return next(x for x in controls[i + 1:] if x.cls in ("edit", "listbox"))
-        raise AssertionError(f"입력란이 없습니다: {label}")
+        """이 라벨 바로 다음에 만든 입력란 / 목록 (단추를 누른 결과로 나타나는 것일 수 있어 잠깐 기다린다)."""
+        def look():
+            controls = self.controls()
+            for i, c in enumerate(controls):
+                if c.cls == "static" and c.text.startswith(label):
+                    return next((x for x in controls[i + 1:] if x.cls in ("edit", "listbox")), None)
+        return self._wait(look, 5, f"입력란이 없습니다: {label}")
 
     def tabs(self) -> list[Control]:
         """[종류 탭 줄, Step 탭 줄]"""
@@ -255,3 +256,20 @@ class Gui:
         user32.PostMessageW(box, WM_CLOSE, 0, 0)
         self._wait(lambda: not self._window("#32770"), seconds, "알림 상자가 닫히지 않았습니다")
         return text
+
+    def choose(self, path: Path | str, seconds: float = 15) -> str:
+        """떠 있는 파일 / 폴더 선택 창에 경로를 적고 확인을 누른다. 창의 제목을 돌려준다."""
+        box = self._wait(lambda: self._window("#32770"), seconds, "선택 창이 뜨지 않았습니다")
+        title = Control(box).text
+        for _ in range(5):   # 창이 폴더를 다 읽기 전에 누른 것은 무시되므로 닫힐 때까지 다시 누른다
+            time.sleep(1.5)
+            if self._window("#32770") != box:
+                break
+            found = []
+            user32.EnumChildWindows(box, ENUM(lambda hwnd, _: found.append(hwnd) or True), 0)
+            edit = next((c for c in map(Control, found) if c.cls == "edit" and c.visible), None)   # 파일 이름 칸
+            if edit:
+                edit.text = str(path)
+                Control(user32.GetDlgItem(box, 1)).click()
+        self._wait(lambda: self._window("#32770") != box, seconds, "선택 창이 닫히지 않았습니다")
+        return title

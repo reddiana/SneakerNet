@@ -1,7 +1,7 @@
 """verify 명령의 CLI 테스트 (Rust 판의 기준, ADR 0002).
 
 mvn / gradle 은 가짜(FAKE_TOOL)라 빠르고, Maven / Gradle 이 설치돼 있지 않아도 된다. 실제 Gradle 로 하는 verify 는
-test_pipeline 에 있다. snk 를 import 하지 않는다 (Python 판을 지운 뒤에도 남는다).
+test_pipeline 에 있다.
 
 가짜 도구는 받은 인자, 설정 파일, 환경 변수를 tool.jsonl 에 한 줄씩 적고, FAKE_* 환경 변수대로 실패한다.
 """
@@ -96,14 +96,14 @@ class Base(unittest.TestCase):
         return path
 
     def verify(self, *extra, url="http://127.0.0.1:1", samples=None, env=None, cmds=True, work=True) -> tuple[int, str]:
-        # 늘 따로 띄운다 (Python 판은 한 번 정한 인증서 설정을 프로세스 안에 기억한다)
+        # 테스트마다 다른 환경 변수로 띄운다
         args = ["verify", "--url", url, "--repo", "maven-hosted", "--samples", *(samples or [self.samples])]
         if work:
             args += ["--work-dir", self.work]
         if cmds:
             args += ["--mvn-cmd", self.cmds["mvn"], "--gradle-cmd", self.cmds["gradle"]]
         full = {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1", "FAKE_TOOL_LOG": str(self.log), **(env or {})}
-        done = subprocess.run([*helpers.cli_command("verify"), *map(str, args), *map(str, extra)], env=full, timeout=100,
+        done = subprocess.run([helpers.CLI_EXE, *map(str, args), *map(str, extra)], env=full, timeout=100,
                               stdin=subprocess.DEVNULL, capture_output=True, encoding="utf-8", errors="replace")
         return done.returncode, done.stdout + done.stderr
 
@@ -307,7 +307,6 @@ class WorkFolder(Base):
         self.assertEqual(list(temp.iterdir()), [])         # settings.xml 에 비밀번호가 들어 있어 남기면 안 된다
 
 
-@unittest.skipUnless(helpers._uses_exe(["verify"]), "Rust 판에서 고친 것 (Python 판은 오류로 죽거나 입력을 기다리며 멈춘다)")
 class RustOnly(Base):
     def test_same_work_folder_twice(self):
         self.write("p/pom.xml", "<project/>")
@@ -329,7 +328,7 @@ class RustOnly(Base):
         rc, text = self.verify("--tools", "maven", "--user", "me", env={"NEXUS_PASSWORD": ""})
         self.assertEqual(rc, 0, text)                      # 빈 비밀번호도 비밀번호다
         env = {k: v for k, v in os.environ.items() if k != "NEXUS_PASSWORD"}
-        done = subprocess.run([*helpers.cli_command("verify"), "verify", "--url", "http://127.0.0.1:1", "--repo", "r",
+        done = subprocess.run([helpers.CLI_EXE, "verify", "--url", "http://127.0.0.1:1", "--repo", "r",
                                "--samples", str(self.samples), "--user", "me"], env=env, stdin=subprocess.DEVNULL,
                               capture_output=True, encoding="utf-8", timeout=60)
         self.assertEqual(done.returncode, 1)

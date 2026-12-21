@@ -1,7 +1,6 @@
 """테스트 보조: 가짜 Maven 저장소 생성, 가짜 Nexus/저장소 HTTP 서버, 가짜 Docker 레지스트리, 가짜 mvn."""
 from __future__ import annotations
 
-import contextlib
 import gzip
 import hashlib
 import io
@@ -9,7 +8,6 @@ import json
 import os
 import re
 import subprocess
-import sys
 import tarfile
 import threading
 import uuid
@@ -19,20 +17,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# Rust 로 옮기는 중 (ADR 0002): SNEAKERNET_CLI 에 실행 파일 경로를 주면 같은 테스트를 그 실행 파일로 돌린다.
-# 비어 있으면 지금처럼 Python 의 sneakernet.main 을 같은 프로세스에서 부른다.
-# 옮기는 동안에는 SNEAKERNET_CLI_COMMANDS 에 옮긴 명령만 적는다 (예: upload). 나머지(예: 반입 폴더를 만드는 collect)는 Python 으로.
-CLI_EXE = os.environ.get("SNEAKERNET_CLI", "")
-CLI_COMMANDS = {c.strip() for c in os.environ.get("SNEAKERNET_CLI_COMMANDS", "").split(",") if c.strip()}
-
-
-def _uses_exe(args: list[str]) -> bool:
-    return bool(CLI_EXE) and (not CLI_COMMANDS or bool(set(args[:1]) & CLI_COMMANDS))
-
-
-def cli_command(command: str = "") -> list[str]:
-    """CLI 를 별도 프로세스로 띄우는 명령."""
-    return [CLI_EXE] if _uses_exe([command]) else [sys.executable, str(ROOT / "sneakernet.py")]
+# 시험할 실행 파일. 화면 프로그램(sneakernet-gui.exe)도 같은 폴더에 있다.
+_EXE = "sneakernet.exe" if os.name == "nt" else "sneakernet"
+CLI_EXE = os.environ.get("SNEAKERNET_CLI") or str(ROOT / "rust" / "target" / "release" / _EXE)
 
 
 def run_cli(*argv, stderr: bool = True, env: dict[str, str] | None = None) -> tuple[int, str]:
@@ -40,20 +27,9 @@ def run_cli(*argv, stderr: bool = True, env: dict[str, str] | None = None) -> tu
 
     표준 입력은 터미널이 아니다 (GUI 에서 띄울 때와 같다). env 는 이번 실행에만 더할 환경 변수.
     """
-    args = [str(a) for a in argv]
-    if _uses_exe(args):
-        done = subprocess.run([CLI_EXE, *args], capture_output=True, encoding="utf-8", errors="replace",
-                              stdin=subprocess.DEVNULL, env={**os.environ, **(env or {})})
-        return done.returncode, done.stdout + (done.stderr if stderr else "")
-    import logging
-    import sneakernet
-    from unittest import mock
-    logging.root.handlers.clear()   # 앞 실행의 출력 대상(StringIO)에 붙은 로그 처리기를 떼어, 이번 출력으로 받는다
-    out, err = io.StringIO(), io.StringIO()
-    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err if stderr else io.StringIO()), \
-            mock.patch.dict(os.environ, env or {}), mock.patch.object(sys, "stdin", io.StringIO()):
-        rc = sneakernet.main(args)
-    return rc, out.getvalue() + err.getvalue()
+    done = subprocess.run([CLI_EXE, *map(str, argv)], capture_output=True, encoding="utf-8", errors="replace",
+                          stdin=subprocess.DEVNULL, env={**os.environ, **(env or {})})
+    return done.returncode, done.stdout + (done.stderr if stderr else "")
 
 
 POM_NS = 'xmlns="http://maven.apache.org/POM/4.0.0"'
