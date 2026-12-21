@@ -56,13 +56,19 @@ fn strip_colors(text: &str) -> String {
     out + rest
 }
 
-/// mvn / gradle 의 버전. 실행하지 못하면 그 이유가 단서이므로 그대로 남긴다.
-pub fn tool(name: &str, path: &Path) {
-    let (arg, wanted): (&str, &[&str]) = match name {
-        "mvn" => ("-version", &["Apache Maven ", "Java version:"]),
-        _ => ("--version", &["Gradle ", "JVM:", "Launcher JVM:", "Daemon JVM:"]),
+/// mvn / gradle / npm / node / java / python 의 버전. 실행하지 못하면 그 이유가 단서이므로 그대로 남긴다.
+/// how 는 어떻게 고른 것인지 (예: "PATH 에 있는 것").
+pub fn tool(name: &str, path: &Path, how: &str) {
+    let digit = |l: &str| l.trim_start_matches('v').starts_with(|c: char| c.is_ascii_digit());
+    let starts = |l: &str, w: &[&str]| w.iter().any(|w| l.starts_with(w));
+    let wanted = |l: &str| match name {
+        "mvn" => starts(l, &["Apache Maven ", "Java version:"]),
+        "gradle" => starts(l, &["Gradle ", "JVM:", "Launcher JVM:", "Daemon JVM:"]),
+        "npm" | "node" => digit(l),
+        _ => true,
     };
-    let shown = path.display();
+    let arg = if matches!(name, "mvn" | "java") { "-version" } else { "--version" };
+    let shown = if how.is_empty() { path.display().to_string() } else { format!("{}, {how}", path.display()) };
     let out = match proc::command(path).arg(arg).output() {
         Ok(o) => o,
         Err(e) => return note(format!("{name}: 버전을 확인하지 못했습니다: {e} ({shown})")),
@@ -70,12 +76,23 @@ pub fn tool(name: &str, path: &Path) {
     let text = format!("{}\n{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
     let text = strip_colors(&text);
     let lines: Vec<&str> = text.lines().map(str::trim).filter(|l| !l.is_empty()).collect();
-    let found: Vec<&str> = lines.iter().copied().filter(|l| wanted.iter().any(|w| l.starts_with(w))).take(4).collect();
+    // java 는 첫 두 줄(버전, 배포판), 나머지는 맞는 줄 모두
+    let limit = if name == "java" { 2 } else { 4 };
+    let found: Vec<&str> = lines.iter().copied().filter(|l| wanted(l)).take(limit).collect();
     if out.status.success() && !found.is_empty() {
         note(format!("{name}: {} ({shown})", found.join(" | ")));
     } else {
         let tail = lines[lines.len().saturating_sub(5)..].join(" | ");
         note(format!("{name}: 버전을 확인하지 못했습니다 (종료 코드 {}): {tail} ({shown})", proc::exit_code(&out.status)));
+    }
+}
+
+/// npm 이 쓸 node: npm 과 같은 폴더의 것, 없으면 PATH 의 것.
+pub fn node_for(npm: &Path) {
+    let beside = npm.with_file_name(if cfg!(windows) { "node.exe" } else { "node" });
+    match Some(beside).filter(|p| p.is_file()).or_else(|| proc::which("node")) {
+        Some(node) => tool("node", &node, ""),
+        None => note(format!("node: 찾지 못했습니다 (npm: {})", npm.display())),
     }
 }
 

@@ -16,7 +16,7 @@ pub const INDEX_TYPES: [&str; 2] =
 
 /// 레지스트리 v2 클라이언트. Bearer 토큰 인증, 블롭 리다이렉트, 5xx/네트워크 오류 재시도를 처리한다.
 pub struct Registry {
-    agent: ureq::Agent,
+    agent: http::Agent,
     retries: u32,
     basic: Option<String>,
     auth: Mutex<Option<String>>,
@@ -31,14 +31,14 @@ impl Registry {
         Registry { agent: http::agent(no_proxy, timeout, 0), retries, auth: Mutex::new(basic.clone()), basic }
     }
 
-    fn send(&self, method: &str, url: &str, headers: &[(&str, &str)], body: &Body, auth: bool) -> Result<Response, String> {
+    fn send(&self, method: &str, url: &str, headers: &[(&str, &str)], body: &Body, auth: bool) -> Result<ureq::Response, String> {
         let token = self.auth.lock().unwrap().clone();
         let mut hdrs: Vec<(&str, &str)> = headers.to_vec();
         if auth
             && let Some(t) = &token {
                 hdrs.push(("Authorization", t));
             }
-        http::send(&self.agent, method, url, body, &hdrs)
+        http::send_unread(&self.agent, method, url, body, &hdrs)
     }
 
     /// 401 응답의 'Bearer realm=...' 안내에 따라 토큰을 받아 온다.
@@ -62,6 +62,7 @@ impl Registry {
         let saved = std::mem::replace(&mut *self.auth.lock().unwrap(), self.basic.clone());
         let token = self
             .send("GET", &target, &[], &Body::Empty, true)
+            .and_then(|r| http::read("GET", r))
             .ok()
             .filter(|r| r.status == 200)
             .and_then(|r| serde_json::from_slice::<Value>(&r.body).ok())
@@ -78,18 +79,45 @@ impl Registry {
     }
 
     pub fn open(&self, method: &str, url: &str, headers: &[(&str, &str)], body: &Body) -> Result<Response, Error> {
+        let resp = self.open_unread(method, url, headers, body)?;
+        http::read(method, resp).map_err(|e| Error::new(format!("요청 실패 {method} {url}: {e}")))
+    }
+
+    /// 블롭을 파일로 받으면서 digest 를 확인한다. 받다가 끊기면 다시 받는다.
+    pub fn download(&self, url: &str, target: &Path, digest: &str) -> Result<(), Error> {
+        let (algorithm, expected) = digest.split_once(':').unwrap_or(("", digest));
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            let resp = self.open_unread("GET", url, &[], &Body::Empty)?;
+            if resp.status() != 200 {
+                return Err(Error::new(format!("블롭을 받지 못했습니다 (HTTP {}): {url}", resp.status())));
+            }
+            let done = crate::common::write_atomic(target, |tmp| {
+                let sum = http::save(resp, tmp, algorithm, |_, _| ()).map_err(std::io::Error::other)?;
+                if sum == expected { Ok(()) } else { Err(std::io::Error::other("블롭의 체크섬이 맞지 않습니다")) }
+            });
+            match done {
+                Ok(()) => return Ok(()),
+                Err(e) if attempt == 3 => return Err(Error::new(format!("{e}: {url}"))),
+                Err(_) => self.pause(1),
+            }
+        }
+    }
+
+    fn open_unread(&self, method: &str, url: &str, headers: &[(&str, &str)], body: &Body) -> Result<ureq::Response, Error> {
         let mut last = String::new();
         let mut logged_in = false;
         let mut attempt = 0;
         while attempt <= self.retries {
             match self.send(method, url, headers, body, true) {
                 Ok(resp) => {
-                    if resp.status == 401 && !logged_in && self.login(resp.header("WWW-Authenticate").unwrap_or("")) {
+                    if resp.status() == 401 && !logged_in && self.login(resp.header("WWW-Authenticate").unwrap_or("")) {
                         logged_in = true;
                         continue;
                     }
                     let mut resp = resp;
-                    if matches!(resp.status, 301 | 302 | 303 | 307 | 308) && (method == "GET" || method == "HEAD")
+                    if matches!(resp.status(), 301 | 302 | 303 | 307 | 308) && (method == "GET" || method == "HEAD")
                         && let Some(loc) = resp.header("Location").map(str::to_string) {
                             match self.send(method, &join(url, &loc), &[], &Body::Empty, false) {
                                 Ok(r) => resp = r,
@@ -101,10 +129,10 @@ impl Registry {
                                 }
                             }
                         }
-                    if resp.status < 500 && resp.status != 429 {
+                    if resp.status() < 500 && resp.status() != 429 {
                         return Ok(resp);
                     }
-                    last = format!("HTTP {}", resp.status);
+                    last = format!("HTTP {}", resp.status());
                 }
                 Err(e) => last = e,
             }

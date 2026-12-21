@@ -2,11 +2,14 @@
 //! 그 밖의 상태 코드는 그대로 돌려준다. 끝내 안 되면 "요청 실패 <방법> <주소>: <이유>".
 
 use std::io::{Read, Seek, SeekFrom, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
+use sha1::Digest;
+
 use crate::Error;
+use crate::proxy::Proxies;
 
 pub enum Body {
     Empty,
@@ -17,7 +20,7 @@ pub enum Body {
 }
 
 impl Body {
-    pub fn file(path: &std::path::Path) -> Body {
+    pub fn file(path: &Path) -> Body {
         Body::File { head: Vec::new(), path: path.to_path_buf(), tail: Vec::new(), range: None }
     }
 }
@@ -35,22 +38,119 @@ impl Response {
     }
 }
 
-pub fn agent(no_proxy: bool, timeout: u64, redirects: u32) -> ureq::Agent {
+/// 주소에 따라 프록시를 거치거나 바로 접속한다 (어느 프록시를 쓸지는 proxy.rs).
+pub struct Agent {
+    direct: ureq::Agent,
+    proxied: Vec<(String, ureq::Agent)>, // 프록시 주소 → 그 프록시를 쓰는 agent
+    proxies: Proxies,
+}
+
+pub fn agent(no_proxy: bool, timeout: u64, redirects: u32) -> Agent {
+    let proxies = if no_proxy { Proxies::default() } else { Proxies::from_system() };
+
+    let through = |url: String| {
+        let proxy = ureq::Proxy::new(&url).ok()?;
+        Some((url, builder(timeout, redirects).proxy(proxy).build()))
+    };
+    let proxied = proxies.urls().into_iter().filter_map(through).collect();
+    Agent { direct: builder(timeout, redirects).build(), proxied, proxies }
+}
+
+impl Agent {
+    fn request(&self, method: &str, url: &str) -> ureq::Request {
+        let proxy = self.proxies.for_url(url);
+        let agent = proxy.and_then(|p| self.proxied.iter().find(|(u, _)| u == p)).map(|(_, a)| a).unwrap_or(&self.direct);
+        agent.request(method, url)
+    }
+}
+
+fn builder(timeout: u64, redirects: u32) -> ureq::AgentBuilder {
     let tls = native_tls::TlsConnector::new().expect("TLS 초기화");
     let t = Duration::from_secs(timeout);
     ureq::AgentBuilder::new()
         .tls_connector(Arc::new(tls))
-        .try_proxy_from_env(!no_proxy)
         .timeout_connect(t)
         .timeout_read(t)
         .timeout_write(t)
         .redirects(redirects)
+        .max_idle_connections_per_host(16)
         .user_agent("sneakernet/0.1")
-        .build()
+}
+
+/// 응답을 파일로 받으면서 해시를 계산한다. progress 에는 (받은 크기, 전체 크기 또는 0)을 넘긴다.
+pub fn save(resp: ureq::Response, dest: &Path, algorithm: &str, mut progress: impl FnMut(u64, u64)) -> Result<String, String> {
+    let total: u64 = resp.header("Content-Length").and_then(|l| l.parse().ok()).unwrap_or(0);
+    let mut hash = Hash::new(algorithm).ok_or_else(|| format!("알 수 없는 체크섬 형식: {algorithm}"))?;
+    let mut out = std::fs::File::create(dest).map_err(|e| format!("{}: {e}", dest.display()))?;
+    let mut body = resp.into_reader();
+    let mut chunk = vec![0u8; 1 << 18];
+    let mut done = 0;
+    loop {
+        let n = body.read(&mut chunk).map_err(|e| e.to_string())?;
+        if n == 0 {
+            break;
+        }
+        out.write_all(&chunk[..n]).map_err(|e| format!("{}: {e}", dest.display()))?;
+        hash.update(&chunk[..n]);
+        done += n as u64;
+        progress(done, total);
+    }
+    if total > 0 && done != total {
+        return Err(format!("받다가 끊겼습니다 ({done} / {total} bytes)"));
+    }
+    Ok(crate::common::hex(&hash.finish()))
+}
+
+/// GET 응답을 읽지 않은 채로 돌려준다 (큰 파일용). 상태 코드는 모두 Ok 다.
+pub fn open(agent: &Agent, url: &str) -> Result<ureq::Response, String> {
+    match agent.request("GET", url).call() {
+        Ok(r) | Err(ureq::Error::Status(_, r)) => Ok(r),
+        Err(ureq::Error::Transport(t)) => Err(t.to_string()),
+    }
+}
+
+pub enum Hash {
+    Sha1(sha1::Sha1),
+    Sha256(sha2::Sha256),
+    Sha384(sha2::Sha384),
+    Sha512(sha2::Sha512),
+}
+
+impl Hash {
+    pub fn new(name: &str) -> Option<Hash> {
+        Some(match name {
+            "sha1" => Hash::Sha1(Digest::new()),
+            "sha256" => Hash::Sha256(Digest::new()),
+            "sha384" => Hash::Sha384(Digest::new()),
+            "sha512" => Hash::Sha512(Digest::new()),
+            _ => return None,
+        })
+    }
+    pub fn update(&mut self, data: &[u8]) {
+        match self {
+            Hash::Sha1(h) => h.update(data),
+            Hash::Sha256(h) => h.update(data),
+            Hash::Sha384(h) => h.update(data),
+            Hash::Sha512(h) => h.update(data),
+        }
+    }
+    pub fn finish(self) -> Vec<u8> {
+        match self {
+            Hash::Sha1(h) => h.finalize().to_vec(),
+            Hash::Sha256(h) => h.finalize().to_vec(),
+            Hash::Sha384(h) => h.finalize().to_vec(),
+            Hash::Sha512(h) => h.finalize().to_vec(),
+        }
+    }
 }
 
 /// 한 번 보낸다. 상태 코드는 모두 Response 로, 연결 오류만 Err 로.
-pub fn send(agent: &ureq::Agent, method: &str, url: &str, body: &Body, headers: &[(&str, &str)]) -> Result<Response, String> {
+pub fn send(agent: &Agent, method: &str, url: &str, body: &Body, headers: &[(&str, &str)]) -> Result<Response, String> {
+    read(method, send_unread(agent, method, url, body, headers)?)
+}
+
+/// 보내고, 응답 본문은 읽지 않은 채로 돌려준다.
+pub fn send_unread(agent: &Agent, method: &str, url: &str, body: &Body, headers: &[(&str, &str)]) -> Result<ureq::Response, String> {
     let mut req = agent.request(method, url);
     for (k, v) in headers {
         req = req.set(k, v);
@@ -73,11 +173,13 @@ pub fn send(agent: &ureq::Agent, method: &str, url: &str, body: &Body, headers: 
             req.set("Content-Length", &length.to_string()).send(reader)
         }
     };
-    let resp = match result {
-        Ok(r) => r,
-        Err(ureq::Error::Status(_, r)) => r,
-        Err(ureq::Error::Transport(t)) => return Err(t.to_string()),
-    };
+    match result {
+        Ok(r) | Err(ureq::Error::Status(_, r)) => Ok(r),
+        Err(ureq::Error::Transport(t)) => Err(t.to_string()),
+    }
+}
+
+pub fn read(method: &str, resp: ureq::Response) -> Result<Response, String> {
     let status = resp.status();
     let server = resp.header("Server").unwrap_or("").to_string();
     let headers = resp
@@ -93,7 +195,7 @@ pub fn send(agent: &ureq::Agent, method: &str, url: &str, body: &Body, headers: 
 }
 
 pub struct HttpClient {
-    agent: ureq::Agent,
+    pub agent: Agent,
     auth: Option<String>,
     retries: u32,
 }

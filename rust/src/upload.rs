@@ -12,6 +12,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use serde_json::{Value, json};
 
 use crate::cli::{self, Opt, UsageError, flag, opt};
+use crate::common::{is_junk, walk};
 use crate::http::{Body, HttpClient, quote};
 use crate::{Error, docker, envinfo, error, npm, warning};
 
@@ -91,13 +92,6 @@ impl Args {
     }
 }
 
-/// Python 의 `is_junk`: Nexus 에 올리면 안 되거나 Nexus 가 스스로 만드는 파일.
-fn is_junk(name: &str) -> bool {
-    const NAMES: [&str; 4] = ["_remote.repositories", "resolver-status.properties", ".DS_Store", "Thumbs.db"];
-    const SUFFIXES: [&str; 7] = [".lastUpdated", ".part", ".tmp", ".sha1", ".md5", ".sha256", ".sha512"];
-    NAMES.contains(&name) || name.starts_with("maven-metadata") || SUFFIXES.iter().any(|s| name.ends_with(s))
-}
-
 /// Python 의 repr(str): 'abc' (작은따옴표가 들어 있고 큰따옴표가 없으면 "...").
 pub fn repr(s: &str) -> String {
     if s.contains('\'') && !s.contains('"') {
@@ -106,27 +100,6 @@ pub fn repr(s: &str) -> String {
     format!("'{}'", s.replace('\\', "\\\\").replace('\'', "\\'"))
 }
 
-
-/// root 아래 모든 파일 (root 기준 '/' 경로, 대소문자 무시 순서).
-fn walk(root: &Path) -> Vec<(String, PathBuf)> {
-    fn go(dir: &Path, rel: &str, out: &mut Vec<(String, PathBuf)>) {
-        let Ok(entries) = std::fs::read_dir(dir) else { return };
-        for e in entries.flatten() {
-            let name = e.file_name().to_string_lossy().to_string();
-            let r = if rel.is_empty() { name.clone() } else { format!("{rel}/{name}") };
-            let path = e.path();
-            if path.is_dir() {
-                go(&path, &r, out);
-            } else if path.is_file() {
-                out.push((r, path));
-            }
-        }
-    }
-    let mut out = Vec::new();
-    go(root, "", &mut out);
-    out.sort_by_key(|(r, _)| r.to_lowercase());
-    out
-}
 
 fn list_files(root: &Path) -> Vec<(String, PathBuf)> {
     walk(root)

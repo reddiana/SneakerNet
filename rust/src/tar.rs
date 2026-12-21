@@ -1,7 +1,9 @@
-//! tar 목록 읽기. 파일 내용은 읽지 않고 위치만 적는다 (Docker 이미지 tar 는 몇 GB 일 수 있다).
+//! tar 목록 읽기와 쓰기. 읽을 때 파일 내용은 읽지 않고 위치만 적는다 (Docker 이미지 tar 는 몇 GB 일 수 있다).
 //! ustar 의 prefix, GNU 긴 이름('L'), pax 의 path 를 읽는다.
 
-use std::io::{Read, Seek, SeekFrom};
+use std::fs::File;
+use std::io::{BufWriter, Read, Seek, SeekFrom, Write};
+use std::path::Path;
 
 pub struct Entry {
     pub name: String,
@@ -83,4 +85,70 @@ fn checksum_ok(h: &[u8; 512]) -> bool {
     let Ok(stored) = u32::from_str_radix(stored, 8) else { return false };
     let sum: u32 = h.iter().enumerate().map(|(i, &b)| if (148..156).contains(&i) { 32 } else { b as u32 }).sum();
     sum == stored
+}
+
+/// ustar 쓰기. 이름은 100바이트까지 (Docker 이미지 tar 의 이름은 모두 짧다).
+pub struct Writer {
+    out: BufWriter<File>,
+    time: u64,
+}
+
+impl Writer {
+    pub fn create(path: &Path) -> std::io::Result<Writer> {
+        let time = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+        Ok(Writer { out: BufWriter::with_capacity(1 << 20, File::create(path)?), time })
+    }
+
+    fn header(&mut self, name: &str, size: u64, mode: &str, kind: u8) -> std::io::Result<()> {
+        if name.len() > 100 {
+            return Err(std::io::Error::other(format!("tar 에 넣기에는 이름이 깁니다: {name}")));
+        }
+        let mut h = [0u8; 512];
+        let mut put = |at: usize, text: &[u8]| h[at..at + text.len()].copy_from_slice(text);
+        put(0, name.as_bytes());
+        put(100, mode.as_bytes());
+        put(108, b"0000000\0000000\0");
+        if size < 1 << 33 {
+            put(124, format!("{size:011o}").as_bytes());
+        } else {
+            put(124, &[0x80, 0, 0, 0]); // 8 GiB 이상은 2진수로 (GNU, docker 도 읽는다)
+            put(128, &size.to_be_bytes());
+        }
+        put(136, format!("{:011o}", self.time).as_bytes());
+        put(148, b"        ");
+        put(156, &[kind]);
+        put(257, b"ustar\x0000");
+        let sum: u32 = h.iter().map(|&b| b as u32).sum();
+        h[148..156].copy_from_slice(format!("{sum:06o}\0 ").as_bytes());
+        self.out.write_all(&h)
+    }
+
+    fn pad(&mut self, size: u64) -> std::io::Result<()> {
+        self.out.write_all(&vec![0; (512 - size % 512) as usize % 512])
+    }
+
+    pub fn directory(&mut self, name: &str) -> std::io::Result<()> {
+        self.header(&format!("{name}/"), 0, "0000755", b'5')
+    }
+
+    pub fn bytes(&mut self, name: &str, data: &[u8]) -> std::io::Result<()> {
+        self.header(name, data.len() as u64, "0000644", b'0')?;
+        self.out.write_all(data)?;
+        self.pad(data.len() as u64)
+    }
+
+    pub fn file(&mut self, name: &str, source: &Path) -> std::io::Result<()> {
+        let mut input = File::open(source)?;
+        let size = input.metadata()?.len();
+        self.header(name, size, "0000644", b'0')?;
+        if std::io::copy(&mut input, &mut self.out)? != size {
+            return Err(std::io::Error::other(format!("읽는 동안 크기가 바뀌었습니다: {}", source.display())));
+        }
+        self.pad(size)
+    }
+
+    pub fn finish(mut self) -> std::io::Result<()> {
+        self.out.write_all(&[0; 1024])?;
+        self.out.flush()
+    }
 }

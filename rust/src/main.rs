@@ -1,17 +1,33 @@
 //! sneakernet CLI (Rust 판, ADR 0002). Python 판 sneakernet.py 와 같은 인자와 같은 출력을 낸다.
-//! 지금은 upload 와 verify 가 있다.
 
+mod apt;
+mod cache;
 mod cli;
-mod envinfo;
-mod http;
+mod collect;
+mod common;
 mod docker;
+mod docker_pull;
+mod enrich;
+mod entities;
+mod envinfo;
+mod gradle;
+mod http;
+mod maven;
 mod npm;
+mod npm_fetch;
+mod pom;
 mod proc;
+mod proxy;
+mod pypi;
+mod stage;
 mod tar;
+mod tools;
 mod upload;
 mod verify;
+mod zip;
 
 use std::process::ExitCode;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 pub const VERSION: &str = env!("SNEAKERNET_VERSION");
 pub const BUILD: &str = env!("SNEAKERNET_BUILD");
@@ -39,6 +55,16 @@ macro_rules! info { ($($t:tt)*) => { eprintln!("INFO {}", format!($($t)*)) } }
 macro_rules! warning { ($($t:tt)*) => { eprintln!("WARNING {}", format!($($t)*)) } }
 #[macro_export]
 macro_rules! error { ($($t:tt)*) => { eprintln!("ERROR {}", format!($($t)*)) } }
+
+/// --verbose 일 때만
+#[macro_export]
+macro_rules! debug { ($($t:tt)*) => { if $crate::verbose() { eprintln!("DEBUG {}", format!($($t)*)) } } }
+
+static VERBOSE: AtomicBool = AtomicBool::new(false);
+
+pub fn verbose() -> bool {
+    VERBOSE.load(Ordering::Relaxed)
+}
 
 const ARGS_FILE: &str = "--args-file";
 
@@ -118,7 +144,7 @@ fn print_environment(argv: &[String]) {
     eprintln!("  명령: sneakernet {}", command_line(&argv));
 }
 
-const USAGE: &str = "usage: sneakernet [-h] [--version] [-v] {upload,verify} ...";
+const USAGE: &str = "usage: sneakernet [-h] [--version] [-v] {collect,upload,verify} ...";
 
 fn main() -> ExitCode {
     let argv = match expand_args_file(std::env::args().skip(1).collect()) {
@@ -133,16 +159,15 @@ fn main() -> ExitCode {
 
 fn run(argv: &[String]) -> i32 {
     let mut i = 0;
-    let mut verbose = false;
     while i < argv.len() && argv[i].starts_with('-') {
         match argv[i].as_str() {
             "--version" => {
                 println!("sneakernet {VERSION}");
                 return 0;
             }
-            "-v" | "--verbose" => verbose = true,
+            "-v" | "--verbose" => VERBOSE.store(true, Ordering::Relaxed),
             "-h" | "--help" => {
-                println!("{USAGE}\n\n  upload  : 수집된 디렉토리를 Nexus 3 의 hosted 저장소에 업로드 (폐쇄망)\n  verify  : 업로드된 Nexus 만으로 Maven/Gradle 이 해석되는지 확인 (폐쇄망)");
+                println!("{USAGE}\n\n  collect : 종속성, npm / PyPI / Ubuntu(apt) 패키지, Docker 이미지를 하나의 디렉토리로 수집 (인터넷 되는 PC)\n  upload  : 수집된 디렉토리를 Nexus 3 의 hosted 저장소에 업로드 (폐쇄망)\n  verify  : 업로드된 Nexus 만으로 Maven/Gradle 이 해석되는지 확인 (폐쇄망)");
                 return 0;
             }
             other => {
@@ -152,17 +177,17 @@ fn run(argv: &[String]) -> i32 {
         }
         i += 1;
     }
-    let _ = verbose;
     let Some(command) = argv.get(i) else {
         eprintln!("{USAGE}\nsneakernet: error: the following arguments are required: command");
         return 2;
     };
     let rest = &argv[i + 1..];
     let (options, required) = match command.as_str() {
+        "collect" => (collect::OPTIONS, "--out OUT"),
         "upload" => (upload::OPTIONS, "--dir DIR --url URL"),
         "verify" => (verify::OPTIONS, "--url URL --repo REPO --samples PATH [PATH ...]"),
         _ => {
-            eprintln!("{USAGE}\nsneakernet: error: 이 실행 파일에는 아직 {command:?} 명령이 없습니다 (Python 판을 쓰세요).");
+            eprintln!("{USAGE}\nsneakernet: error: argument command: invalid choice: '{command}' (choose from collect, upload, verify)");
             return 2;
         }
     };
@@ -171,6 +196,7 @@ fn run(argv: &[String]) -> i32 {
         return 0;
     }
     let result = cli::parse(options, rest).and_then(|p| match command.as_str() {
+        "collect" => collect::Args::from(p).map(|a| start(|| collect::run(&a))),
         "upload" => upload::Args::from(p).map(|a| start(|| upload::run(&a))),
         _ => verify::Args::from(p).map(|a| start(|| verify::run(&a))),
     });

@@ -4,9 +4,10 @@
 use std::path::{Path, PathBuf};
 
 use crate::cli::{Opt, Parsed, UsageError, flag, opt, opt_many};
+use crate::common::{DEPENDENCY_PLUGIN, copy_tree, file_name, io_error, make_dir, remove_dir, write};
 use crate::http::HttpClient;
 use crate::upload::{login_password, normalize_url};
-use crate::{Error, envinfo, info, proc, warning};
+use crate::{Error, envinfo, info, proc};
 
 pub const OPTIONS: &[Opt] = &[
     opt("url", None, "URL", "Nexus 주소, 예: http://nexus:8081"),
@@ -26,12 +27,10 @@ pub const OPTIONS: &[Opt] = &[
 ];
 
 // Python 판과 같은 init script 를 실행 파일에 넣고, 실행할 때 작업 디렉토리에 쓴다.
-const INIT_SCRIPTS: [(&str, &str); 2] = [
+pub const INIT_SCRIPTS: [(&str, &str); 2] = [
     ("init-resolve.groovy", include_str!("../../snk/init-resolve.groovy")),
     ("init-nexus.groovy", include_str!("../../snk/init-nexus.groovy")),
 ];
-// snk/common.py 의 MAVEN_DEPENDENCY_PLUGIN 과 같아야 한다 (수집과 검증이 같은 플러그인을 써야 한다)
-const GO_OFFLINE: &str = "org.apache.maven.plugins:maven-dependency-plugin:3.8.1:go-offline";
 
 pub struct Args {
     url: String,
@@ -69,26 +68,6 @@ impl Args {
     }
 }
 
-fn io_error(path: &Path) -> impl Fn(std::io::Error) -> Error {
-    move |e| Error::new(format!("파일을 다루지 못했습니다: {}: {e}", path.display()))
-}
-
-fn write(path: &Path, text: &str) -> Result<(), Error> {
-    std::fs::write(path, text).map_err(io_error(path))
-}
-
-fn make_dir(path: &Path) -> Result<(), Error> {
-    std::fs::create_dir_all(path).map_err(io_error(path))
-}
-
-fn empty_dir(path: &Path) -> Result<(), Error> {
-    if path.exists() { std::fs::remove_dir_all(path).map_err(io_error(path)) } else { Ok(()) }
-}
-
-fn file_name(path: &Path) -> String {
-    path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default()
-}
-
 fn has_gradle(d: &Path) -> bool {
     d.join("build.gradle").exists() || d.join("build.gradle.kts").exists()
 }
@@ -97,29 +76,10 @@ fn is_project(d: &Path) -> bool {
     d.join("pom.xml").exists() || has_gradle(d)
 }
 
-/// 프로젝트를 복사한다. 빌드 결과와 캐시(.gradle, build, target)는 뺀다.
-fn copy_tree(from: &Path, to: &Path) -> Result<(), Error> {
-    make_dir(to)?;
-    for entry in std::fs::read_dir(from).map_err(io_error(from))? {
-        let path = entry.map_err(io_error(from))?.path();
-        let name = file_name(&path);
-        let same = |skip: &&str| if cfg!(windows) { name.eq_ignore_ascii_case(skip) } else { name == **skip };
-        if [".gradle", "build", "target"].iter().any(same) {
-            continue;
-        }
-        if path.is_dir() {
-            copy_tree(&path, &to.join(name))?;
-        } else {
-            std::fs::copy(&path, to.join(name)).map_err(io_error(&path))?;
-        }
-    }
-    Ok(())
-}
-
 /// (이름, 작업용으로 복사한 프로젝트 디렉토리) 목록.
 fn find_samples(paths: &[String], work: &Path) -> Result<Vec<(String, PathBuf)>, Error> {
     let root = work.join("samples");
-    empty_dir(&root)?;
+    remove_dir(&root)?;
     let mut found = Vec::new();
     for raw in paths {
         let p = std::path::absolute(raw).unwrap_or_else(|_| PathBuf::from(raw));
@@ -158,7 +118,7 @@ fn find_samples(paths: &[String], work: &Path) -> Result<Vec<(String, PathBuf)>,
     Ok(found)
 }
 
-fn escape(text: &str) -> String {
+pub fn escape(text: &str) -> String {
     text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
 }
 
@@ -205,7 +165,7 @@ impl Verifier<'_> {
         let global = dir.join("global-settings.xml");
         write(&global, "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<settings/>\n")?;
         let m2 = self.work.join(format!("verify-m2-{name}"));
-        empty_dir(&m2)?;
+        remove_dir(&m2)?;
         let log = self.log_file("maven", name);
         let run = |goals: &[&str]| {
             let mut args: Vec<String> = ["-B", "-ntp", "-f"].map(String::from).to_vec();
@@ -213,10 +173,10 @@ impl Verifier<'_> {
             args.extend(["-s".into(), settings.display().to_string(), "-gs".into(), global.display().to_string()]);
             args.push(format!("-Dmaven.repo.local={}", m2.display()));
             args.extend(goals.iter().map(|g| g.to_string()));
-            proc::run_java(mvn, &args, &log, &[])
+            proc::run_java(mvn, &args, &log, &Vec::new(), None)
         };
         let failed = |what: &str| Ok(Some(format!("{what} 실패 (로그: {})\n{}", log.display(), proc::log_tail(&log, 15))));
-        if run(&[GO_OFFLINE])?.0 != 0 {
+        if run(&[&format!("{DEPENDENCY_PLUGIN}:go-offline")])?.0 != 0 {
             return failed("의존성/플러그인 해석");
         }
         if self.offline_build && run(&["-o", "package", "-DskipTests"])?.0 != 0 {
@@ -230,7 +190,7 @@ impl Verifier<'_> {
         let m2 = self.work.join(format!("verify-gradle-m2-{name}"));
         let out = self.work.join("gradle-out").join(format!("verify-{name}"));
         for d in [&home, &m2, &out] {
-            empty_dir(d)?;
+            remove_dir(d)?;
         }
         make_dir(&out)?;
         let log = self.log_file("gradle", name);
@@ -246,29 +206,15 @@ impl Verifier<'_> {
         args.push(format!("-Dbundler.repo.0={}", self.nexus));
         args.push(format!("-Dmaven.repo.local={}", m2.display()));
         args.push("bundlerResolveAll".into());
-        let env = [
-            ("BUNDLER_NEXUS_URL", self.nexus.as_str()),
-            ("BUNDLER_NEXUS_USER", self.user),
-            ("BUNDLER_NEXUS_PASSWORD", self.password),
-        ];
-        let (rc, text) = proc::run_java(gradle, &args, &log, &env)?;
-        if rc != 0 {
-            if let Some(java) = java_too_new(&text) {
-                warning!("이 Gradle 은 지금 JDK(Java {java})를 지원하지 않습니다. 더 새 Gradle 을 쓰거나 JDK 17 을 지정하세요.");
-            }
+        let env = [("URL", self.nexus.as_str()), ("USER", self.user), ("PASSWORD", self.password)]
+            .map(|(k, v)| (format!("BUNDLER_NEXUS_{k}"), v.to_string()));
+        if proc::run_gradle(gradle, &args, &log, &env.to_vec(), None, &|| Ok(None))? != 0 {
             return Ok(Some(format!("Gradle 실행 실패 (로그: {})\n{}", log.display(), proc::log_tail(&log, 15))));
         }
         let unresolved = std::fs::read_to_string(out.join("gradle-unresolved.txt")).unwrap_or_default();
         let lines: Vec<&str> = unresolved.lines().take(20).collect();
         Ok(if lines.is_empty() { None } else { Some(format!("해석하지 못한 의존성:\n  {}", lines.join("\n  "))) })
     }
-}
-
-/// Gradle 이 지원하는 것보다 새 JDK 로 돌면 build script 를 컴파일하다 이 오류로 죽는다. 그 JDK 의 버전.
-fn java_too_new(log: &str) -> Option<u32> {
-    let (_, rest) = log.split_once("Unsupported class file major version ")?;
-    let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
-    digits.parse::<u32>().ok()?.checked_sub(44)
 }
 
 /// 작업 디렉토리. 직접 지정하지 않았으면 끝날 때 지운다 (settings.xml 에 비밀번호가 들어 있다).
@@ -310,7 +256,7 @@ pub fn run(args: &Args) -> Result<i32, Error> {
     let gradle = find("gradle", "gradle", &args.gradle_cmd)?;
     for (name, path) in [("mvn", &mvn), ("gradle", &gradle)] {
         if let Some(path) = path {
-            envinfo::tool(name, path);
+            envinfo::tool(name, path, "");
         }
     }
     envinfo::nexus(&HttpClient::new(false, args.user.as_deref(), password.as_deref(), 20, 0), &url);
@@ -347,21 +293,4 @@ pub fn run(args: &Args) -> Result<i32, Error> {
     let ok = results.iter().filter(|r| r.2.is_none()).count();
     println!("\n결과: {ok}/{} 성공", results.len());
     Ok(if ok == results.len() { 0 } else { 1 })
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn java_version_from_log() {
-        assert_eq!(java_too_new("x\nUnsupported class file major version 71\n"), Some(27));
-        assert_eq!(java_too_new("BUILD FAILED"), None);
-    }
-
-    #[test]
-    fn same_dependency_plugin_as_collect() {
-        let common = include_str!("../../snk/common.py");
-        assert!(common.contains(GO_OFFLINE.trim_end_matches(":go-offline")));
-    }
 }

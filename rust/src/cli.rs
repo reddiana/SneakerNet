@@ -8,19 +8,24 @@ pub struct Opt {
     pub short: Option<char>,
     pub value: Option<&'static str>, // 값을 받으면 그 이름(METAVAR), 아니면 플래그
     pub many: bool, // 값을 여러 개 받는다 (argparse 의 nargs="+")
+    pub append: bool, // 여러 번 적으면 모두 모은다 (argparse 의 action="append")
     pub help: &'static str,
 }
 
 pub const fn flag(long: &'static str, short: Option<char>, help: &'static str) -> Opt {
-    Opt { long, short, value: None, many: false, help }
+    Opt { long, short, value: None, many: false, append: false, help }
 }
 
 pub const fn opt(long: &'static str, short: Option<char>, metavar: &'static str, help: &'static str) -> Opt {
-    Opt { long, short, value: Some(metavar), many: false, help }
+    Opt { long, short, value: Some(metavar), many: false, append: false, help }
 }
 
 pub const fn opt_many(long: &'static str, metavar: &'static str, help: &'static str) -> Opt {
-    Opt { long, short: None, value: Some(metavar), many: true, help }
+    Opt { long, short: None, value: Some(metavar), many: true, append: false, help }
+}
+
+pub const fn opt_append(long: &'static str, short: Option<char>, metavar: &'static str, help: &'static str) -> Opt {
+    Opt { long, short, value: Some(metavar), many: false, append: true, help }
 }
 
 #[derive(Default, Debug)]
@@ -102,7 +107,11 @@ pub fn parse(opts: &[Opt], args: &[String]) -> Result<Parsed, UsageError> {
                     values.push(args[i].clone());
                     i += 1;
                 }
-                out.values.insert(opt.long, values);
+                if opt.append {
+                    out.values.entry(opt.long).or_default().extend(values);
+                } else {
+                    out.values.insert(opt.long, values);
+                }
             }
         }
     }
@@ -137,7 +146,8 @@ pub fn help(prog: &str, opts: &[Opt]) -> String {
 mod tests {
     use super::*;
 
-    const OPTS: &[Opt] = &[opt("password", Some('p'), "P", ""), opt_many("samples", "PATH", ""), flag("offline-build", None, "")];
+    const OPTS: &[Opt] = &[opt("password", Some('p'), "P", ""), opt_many("samples", "PATH", ""),
+        opt_append("npm", None, "N", ""), flag("offline-build", None, "")];
 
     fn p(args: &[&str]) -> Result<Parsed, UsageError> {
         parse(OPTS, &args.iter().map(|a| a.to_string()).collect::<Vec<_>>())
@@ -150,6 +160,7 @@ mod tests {
         assert!(r.flag("offline-build"));
         assert_eq!(r.get("password"), Some("pw"));
         assert_eq!(p(&["--pass=x"]).ok().unwrap().get("password"), Some("x"));
+        assert_eq!(p(&["--npm", "a", "--npm", ""]).ok().unwrap().all("npm"), ["a", ""]);
         assert!(p(&["--samples"]).is_err());
         assert!(p(&["--samples", "a", "-x"]).is_err());
     }
