@@ -218,8 +218,7 @@ python run_tests.py test_gui -j 5           # 이름에 이 글자가 든 것만
   개발 PC(AhnLab V3)에서도 새로 복사한 exe 가 `Permission denied` 로 막히거나 2분 가까이 멈춘 일이 있었다 (2026-12-21, PC 보안 솔루션으로 보이며 사용자가 승인함, ADR 0002).
   다른 PC 에서도 처음 실행할 때 승인이 필요할 수 있다.
   동료 PC 에서 도구 배포처에 접속되는지도 확인하지 못했다. 새 화면은 2026-12-21 사용자가 개발 PC 에서 보고 확인했다.
-- `.github/workflows/release.yml` 의 Rust 빌드는 아직 한 번도 돌지 않았다 (push 전). 처음 태그를 push 하기 전에 Actions 에서
-  직접 실행(workflow_dispatch)해 zip 이 만들어지는지 본다.
+- `.github/workflows/release.yml` 은 2026-12-21 `v0.8.0` 에서 처음 돌아 통과했다 (약 2분 30초). Release 의 zip 을 받아 실행되는 것까지 확인했다.
 테스트에서 `mvn`은 스텁(`tests/helpers.py`의 `FAKE_MVN`)이다.
 0. **Ubuntu .deb 를 실제 Nexus 3.80 apt hosted 에 올리는 것** (components API `apt.asset` 응답 코드, 이미 있을 때 문구,
    `/service/rest/v1/repositories/apt/hosted/<이름>` 의 `apt.distribution`, Ubuntu 의 `apt update` / `apt install zip`).
