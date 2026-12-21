@@ -1,8 +1,6 @@
 """npm / PyPI / Docker 수집과 업로드 (가짜 저장소, 가짜 레지스트리, 가짜 Nexus)."""
 import base64
-import contextlib
 import hashlib
-import io
 import json
 import shutil
 import sys
@@ -14,111 +12,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
 
-import sneakernet  # noqa: E402
-from helpers import FakeRegistry, FakeServer, check_docker_archive, build_fake_pypi, npm_tarball, write_repos_config  # noqa: E402
-from snk import docker, npm, pypi  # noqa: E402
-from snk.common import BundlerError, load_config, select_platforms  # noqa: E402
-
-
-def run_cli(*argv) -> tuple[int, str]:
-    out, err = io.StringIO(), io.StringIO()
-    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-        rc = sneakernet.main([str(a) for a in argv])
-    return rc, out.getvalue() + err.getvalue()
-
-
-class ParseTests(unittest.TestCase):
-    def test_npm_spec(self):
-        self.assertEqual(npm.parse_spec("express@4.19.2"), ("express", "4.19.2"))
-        self.assertEqual(npm.parse_spec("@types/node@20.1.0"), ("@types/node", "20.1.0"))
-        self.assertEqual(npm.parse_spec("@types/node"), ("@types/node", "latest"))
-        with self.assertRaises(BundlerError):
-            npm.parse_spec("a b")
-
-    def test_npm_platform_filter(self):
-        platforms = select_platforms(load_config(), "linux-x86_64,windows-x86_64")
-        self.assertTrue(npm.wanted({}, platforms))
-        self.assertTrue(npm.wanted({"os": ["win32"], "cpu": ["x64"]}, platforms))
-        self.assertFalse(npm.wanted({"os": ["darwin"], "cpu": ["x64"]}, platforms))
-        self.assertFalse(npm.wanted({"os": ["linux"], "cpu": ["arm64"]}, platforms))
-        self.assertTrue(npm.wanted({"os": ["!win32"]}, platforms))      # linux 에는 맞는다
-        self.assertFalse(npm.wanted({"os": ["!win32", "!linux"]}, platforms))
-
-    def test_npm_publish_versions_and_tags(self):
-        # 한 패키지의 여러 버전: 낮은 버전부터 올리고, 이미 있는 더 높은 버전을 latest 에서 밀어내지 않는다
-        from snk import upload
-        from snk.common import HttpClient
-        with tempfile.TemporaryDirectory() as d:
-            d = Path(d)
-            with FakeServer(d / "nx", nexus_repo="maven-hosted", other_repos={"npm-hosted": "npm"}) as nexus:
-                client = HttpClient()
-
-                def items(*versions, name="@scope/pkg"):
-                    out = []
-                    for v in versions:
-                        p = d / f"pkg-{v}.tgz"
-                        p.write_bytes(npm_tarball(name, v))
-                        out.append((f"_npm/{p.name}", p, *upload.npm_manifest(p)))
-                    return out
-
-                res = upload.publish_npm_package(client, nexus.url, "npm-hosted", "@scope/pkg",
-                                                 items("2.0.0", "1.0.0", "3.0.0-rc.1"))
-                self.assertEqual([r[1] for r in res], ["uploaded"] * 3)
-                self.assertEqual(nexus.npm_tags, [("1.0.0", "latest"), ("2.0.0", "latest"),
-                                                  ("3.0.0-rc.1", upload.NPM_OLDER_TAG)])
-                res = upload.publish_npm_package(client, nexus.url, "npm-hosted", "@scope/pkg",
-                                                 items("1.0.0", "1.5.0"))
-                self.assertEqual([r[1] for r in res], ["skipped", "uploaded"])
-                self.assertEqual(nexus.npm_tags[-1], ("1.5.0", upload.NPM_OLDER_TAG))
-                self.assertEqual(nexus.npm_docs[("npm-hosted", "@scope/pkg")]["dist-tags"]["latest"], "2.0.0")
-                self.assertTrue(any(p.endswith("/@scope%2fpkg") for m, p in nexus.requests if m == "PUT"))
-
-    def test_npm_lock_versions(self):
-        v3 = {"lockfileVersion": 3, "packages": {
-            "": {"name": "app"},
-            "node_modules/a": {"version": "1.0.0", "resolved": "https://r/a/-/a-1.0.0.tgz"},
-            "node_modules/a/node_modules/@s/b": {"version": "2.0.0", "resolved": "https://r/@s/b/-/b-2.0.0.tgz"},
-            "node_modules/local": {"resolved": "packages/local", "link": True},
-            "node_modules/git": {"version": "1.0.0", "resolved": "git+ssh://git@github.com/x/y.git#abc"}}}
-        found, skipped = npm.lock_packages(v3)
-        self.assertEqual([p["name"] for p in found], ["a", "@s/b"])
-        self.assertEqual(len(skipped), 1)
-        v1 = {"lockfileVersion": 1, "dependencies": {"a": {"version": "1.0.0", "resolved": "https://r/a/-/a-1.0.0.tgz",
-                                                           "dependencies": {"b": {"resolved": "https://r/b/-/b-1.tgz"}}}}}
-        self.assertEqual([p["name"] for p in npm.lock_packages(v1)[0]], ["a", "b"])
-
-    def test_docker_ref(self):
-        r = docker.parse_ref("nginx:1.27")
-        self.assertEqual((r.registry, r.repo, r.tag, r.name), ("docker.io", "library/nginx", "1.27", "nginx"))
-        self.assertEqual(r.base, "https://registry-1.docker.io/v2/library/nginx")
-        r = docker.parse_ref("bitnami/redis")
-        self.assertEqual((r.repo, r.tag, r.name), ("bitnami/redis", "latest", "bitnami/redis"))
-        r = docker.parse_ref("ghcr.io/org/app:v1")
-        self.assertEqual((r.registry, r.repo, r.tag, r.name), ("ghcr.io", "org/app", "v1", "org/app"))
-        r = docker.parse_ref("localhost:5000/app@sha256:" + "a" * 64)
-        self.assertEqual((r.registry, r.repo, r.tag), ("localhost:5000", "app", None))
-        self.assertTrue(r.base.startswith("http://localhost:5000/"))
-        for bad in ("Nginx:1", "nginx:", "a b"):
-            with self.assertRaises(BundlerError):
-                docker.parse_ref(bad)
-
-    def test_docker_platforms(self):
-        cfg = load_config()
-        self.assertEqual(docker.wanted_platforms(select_platforms(cfg, "linux-x86_64,windows-x86_64")), ["linux/amd64"])
-        self.assertEqual(docker.wanted_platforms(select_platforms(cfg, "windows-x86_64")), ["linux/amd64"])
-        self.assertEqual(docker.wanted_platforms(select_platforms(cfg, "linux-x86_64,linux-aarch64")),
-                         ["linux/amd64", "linux/arm64"])
-
-    def test_pypi_helpers(self):
-        self.assertEqual(pypi.parse_versions("3.11, 3.12"), ["3.11", "3.12"])
-        with self.assertRaises(BundlerError):
-            pypi.parse_versions("3")
-        html = '<a href="x">demo-1.0-py3-none-any.whl</a><a href="y">demo-0.9.tar.gz</a>'
-        self.assertEqual(pypi.index_versions(html), ["1.0", "0.9"])
-        cfg = load_config()
-        win, = select_platforms(cfg, "windows-x86_64")
-        self.assertEqual(pypi.marker_env(win, "3.12")["sys_platform"], "win32")
-        self.assertEqual(pypi.marker_env(win, "3.12")["python_version"], "3.12")
+from helpers import run_cli, FakeRegistry, FakeServer, check_docker_archive, build_fake_pypi, npm_tarball, write_repos_config  # noqa: E402
 
 
 class Base(unittest.TestCase):

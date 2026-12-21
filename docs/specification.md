@@ -27,20 +27,26 @@
 
 | 단계 | 실행 위치 | 필요한 것 | 하는 일 |
 |---|---|---|---|
-| collect | 인터넷 PC | Python 3, (JDK / Maven / Gradle / Node.js 는 없으면 자동으로 받음) | 반입 디렉토리를 만든다 |
-| upload | 폐쇄망 PC | Python 3 만 | 반입 디렉토리를 Nexus 에 올린다 |
-| verify | 폐쇄망 PC | Python 3, JDK, mvn 또는 gradle | Nexus 만으로 해석되는지 확인한다 (Maven / Gradle 만) |
+| collect | 인터넷 PC | 없음 (JDK / Maven / Gradle / Node.js / Python 은 없으면 자동으로 받음) | 반입 디렉토리를 만든다 |
+| upload | 폐쇄망 PC | 없음 | 반입 디렉토리를 Nexus 에 올린다 |
+| verify | 폐쇄망 PC | JDK, mvn 또는 gradle | Nexus 만으로 해석되는지 확인한다 (Maven / Gradle 만) |
 
 ### 1.3 구성
 
 | 파일 | 역할 |
 |---|---|
-| `sneakernet.py` | CLI 진입점 (`collect` / `upload` / `verify`) |
-| `sneakernet_gui.py` | tkinter GUI. CLI 를 하위 프로세스로 실행한다 |
-| `snk/` | 구현 패키지 (Python 표준 라이브러리만 사용. PyPI 수집만 pip 을 쓴다) |
-| `snk/init-resolve.groovy`, `snk/init-nexus.groovy` | Gradle init script (수집용, 검증용) |
-| `repos.json` | 저장소, 플랫폼, 네이티브 힌트, 도구 기본 버전 설정 |
+| `rust/src/gui/` | `sneakernet.exe` 의 시작점과 Win32 GUI |
+| `rust/src/lib.rs` | CLI (`collect` / `upload` / `verify`). 구현은 같은 폴더의 모듈 |
+| `rust/src/init-resolve.groovy`, `init-nexus.groovy` | Gradle init script (수집용, 검증용). exe 에 들어 있다 |
+| `rust/src/pip_target.py` | pip 의 환경 마커를 대상 플랫폼 것으로 바꿔 실행하는 스크립트. exe 에 들어 있다 |
+| `repos.json` | 저장소, 플랫폼, 네이티브 힌트, 도구 기본 버전 설정. exe 에 들어 있다 |
 | `make_dist.py` | dist zip(프로그램 배포용) 생성 |
+
+실행하는 PC 는 64비트 Windows 여야 한다. DLL 이나 런타임을 따로 설치하지 않는다.
+
+`sneakernet.exe` 는 인자가 없으면 GUI 로, 하나라도 있으면 CLI 로 동작한다 (모르는 인자면 사용법을 알리고 종료 코드 2).
+CLI 의 출력은 부른 쪽의 콘솔에 나온다. PowerShell 은 끝나기를 기다리지 않으므로 `Start-Process -Wait` 로 부른다.
+내부 구조와 그 이유는 [아키텍처](architecture.md) 문서에 있다.
 
 ### 1.4 공통 규칙
 
@@ -55,16 +61,18 @@
   | 130 | 사용자가 중단 (Ctrl+C) |
 
 - **HTTP**: 5xx, 429, 네트워크 오류는 최대 3번 다시 시도한다 (대기 1, 2, 4초, 시간 제한 60초). 그 밖의 상태 코드는
-  다시 시도하지 않는다. `--no-proxy` 를 주면 환경 변수의 프록시를 쓰지 않는다.
-- **실행 환경 기록**: 실행할 때마다 로그 앞부분에 sneakernet 버전과 커밋, OS, Python, 고른 도구(mvn, gradle, java, npm,
-  node, pip)의 버전, Nexus 의 `Server` 헤더를 찍는다. 종료 코드가 0 이 아니면 끝에 `---- 실행 환경 ----` 아래 한 번 더
+  다시 시도하지 않는다. 프록시는 환경 변수(`HTTP_PROXY` 등)를 쓰고, 없으면 Windows 인터넷 옵션의 것을 쓴다.
+  `--no-proxy` 를 주면 쓰지 않는다.
+- **실행 환경 기록**: 실행할 때마다 로그 앞부분에 sneakernet 버전과 커밋, OS, 실행 파일 위치, 고른 도구(mvn, gradle, java,
+  npm, node, python)의 버전, Nexus 의 `Server` 헤더를 찍는다. 종료 코드가 0 이 아니면 끝에 `---- 실행 환경 ----` 아래 한 번 더
   모아 찍고, 비밀번호를 가린 명령줄을 붙인다 (인자가 60개를 넘으면 앞 40개만).
 - **`--args-file <파일>`**: 파일의 각 줄을 인자 하나로 읽는다. Windows 명령줄 길이 한도(32767자)를 넘는 경우를 위한 것으로,
   GUI 가 명령줄이 8000자를 넘으면 자동으로 쓴다.
 
 ## 2. 설정 (`repos.json`)
 
-`--repos-config` 로 다른 파일을 지정할 수 있다.
+`--repos-config` 로 다른 파일을 지정할 수 있다. 지정하지 않으면 `sneakernet.exe` 옆의 `repos.json` 을, 그것도 없으면 exe 에 들어 있는
+것을 쓴다. 옆에 둔 `repos.json` 은 transfer zip 에도 함께 들어간다.
 
 | 키 | 내용 | 기본값 |
 |---|---|---|
@@ -72,7 +80,7 @@
 | `npm_registry` | npm 저장소 | `https://registry.npmjs.org/` |
 | `pypi_index` | PyPI simple 색인 | `https://pypi.org/simple/` |
 | `apt` | Ubuntu 저장소: `mirror`(amd64, i386), `ports_mirror`(그 밖의 아키텍처), `default_release`, `components`, `pockets` | `https://archive.ubuntu.com/ubuntu/`, `https://ports.ubuntu.com/ubuntu-ports/`, `jammy`, main / restricted / universe / multiverse, 릴리스 / `-updates` / `-security` |
-| `tools` | 자동으로 받을 도구의 기본 버전과 받는 곳 | JDK 17, Maven 3.9.16, Gradle 9.8.0, Node.js 26.14.0 |
+| `tools` | 자동으로 받을 도구의 기본 버전과 받는 곳 | JDK 17, Maven 3.9.16, Gradle 9.8.0, Node.js 26.14.0, Python 3.13.17 |
 | `default_platforms` | `--platforms` 를 주지 않았을 때의 대상 | `linux-x86_64`, `windows-x86_64` |
 | `platforms` | 플랫폼 정의 | 위 둘 + `linux-aarch64`, `macos-x86_64`, `macos-aarch64` |
 | `native_hints` | 플랫폼별 classifier 파일을 추가로 받을 좌표 | netty, JavaFX, LWJGL, protoc, grpc |
@@ -124,7 +132,7 @@ SNAPSHOT 버전과 로그인이 필요한 저장소(사내 저장소 등)는 대
 | `.txt` | PyPI |
 | 그 밖 | 오류 |
 
-classifier 좌표 (`common.parse_coordinate`):
+classifier 좌표 (`common::parse_coordinate`):
 
 - Maven 오류나 `dependency:list` 에 찍힌 좌표를 그대로 붙여 넣을 수 있게 한다
   (예: `io.netty:netty-resolver-dns-native-macos:jar:osx-x86_64:4.1.141.Final`).
@@ -326,15 +334,15 @@ Node.js / npm 은 lock 을 만들어야 할 때만 필요하다. lock 파일만 
 
 ### 3.6 PyPI
 
-대상 플랫폼 × `--python-versions` (기본: 실행 중인 Python 의 버전) 조합마다 한 번씩 pip 을 실행한다.
+대상 플랫폼 × `--python-versions` (기본: 설치된 Python 의 버전, 없으면 3.13) 조합마다 한 번씩 pip 을 실행한다.
 
 ```
-python -m snk.pip_target download --dest <out>/_pypi --only-binary=:all: --implementation cp
+python pip_target.py <마커 환경> download --dest <out>/_pypi --only-binary=:all: --implementation cp
        --python-version <X.Y> --platform <태그>... --index-url <색인> [-r requirements.txt]... [이름==버전]...
 ```
 
 - **wheel 만** 받는다. 소스 배포본만 있는 패키지는 받지 못하고 오류다.
-- **환경 마커**: pip 은 `; sys_platform == "win32"` 같은 마커를 수집하는 PC 기준으로 평가한다. `snk.pip_target` 이 pip 의
+- **환경 마커**: pip 은 `; sys_platform == "win32"` 같은 마커를 수집하는 PC 기준으로 평가한다. `pip_target.py` 가 pip 의
   마커 환경을 대상 플랫폼의 값(`sys_platform`, `platform_system`, `os_name`, `platform_machine`, `python_version` 등)으로
   덮어쓴 뒤 pip 을 실행한다. 그래서 Windows PC 에서 받아도 linux 전용 의존성은 linux 쪽에서만 받는다.
 - 색인이 `http://` 이면 `--trusted-host` 를 준다. `--no-proxy` 면 `NO_PROXY=*` 로 실행한다.
@@ -395,7 +403,7 @@ docker 프로그램 없이 레지스트리 HTTP API(v2)로 직접 받는다.
 |---|---|---|
 | `--out` | (필수) | 결과 디렉토리 |
 | `--platforms` | `default_platforms` | 대상 플랫폼, 쉼표 구분 |
-| `--python-versions` | 이 Python 의 버전 | PyPI 대상 Python 버전 (`X.Y`, 쉼표 구분) |
+| `--python-versions` | 설치된 Python 의 버전, 없으면 3.13 | PyPI 대상 Python 버전 (`X.Y`, 쉼표 구분) |
 | `--ubuntu-release` | `apt.default_release` | Ubuntu 패키지를 쓸 Ubuntu 버전 |
 | `--apt-recommends` | 끔 | Ubuntu 패키지의 Recommends 도 받음 |
 | `--mvn-cmd`, `--gradle-cmd`, `--npm-cmd` | | 실행 파일 경로 |
@@ -407,13 +415,13 @@ docker 프로그램 없이 레지스트리 HTTP API(v2)로 직접 받는다.
 | `--workers` | 8 | 보강, npm, Ubuntu, Docker 의 동시 다운로드 수 (Docker 는 최대 4) |
 | `--work-dir`, `--keep-work` | | 작업 디렉토리와 로그를 남김 |
 | `--force` | 끔 | 비어 있지 않은 출력 디렉토리를 지움 |
-| `--no-proxy` | 끔 | 환경 변수의 프록시를 무시 |
+| `--no-proxy` | 끔 | 환경 변수와 Windows 설정의 프록시를 무시 |
 | `--cache-dir` | `%LOCALAPPDATA%\sneakernet\cache` | 다운로드 캐시 위치 (3.12) |
 | `--no-cache` | 끔 | 다운로드 캐시를 읽지도 채우지도 않음 |
 
 ### 3.11 Ubuntu (apt)
 
-apt 나 dpkg 없이(Windows 에서) Ubuntu 저장소의 색인을 직접 읽어 해석한다 (`snk/apt.py`).
+apt 나 dpkg 없이(Windows 에서) Ubuntu 저장소의 색인을 직접 읽어 해석한다 (`rust/src/apt.rs`).
 
 - **대상**: `--ubuntu-release` 의 코드명과, 대상 플랫폼 중 `apt_arch` 가 있는 것(`linux-x86_64` → amd64, `linux-aarch64` → arm64).
   하나도 없으면 오류다. 아키텍처마다 따로 해석해 합친다 (`Architecture: all` 패키지는 한 번만 받는다).
@@ -440,8 +448,8 @@ apt 나 dpkg 없이(Windows 에서) Ubuntu 저장소의 색인을 직접 읽어 
 
 | 종류 | 방법 | 찾는 열쇠 |
 |---|---|---|
-| Maven / Gradle (mvn, gradle) | 캐시 프록시 `snk/cache.py` 의 `MavenProxy` (127.0.0.1 의 빈 포트). mvn settings 와 init script 의 저장소 주소를 `http://127.0.0.1:<포트>/<scheme>/<host>/<path>` 로 바꾼다. 빌드 파일에 적힌 http(s) Maven 저장소도 init script 가 바꾼다 (로그인 정보가 있는 저장소는 그대로). pom.xml 의 `<repositories>` 는 바꾸지 않는다 | 원래 URL (host + path) |
-| 보강, 좌표 존재 확인 | `Enricher.fetch`, `missing_coordinates` 가 캐시를 먼저 본다 | 원래 URL |
+| Maven / Gradle (mvn, gradle) | 캐시 프록시 `rust/src/cache.rs` 의 `MavenProxy` (127.0.0.1 의 빈 포트). mvn settings 와 init script 의 저장소 주소를 `http://127.0.0.1:<포트>/<scheme>/<host>/<path>` 로 바꾼다. 빌드 파일에 적힌 http(s) Maven 저장소도 init script 가 바꾼다 (로그인 정보가 있는 저장소는 그대로). pom.xml 의 `<repositories>` 는 바꾸지 않는다 | 원래 URL (host + path) |
+| 보강, 좌표 존재 확인 | 보강(`enrich.rs`)과 `missing_coordinates` 가 캐시를 먼저 본다 | 원래 URL |
 | npm | lock 의 tarball. 꺼낼 때 integrity 를 다시 확인한다 | tarball URL |
 | Ubuntu | .deb 와 `Packages.xz`. Release 는 매번 받고, 색인은 Release 의 SHA256 으로 찾는다 | SHA256 |
 | Docker | 블롭과 매니페스트 (받을 때 digest 확인) | digest |
@@ -470,7 +478,7 @@ apt 나 dpkg 없이(Windows 에서) Ubuntu 저장소의 색인을 직접 읽어 
 - 올릴 것이 있는 종류마다 올릴 곳이 지정돼 있어야 한다. 없으면 **올리기 전에** 오류다.
 - 올릴 것이 하나도 없으면 오류다.
 - `--url`, `--docker-url` 에 `://` 가 없으면 `http://` 를 붙인다.
-- 비밀번호: `--password` → 환경 변수 `NEXUS_PASSWORD` → 터미널 입력. 계정은 있는데 셋 다 없으면 오류다. 인증은 Basic 이다.
+- 계정: `--user` (upload 와 verify, 없으면 로그인하지 않는다). 비밀번호: `--password` → 환경 변수 `NEXUS_PASSWORD` → 터미널 입력. 계정은 있는데 비밀번호가 셋 다 없으면 오류다. 인증은 Basic 이다.
 
 ### 4.2 사전 점검
 
@@ -573,9 +581,11 @@ Maven / Gradle 만 대상이다.
    맞지 않으면 그 이유를 로그에 남기고 쓰지 않는다.
 3. 쓸 것이 없으면 기본 버전을 받는다.
 
+**Python** (PyPI 수집의 pip 에만 쓴다): PATH 의 `python` / `python3` / `py` 중 3.9 이상이고 pip 이 있는 것을 쓰고, 없으면 기본 버전을 받는다.
+
 고른 JDK 는 이 실행의 `JAVA_HOME` 과 `PATH` 앞에 넣어 mvn / gradle 이 물려받게 한다.
 
-gradle 이 `Unsupported class file major version N` 으로 실패하면 (Gradle 판이 지원하는 것보다 새 JDK, 예: Gradle 9.1 + JDK 27)
+gradle 이 `Unsupported class file major version N` 으로 실패하면 (그 Gradle 이 지원하는 것보다 새 JDK, 예: Gradle 9.1 + JDK 27)
 기본 버전 JDK(없으면 받는다)를 `JAVA_HOME` 으로 해서 한 번 더 실행하고, 이후 gradle 실행에는 처음부터 그 JDK 를 쓴다.
 mvn 은 그대로 둔다. Step 3(verify)처럼 받을 수 없으면 경고만 남기고 실패한다.
 
@@ -587,6 +597,7 @@ mvn 은 그대로 둔다. Step 3(verify)처럼 받을 수 없으면 경고만 �
 | Maven | Maven Central 의 `apache-maven-<버전>-bin.zip` | sha512 |
 | Gradle | `services.gradle.org` 의 `gradle-<버전>-bin.zip` | sha256 |
 | Node.js | `nodejs.org` 의 `node-v<버전>-win-x64.zip` | sha256 (`SHASUMS256.txt`) |
+| Python | python.org 의 `python-<버전>-amd64.zip` (pip 포함) | sha256 (python.org 의 색인 `index-windows.json`) |
 
 - 배포처가 알려 주는 체크섬과 맞을 때만 `%LOCALAPPDATA%\sneakernet\tools\<도구>-<버전>` 에 푼다. 설치나 관리자 권한은 없다.
 - 이미 받아 둔 것은 다시 받지 않는다. 받다가 멈추면 임시 폴더만 남고 다음에 다시 받는다.
@@ -595,12 +606,12 @@ mvn 은 그대로 둔다. Step 3(verify)처럼 받을 수 없으면 경고만 �
 
 ## 7. GUI
 
-화면 문구는 영어다. CLI 를 하위 프로세스로 실행하고 출력을 로그창에 보여 준다.
+화면 문구는 영어다. 자기 자신을 CLI 로 하위 프로세스로 실행하고 출력을 로그창에 보여 준다.
 CLI 와 CLI 가 부르는 mvn / gradle / npm / pip 은 모두 창 없이(`CREATE_NO_WINDOW`) 실행한다.
 
 ### 7.1 화면 구조
 
-- 최상위 탭이 종류: **Maven / Gradle**, **npm**, **Python (pip)**, **Docker images**. 고른 탭은 파랑.
+- 최상위 탭이 종류: **Maven / Gradle**, **npm**, **Python (pip)**, **Ubuntu (apt)**, **Docker images**. 고른 탭은 파랑.
 - 종류 탭 안에 Step 탭: **Step 1: Download**, **Step 2: Upload to Nexus**, (Maven / Gradle 만) **Step 3: Check**. 고른 탭은 초록.
 - 탭마다 안내문, 입력란마다 회색 설명이 있다.
 - 창 제목과 오른쪽 위에 `Version <번호> (build <커밋>, <날짜>)` 를 보인다.
@@ -657,28 +668,23 @@ CLI 와 CLI 가 부르는 mvn / gradle / npm / pip 은 모두 창 없이(`CREATE
 `Create transfer zip...` 을 눌렀을 때만 만든다.
 
 1. 이번 실행에서 받은 것이 없으면(`_report.txt` 가 있는 폴더가 없으면) 이전 다운로드 폴더를 고르게 한다.
-2. Python 을 넣을지 묻는다 (기본 Yes, 약 20 MB 증가). Windows 가 아니거나 Python 을 복사할 수 없으면 묻지 않고 넣지 않는다.
-3. 저장 위치를 묻는다 (USB 등). 다운로드 폴더 안에는 저장할 수 없다. 마지막 위치를 기억한다.
-4. 만들고 나면 탐색기에서 zip 을 선택한 상태로 연다.
+2. 저장 위치를 묻는다 (USB 등). 다운로드 폴더 안에는 저장할 수 없다. 마지막 위치를 기억한다.
+3. 만들고 나면 탐색기에서 zip 을 선택한 상태로 연다.
 
 ```
 <이름>-transfer.zip
   READ ME FIRST.txt
-  Start sneakernet.bat      동봉 Python 으로 GUI 를 --step 2 로 연다
-  sneakernet/               프로그램 (snk/build.txt 에 커밋을 적어 넣는다)
-  python/                   (넣기로 했을 때) Python
-  bundle/                   수집 결과
+  sneakernet.exe      프로그램 (압축 후 약 0.9 MB)
+  repos.json          (고쳐 쓰는 PC 에서 만들었을 때만) 설정
+  bundle/             수집 결과
 ```
 
-- `Start sneakernet.bat`: `python/` 이 있고 실행되면(tkinter 확인) 그것을 쓰고, 안 되면 설치된 Python 을 쓴다.
-- zip 의 bat 으로 열면 `bundle/` 에 든 종류의 탭에서 Step 2 가 열린다 (npm / PyPI / Ubuntu / Docker 만 들어 있으면 그 탭, 그 밖에는 Maven / Gradle).
+- 프로그램 옆에 수집 결과 폴더(`_artifacts.csv` 가 있는 폴더)가 있으면 `bundle/` 에 든 종류의 탭에서 Step 2 가 열린다 (npm / PyPI / Ubuntu / Docker 만 들어 있으면 그 탭, 그 밖에는 Maven / Gradle).
 - 이미 압축된 파일(jar, tgz, whl, deb 등)은 다시 압축하지 않는다.
-- 프로그램을 `bundle/` 안이 아니라 옆에 두는 것은 내려받은 아티팩트가 있는 폴더에서 스크립트를 실행하지 않기 위해서다.
+- 프로그램을 `bundle/` 안이 아니라 옆에 두는 것은 내려받은 아티팩트가 있는 폴더에서 프로그램을 실행하지 않기 위해서다.
 
-**dist zip** (프로그램 배포용, `python make_dist.py [경로]`, 기본 `sneakernet-<버전>-dist.zip`): `Start sneakernet.bat`(Step 1 부터)
-+ `sneakernet/` + `python/`(pip 포함). 수집 결과는 없다. `v<버전>` 태그를 push 하면 GitHub Actions
-(`.github/workflows/release.yml`)가 Windows 에서 Python 3.13 으로 만들어 GitHub Release 에 올린다. 태그가 `__version__` 과
-다르면 실패한다. 올리기 전에 zip 을 풀어 동봉 Python 으로 tkinter, ssl, pip, `snk` 를 불러 본다.
+**dist zip** (프로그램 배포용, `python make_dist.py [경로]`, 기본 `sneakernet-<버전>-dist.zip`): `sneakernet.exe`(Step 1 부터). 수집 결과는 없다. `v<버전>` 태그를 push 하면 GitHub Actions
+(`.github/workflows/release.yml`)가 빌드해 GitHub Release 에 올린다. 태그가 `rust/Cargo.toml` 의 버전과 다르면 실패한다.
 
 ### 7.6 저장되는 설정
 
@@ -689,7 +695,7 @@ zip 저장 위치, 도구 버전 칸을 저장한다. **비밀번호는 저장�
 
 - 한 번에 하나만 실행한다. 실행 중에는 Start 버튼들이 꺼지고 `Stop` 이 켜진다.
 - `Stop` 은 Windows 에서 하위 프로세스 트리(mvn / gradle 포함)를 함께 끝낸다. zip 만들기도 멈추고 만들던 파일을 지운다.
-- CLI 를 띄우지 못하면 로그창에 `ERROR` 로 보여 준다.
+- 하위 프로세스를 띄우지 못하면 로그창에 `ERROR` 로 보여 준다.
 - 실패하면 첫 `오류` 줄을 상태 줄에도 보여 준다.
 
 ## 8. 한계
@@ -702,7 +708,7 @@ zip 저장 위치, 도구 버전 칸을 저장한다. **비밀번호는 저장�
 - PyPI 는 wheel 만, Docker 는 linux 이미지만 받는다.
 - sources, javadoc, Gradle Wrapper, SNAPSHOT, 사내 저장소는 대상이 아니다.
 - 매번 전체를 반입한다. 증분, 체크섬 매니페스트, 라이선스 점검은 없다.
-- 도구 자동 받기와 Python 동봉은 64비트 Windows 전용이다.
+- 프로그램과 도구 자동 받기는 64비트 Windows 전용이다.
 - verify 는 Maven / Gradle 만 한다.
 
 ## 9. 실제 환경 검증 상태
@@ -712,13 +718,14 @@ zip 저장 위치, 도구 버전 칸을 저장한다. **비밀번호는 저장�
 | 기능 | 상태 |
 |---|---|
 | Maven / Gradle collect (실제 mvn, gradle) | 확인 |
-| Maven 파일 upload (실제 Nexus) | 확인 (810개) |
+| Maven 파일 upload (실제 Nexus) | Python 으로 만든 0.7.1 까지만 확인 (810개). Rust 로 바꾼 뒤에는 **미확인** (가짜 Nexus 로만 시험) |
+| 폐쇄망 PC 에서 exe 실행 (백신, 보안 정책) | **미확인** |
 | npm collect, PyPI collect, Docker collect (실제 저장소) | 확인 |
-| 도구 자동 받기, 동봉 Python 으로 실행 | 확인 (Python 이 없는 PC 에서는 미확인) |
+| 도구 자동 받기 | 확인 |
 | npm upload — `npm publish` 방식 | **미확인** (가짜 서버로만 시험. 이전의 components API 방식은 실제 Nexus 에서 확인했다) |
 | PyPI upload, Docker upload | **미확인** (가짜 서버로만 시험) |
 | 만든 tar 의 실제 `docker load` | **미확인** (형식 검사만 통과) |
 | `--dry-run` 의 로그인 판정 (Nexus 가 틀린 계정에 401 을 준다는 전제) | **미확인** |
-| verify (실제 Nexus) | **미확인** (Maven verify 는 스텁으로도 시험하지 않음) |
+| verify (실제 Nexus) | **미확인** (실제 mvn + 임시 서버로는 확인) |
 | SSL 검사 환경의 `Windows-ROOT` 재실행 | **미확인** |
 | jar 없는 좌표(parent / BOM) 해석 | 좌표 4개만 확인 |

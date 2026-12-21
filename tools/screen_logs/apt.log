@@ -1,7 +1,7 @@
 $ sneakernet collect --out C:\Users\me\Downloads\sneakernet-2026-12-04_101500 --platforms linux-x86_64 --work-dir C:\Users\me\Downloads\sneakernet-2026-12-04_101500-work --apt zip --ubuntu-release jammy
-INFO sneakernet 0.5.0, 커밋 bab7464 (2026-12-03)
-INFO OS: Windows 11 (10.0.26200, AMD64)
-INFO Python 3.15.2 64비트 (설치된 것: C:\Program Files\Python315\python.exe)
+INFO sneakernet 0.8.0, 커밋 1a2b3c4 (2026-12-21)
+INFO OS: Microsoft Windows [Version 10.0.26200.0] (x86_64)
+INFO 실행 파일: C:\Users\me\sneakernet-0.8.0-dist\sneakernet.exe
 INFO Ubuntu 저장소: jammy, amd64 (https://archive.ubuntu.com/ubuntu/)
 INFO Ubuntu 색인 받는 중: jammy main/binary-amd64/Packages.xz (1.3 MiB)
 INFO Ubuntu 색인 받는 중: jammy restricted/binary-amd64/Packages.xz (0.1 MiB)

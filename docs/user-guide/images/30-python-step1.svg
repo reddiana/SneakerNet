@@ -1,105 +1,102 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1029" viewBox="0 0 900 1029">
-<rect x="0.5" y="0.5" width="899" height="1028" rx="0" fill="#f0f0f0" stroke="none" stroke-width="1"/>
-<text x="561" y="22" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Version 0.7.0 (build 6c1043c, 2026-12-16 + local changes)</text>
-<text x="12" y="22" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">First choose what you want to bring into the air-gapped network, then follow its steps from left to right.</text>
-<rect x="8.5" y="57.5" width="883" height="642" rx="0" fill="#f0f0f0" stroke="#b6bcc6" stroke-width="1"/>
-<rect x="10.5" y="33.5" width="124" height="24" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
-<text x="72.0" y="50" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#555" text-anchor="middle" xml:space="preserve">Maven / Gradle</text>
-<rect x="135.5" y="33.5" width="66" height="24" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
-<text x="168.0" y="50" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#555" text-anchor="middle" xml:space="preserve">npm</text>
-<rect x="202.5" y="31.5" width="113" height="26" rx="0" fill="#0a58ca" stroke="#0a58ca" stroke-width="1"/>
-<text x="258.5" y="49" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">Python (pip)</text>
-<rect x="316.5" y="33.5" width="108" height="24" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
-<text x="370.0" y="50" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#555" text-anchor="middle" xml:space="preserve">Ubuntu (apt)</text>
-<rect x="425.5" y="33.5" width="121" height="24" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
-<text x="485.5" y="50" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#555" text-anchor="middle" xml:space="preserve">Docker images</text>
-<text x="15" y="80" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Python packages for pip. Nexus repository type: pypi (hosted).</text>
-<rect x="15.5" y="117.5" width="867" height="519" rx="0" fill="#f0f0f0" stroke="#b6bcc6" stroke-width="1"/>
-<rect x="15.5" y="91.5" width="254" height="26" rx="0" fill="#1a7f37" stroke="#1a7f37" stroke-width="1"/>
-<text x="142.0" y="109" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">Step 1: Download (PC with internet)</text>
-<rect x="270.5" y="93.5" width="241" height="24" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
-<text x="390.5" y="110" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#555" text-anchor="middle" xml:space="preserve">Step 2: Upload to Nexus (air-gapped)</text>
-<text x="30" y="142" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Do this on a PC that has internet access. It downloads the packages you list here, including the packages they need, into a new folder. Afterwards, carry</text>
-<text x="30" y="157" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">the result to the air-gapped network and continue with Step 2.</text>
-<text x="30" y="188" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">requirements files</text>
-<rect x="135.5" y="174.5" width="637" height="51" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<rect x="779.5" y="173.5" width="86" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
-<text x="822.5" y="190" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Add file...</text>
-<rect x="779.5" y="200.5" width="86" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
-<text x="822.5" y="217" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Remove</text>
-<text x="135" y="244" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Your project's requirements.txt (any name ending in .txt). The packages that those packages need are downloaded</text>
-<text x="135" y="259" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">too.</text>
-<text x="30" y="288" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Single packages</text>
-<text x="30" y="303" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">(optional)</text>
-<rect x="135.5" y="273.5" width="637" height="48" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<text x="139" y="288" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">requests==2.32.3</text>
-<text x="135" y="339" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Instead of (or in addition to) a file, type Python packages here, one per line, as name==version.  Example: </text>
-<text x="135" y="354" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">requests==2.32.3</text>
-<text x="30" y="383" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Python versions</text>
-<rect x="135.5" y="368.5" width="637" height="20" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c2967209338832"><rect x="135" y="368" width="634" height="21"/></clipPath>
-<g clip-path="url(#c2967209338832)">
-<text x="139" y="383" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">3.11</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="901" height="910" viewBox="0 0 901 910">
+<rect x="0.5" y="0.5" width="900" height="909" rx="0" fill="#f0f0f0" stroke="none" stroke-width="1"/>
+<text x="10" y="20" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">First choose what you want to bring into the air-gapped network, then follow its steps from left to</text>
+<text x="10" y="35" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">right.</text>
+<text x="891" y="20" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="end" xml:space="preserve">Version 0.8.0 (build 1a2b3c4, 2026-12-21)</text>
+<rect x="11.5" y="50.5" width="121" height="25" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
+<text x="72.0" y="68" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#555" text-anchor="middle" xml:space="preserve">Maven / Gradle</text>
+<rect x="133.5" y="50.5" width="67" height="25" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
+<text x="167.0" y="68" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#555" text-anchor="middle" xml:space="preserve">npm</text>
+<rect x="201.5" y="50.5" width="101" height="25" rx="0" fill="#0a58ca" stroke="#c4c4c4" stroke-width="1"/>
+<text x="252.0" y="68" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">Python (pip)</text>
+<rect x="303.5" y="50.5" width="105" height="25" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
+<text x="356.0" y="68" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#555" text-anchor="middle" xml:space="preserve">Ubuntu (apt)</text>
+<rect x="409.5" y="50.5" width="115" height="25" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
+<text x="467.0" y="68" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#555" text-anchor="middle" xml:space="preserve">Docker images</text>
+<text x="10" y="98" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Python packages for pip. Nexus repository type: pypi (hosted).</text>
+<rect x="11.5" y="112.5" width="237" height="25" rx="0" fill="#1a7f37" stroke="#c4c4c4" stroke-width="1"/>
+<text x="130.0" y="130" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">Step 1: Download (PC with internet)</text>
+<rect x="249.5" y="112.5" width="244" height="25" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
+<text x="371.5" y="130" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#555" text-anchor="middle" xml:space="preserve">Step 2: Upload to Nexus (air-gapped)</text>
+<text x="22" y="159" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Do this on a PC that has internet access. It downloads the packages you list here, including the packages they need, into a new folder. Afterwards, carry the</text>
+<text x="22" y="174" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">result to the air-gapped network and continue with Step 2.</text>
+<text x="22" y="207" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">requirements files</text>
+<rect x="131.5" y="191.5" width="650" height="55" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
+<rect x="788.5" y="190.5" width="91" height="25" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
+<text x="834.0" y="208" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Add file...</text>
+<rect x="788.5" y="218.5" width="91" height="25" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
+<text x="834.0" y="236" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Remove</text>
+<text x="131" y="261" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Your project's requirements.txt (any name ending in .txt). The packages that those packages need are downloaded too. (Python is</text>
+<text x="131" y="276" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">downloaded automatically if it is not installed.)</text>
+<text x="22" y="306" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Single packages</text>
+<text x="22" y="321" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">(optional)</text>
+<rect x="131.5" y="290.5" width="650" height="53" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
+<clipPath id="c1122736"><rect x="131" y="290" width="647" height="54"/></clipPath><g clip-path="url(#c1122736)">
+<text x="136" y="305" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">requests==2.32.3</text>
 </g>
-<text x="135" y="406" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">The Python version used where the packages will be installed, for example 3.11. Several: 3.11,3.12. Files are</text>
-<text x="135" y="421" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">downloaded for exactly these versions and systems.</text>
-<text x="30" y="450" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Target systems</text>
-<rect x="137.5" y="439.5" width="12" height="12" rx="0" fill="#fff" stroke="#333" stroke-width="1"/>
-<path d="M140 446.0 l3 3 l5 -7" fill="none" stroke="#000" stroke-width="1.6"/>
-<text x="156" y="450" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">linux-x86_64</text>
-<rect x="240.5" y="439.5" width="12" height="12" rx="0" fill="#fff" stroke="#333" stroke-width="1"/>
-<path d="M243 446.0 l3 3 l5 -7" fill="none" stroke="#000" stroke-width="1.6"/>
-<text x="259" y="450" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">windows-x86_64</text>
-<rect x="364.5" y="439.5" width="12" height="12" rx="0" fill="#fff" stroke="#333" stroke-width="1"/>
-<text x="383" y="450" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">linux-aarch64</text>
-<rect x="471.5" y="439.5" width="12" height="12" rx="0" fill="#fff" stroke="#333" stroke-width="1"/>
-<text x="490" y="450" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">macos-x86_64</text>
-<rect x="583.5" y="439.5" width="12" height="12" rx="0" fill="#fff" stroke="#333" stroke-width="1"/>
-<text x="602" y="450" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">macos-aarch64</text>
-<text x="135" y="473" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Operating systems the packages will be installed on. Files are downloaded for each ticked one.</text>
-<rect x="137.5" y="488.5" width="12" height="12" rx="0" fill="#fff" stroke="#333" stroke-width="1"/>
-<text x="156" y="499" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Empty the folder first if it already contains files</text>
-<rect x="135.5" y="509.5" width="138" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
-<text x="204.5" y="526" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Show advanced options</text>
-<rect x="135.5" y="544.5" width="91" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
-<text x="181.0" y="561" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Start download</text>
-<rect x="233.5" y="544.5" width="116" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
-<text x="291.5" y="561" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Create transfer zip...</text>
-<rect x="356.5" y="544.5" width="106" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
-<text x="409.5" y="561" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Open result folder</text>
-<rect x="469.5" y="544.5" width="128" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
-<text x="533.5" y="561" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Open summary report</text>
-<text x="135" y="585" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">1) "Start download" saves everything above in a new folder inside your Downloads folder, and opens it.  2) "Create</text>
-<text x="135" y="600" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">transfer zip..." then asks where to save one zip file (for example on a USB drive) that contains this program and the</text>
-<text x="135" y="615" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">downloads. Carry that file.</text>
-<rect x="8.5" y="737.5" width="866" height="283" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<text x="12" y="752" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#0550ae" text-anchor="start" xml:space="preserve">$ sneakernet collect --out C:\Users\me\Downloads\sneakernet-2026-12-04_101500 --platforms linux-x86_64,windows-x86_64 --wo</text>
-<text x="12" y="767" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#0550ae" text-anchor="start" xml:space="preserve">rk-dir C:\Users\me\Downloads\sneakernet-2026-12-04_101500-work --pypi requests==2.32.3 --python-versions 3.11</text>
-<text x="12" y="782" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO sneakernet 0.5.0, 커밋 bab7464 (2026-12-03)</text>
-<text x="12" y="797" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO OS: Windows 11 (10.0.26200, AMD64)</text>
-<text x="12" y="812" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO Python 3.15.2 64비트 (설치된 것: C:\Program Files\Python315\python.exe)</text>
-<text x="12" y="827" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO pip 26.2.2</text>
-<text x="12" y="842" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO pip download: linux-x86_64, Python 3.11</text>
-<text x="12" y="857" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO pip download: windows-x86_64, Python 3.11</text>
-<text x="12" y="872" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">플랫폼: linux-x86_64, windows-x86_64</text>
-<text x="12" y="887" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">PyPI 파일 6개 (Python 3.11), 0.8 MiB</text>
-<text x="12" y="917" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">출력 디렉토리: C:\Users\me\Downloads\sneakernet-2026-12-04_101500</text>
-<text x="12" y="932" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">== Download finished: C:\Users\me\Downloads\sneakernet-2026-12-04_101500  Next: press "Create transfer zip...". ==</text>
-<rect x="875.5" y="737.5" width="16" height="283" rx="0" fill="#f0f0f0" stroke="#d0d0d0" stroke-width="1"/>
-<rect x="878.5" y="755.5" width="10" height="70" rx="3" fill="#c1c1c1" stroke="none" stroke-width="1"/>
-<text x="8" y="721" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Progress:</text>
-<text x="64" y="721" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Download finished: C:\Users\me\Downloads\sneakernet-2026-12-04_101500  Next: press "Create transfer zip...".</text>
-<rect x="805.5" y="704.5" width="86" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
-<text x="848.5" y="721" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#a0a0a0" text-anchor="middle" xml:space="preserve">Stop</text>
-<rect x="714.5" y="704.5" width="86" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
-<text x="757.5" y="721" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Clear log</text>
-<rect x="132.5" y="270.5" width="643" height="54" rx="4" fill="none" stroke="#e8590c" stroke-width="2"/>
-<circle cx="131" cy="269" r="11" fill="#e8590c"/>
-<text x="131" y="273.5" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="13px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">1</text>
-<rect x="132.5" y="365.5" width="643" height="26" rx="4" fill="none" stroke="#e8590c" stroke-width="2"/>
-<circle cx="131" cy="364" r="11" fill="#e8590c"/>
-<text x="131" y="368.5" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="13px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">2</text>
-<rect x="5.5" y="734.5" width="872" height="289" rx="4" fill="none" stroke="#e8590c" stroke-width="2"/>
-<circle cx="4" cy="733" r="11" fill="#e8590c"/>
-<text x="4" y="737.5" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="13px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">3</text>
+<text x="131" y="358" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Instead of (or in addition to) a file, type Python packages here, one per line, as name==version.  Example:  requests==2.32.3</text>
+<text x="22" y="387" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Python versions</text>
+<rect x="131.5" y="371.5" width="650" height="23" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
+<clipPath id="c730944"><rect x="131" y="371" width="647" height="24"/></clipPath><g clip-path="url(#c730944)">
+<text x="136" y="388" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">3.11</text>
+</g>
+<text x="131" y="409" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">The Python version used where the packages will be installed, for example 3.11. Several: 3.11,3.12. Files are downloaded for exactly</text>
+<text x="131" y="424" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">these versions and systems.</text>
+<text x="22" y="454" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Target systems</text>
+<rect x="132.5" y="444.5" width="12" height="12" rx="0" fill="#fff" stroke="#333" stroke-width="1"/>
+<path d="M135 451.0 l3 3 l5 -7" fill="none" stroke="#000" stroke-width="1.6"/>
+<text x="150" y="455" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">linux-x86_64</text>
+<rect x="230.5" y="444.5" width="12" height="12" rx="0" fill="#fff" stroke="#333" stroke-width="1"/>
+<path d="M233 451.0 l3 3 l5 -7" fill="none" stroke="#000" stroke-width="1.6"/>
+<text x="248" y="455" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">windows-x86_64</text>
+<rect x="351.5" y="444.5" width="12" height="12" rx="0" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="369" y="455" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">linux-aarch64</text>
+<rect x="453.5" y="444.5" width="12" height="12" rx="0" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="471" y="455" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">macos-x86_64</text>
+<rect x="563.5" y="444.5" width="12" height="12" rx="0" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="581" y="455" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">macos-aarch64</text>
+<text x="131" y="477" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Operating systems the packages will be installed on. Files are downloaded for each ticked one.</text>
+<rect x="132.5" y="495.5" width="12" height="12" rx="0" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="150" y="506" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Empty the folder first if it already contains files</text>
+<rect x="131.5" y="516.5" width="151" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
+<text x="207.0" y="533" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Show advanced options</text>
+<rect x="131.5" y="545.5" width="103" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
+<text x="183.0" y="562" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Start download</text>
+<rect x="243.5" y="545.5" width="128" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
+<text x="307.5" y="562" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Create transfer zip...</text>
+<rect x="380.5" y="545.5" width="120" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
+<text x="440.5" y="562" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Open result folder</text>
+<rect x="509.5" y="545.5" width="142" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
+<text x="580.5" y="562" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Open summary report</text>
+<text x="131" y="585" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">1) "Start download" saves everything above in a new folder inside your Downloads folder, and opens it.  2) "Create transfer zip..."</text>
+<text x="131" y="600" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">then asks where to save one zip file (for example on a USB drive) that contains this program and the downloads. Carry that file.</text>
+<text x="10" y="645" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Progress:</text>
+<text x="66" y="645" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Download finished: C:\Users\me\Downloads\sneakernet-2026-12-04_101500  Next: press "Create transfer zip...".</text>
+<rect x="716.5" y="629.5" width="89" height="25" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
+<text x="761.0" y="646" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Clear log</text>
+<rect x="812.5" y="629.5" width="79" height="25" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
+<text x="852.0" y="646" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#a0a0a0" text-anchor="middle" xml:space="preserve">Stop</text>
+<rect x="10.5" y="661.5" width="880" height="239" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
+<text x="15" y="676" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#0550ae" text-anchor="start" xml:space="preserve">$ sneakernet collect --out C:\Users\me\Downloads\sneakernet-2026-12-04_101500 --platforms linux-x86_64,windows-x86_64 --</text>
+<text x="15" y="691" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#0550ae" text-anchor="start" xml:space="preserve">work-dir C:\Users\me\Downloads\sneakernet-2026-12-04_101500-work --pypi requests==2.32.3 --python-versions 3.11</text>
+<text x="15" y="706" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO sneakernet 0.8.0, 커밋 1a2b3c4 (2026-12-21)</text>
+<text x="15" y="721" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO OS: Microsoft Windows [Version 10.0.26200.0] (x86_64)</text>
+<text x="15" y="736" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO 실행 파일: C:\Users\me\sneakernet-0.8.0-dist\sneakernet.exe</text>
+<text x="15" y="751" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO python: Python 3.13.17 (C:\Users\me\AppData\Local\sneakernet\tools\python-3.13.17\python.exe, 자동으로 받은 기본 버전)</text>
+<text x="15" y="766" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO pip 26.1 from C:\Users\me\AppData\Local\sneakernet\tools\python-3.13.17\Lib\site-packages\pip (python 3.13)</text>
+<text x="15" y="781" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO pip download: linux-x86_64, Python 3.11</text>
+<text x="15" y="796" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO pip download: windows-x86_64, Python 3.11</text>
+<text x="15" y="811" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">플랫폼: linux-x86_64, windows-x86_64</text>
+<text x="15" y="826" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">PyPI 파일 6개 (Python 3.11), 0.8 MiB</text>
+<text x="15" y="856" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">출력 디렉토리: C:\Users\me\Downloads\sneakernet-2026-12-04_101500</text>
+<text x="15" y="871" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">== Download finished: C:\Users\me\Downloads\sneakernet-2026-12-04_101500  Next: press "Create transfer zip...". ==</text>
+<rect x="128.5" y="287.5" width="656" height="59" rx="4" fill="none" stroke="#e8590c" stroke-width="2"/>
+<circle cx="127" cy="286" r="11" fill="#e8590c"/>
+<text x="127" y="290" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">1</text>
+<rect x="128.5" y="368.5" width="656" height="29" rx="4" fill="none" stroke="#e8590c" stroke-width="2"/>
+<circle cx="127" cy="367" r="11" fill="#e8590c"/>
+<text x="127" y="372" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">2</text>
+<rect x="7.5" y="658.5" width="886" height="245" rx="4" fill="none" stroke="#e8590c" stroke-width="2"/>
+<circle cx="6" cy="657" r="11" fill="#e8590c"/>
+<text x="6" y="662" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">3</text>
 </svg>

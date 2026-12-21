@@ -33,10 +33,10 @@ Step 1 Download ──► transfer zip ──(USB 등)──► Step 2 Upload �
 | 단계 | 어디서 | 하는 일 |
 |---|---|---|
 | **Step 1: Download** | 인터넷 PC | 적은 것과 그 종속성을 새 폴더에 받고, `Create transfer zip...` 으로 반입할 zip 하나를 만든다 |
-| **Step 2: Upload to Nexus** | 폐쇄망 PC | zip 을 풀고 bat 을 실행해 Nexus 에 올린다 |
+| **Step 2: Upload to Nexus** | 폐쇄망 PC | zip 을 풀고 실행해 Nexus 에 올린다 |
 | **Step 3: Check** (선택) | 폐쇄망 PC | Maven / Gradle 만. Nexus 만으로 원래 프로젝트가 해석되는지 확인한다 |
 
-반입할 것은 **transfer zip 파일 하나**입니다. 그 안에 프로그램, 받은 파일, (고르면) Python 이 함께 들어 있어서
+반입할 것은 **transfer zip 파일 하나**입니다. 그 안에 프로그램과 받은 파일이 함께 들어 있어서
 폐쇄망 PC 에 아무것도 설치하지 않아도 Step 2 를 할 수 있습니다.
 
 ### 화면 둘러보기
@@ -51,7 +51,7 @@ Step 1 Download ──► transfer zip ──(USB 등)──► Step 2 Upload �
 화면 글은 영어입니다. 입력란마다 아래에 회색 설명이 있으니 그것만 읽어도 쓸 수 있게 되어 있습니다.
 
 > [!NOTE]
-> 이 문서의 그림은 실제 프로그램을 띄워 위젯의 위치와 글자를 읽어 그린 것입니다 (`tools/render_gui_screens.py`).
+> 이 문서의 그림은 실제 프로그램을 띄워 컨트롤의 위치와 글자를 읽어 그린 것입니다 (`tools/render_gui_screens.py`).
 > 글꼴과 테두리 모양은 실제 화면과 조금 다를 수 있지만 배치와 문구는 같습니다. 주소와 경로는 예시입니다.
 
 ### 차례
@@ -69,19 +69,22 @@ Step 1 Download ──► transfer zip ──(USB 등)──► Step 2 Upload �
 
 ### 1.1 인터넷 PC 에 프로그램 받기
 
-둘 중 하나로 받습니다.
+GitHub Releases(https://github.com/reddiana/SneakerNet/releases) 의 최신 버전에서
+`sneakernet-<버전>-dist.zip` 을 받아 아무 곳에나 풉니다. **Windows 64비트 PC 라면 아무것도 설치하지 않아도 됩니다.**
 
-- **dist zip** (권장): GitHub Releases(https://github.com/reddiana/SneakerNet/releases) 의 최신 버전에서
-  `sneakernet-<버전>-dist.zip` 을 받아 아무 곳에나 풉니다.
-  Python 이 들어 있어서 **Windows 64비트 PC 라면 아무것도 설치하지 않아도 됩니다.**
-- **git clone**: 저장소를 받아 둔 경우 그 폴더를 그대로 씁니다. 이때는 PC 에 Python 3 이 있어야 합니다.
-  새 버전은 `git pull` 로 받습니다.
+> [!WARNING] 저장소를 git clone 해서 쓰던 경우
+> 0.8.0 부터는 `git pull` 로 받은 폴더에 실행 파일이 없습니다. 위의 dist zip 을 받아 쓰세요. 새 버전도 같은 곳에서 받습니다.
 
-압축을 푼 폴더(또는 저장소 폴더)의 **`Start sneakernet.bat`** 을 더블클릭하면 창이 열립니다.
+압축을 푼 폴더의 **`sneakernet.exe`** 를 더블클릭하면 창이 열립니다.
+프로그램은 이 파일 하나입니다.
+
+> [!NOTE] 보안 프로그램이 승인을 물을 수 있습니다
+> 서명되지 않은 프로그램이라 PC 의 보안 프로그램이 처음 실행할 때 막거나 승인을 요구할 수 있습니다.
+> 창은 떴는데 `Start download` 에서 막힐 수도 있습니다 (작업을 시작할 때 프로그램이 자기 자신을 한 번 더 실행합니다). 새 버전을 받으면 다시 물을 수 있습니다.
 
 #### 도구는 자동으로 받습니다
 
-Maven / Gradle 이나 npm 을 받을 때 필요한 도구가 PC 에 없으면, 처음 한 번 공식 배포처에서 받아
+Maven / Gradle, npm, Python 패키지를 받을 때 필요한 도구가 PC 에 없으면, 처음 한 번 공식 배포처에서 받아
 `%LOCALAPPDATA%\sneakernet\tools` 에 풀어 씁니다. 설치, 관리자 권한, `PATH` 설정이 필요 없습니다.
 
 | 도구 | 언제 | 기본 버전 | 받는 크기 |
@@ -90,9 +93,10 @@ Maven / Gradle 이나 npm 을 받을 때 필요한 도구가 PC 에 없으면, �
 | Maven | Maven / Gradle | 3.9.16 | 약 9MB |
 | Gradle | Maven / Gradle | 9.8.0 | 약 145MB |
 | Node.js | npm 에서 lock 파일 없이 받을 때 | 26.14.0 | 약 39MB |
+| Python | Python (pip) | 3.13.17 | 약 30MB |
 
 처음 실행은 도구를 받느라 몇 분 더 걸립니다. 회사 정책이나 프록시가 배포처를 막으면 직접 설치해야 합니다.
-Python, Ubuntu, Docker 는 별도 도구가 필요 없습니다 (Docker 프로그램도 필요 없습니다).
+Ubuntu, Docker 는 별도 도구가 필요 없습니다 (Docker 프로그램도 필요 없습니다).
 
 ### 1.2 폐쇄망 Nexus 에 저장소 만들기 (처음 한 번)
 
@@ -165,11 +169,7 @@ transfer zip 은 받는 양에 따라 수백 MB 를 넘을 수 있습니다.
 
 #### transfer zip 만들기
 
-`Create transfer zip...` 을 누르면 두 가지를 묻습니다.
-
-1. **Include Python in the zip?** — 폐쇄망 PC 에 Python 3 이 설치돼 있는 것을 **확실히 알 때만 No**.
-   모르면 **Yes** (zip 이 약 20MB 커지고, 폐쇄망 PC 가 Windows 64비트여야 합니다).
-2. **저장 위치** — USB 드라이브 등을 고릅니다. 다음에는 마지막으로 고른 위치에서 시작합니다.
+`Create transfer zip...` 을 누르면 **저장 위치**를 묻습니다. USB 드라이브 등을 고릅니다. 다음에는 마지막으로 고른 위치에서 시작합니다.
 
 다 만들어지면 그 폴더가 탐색기로 열리고 zip 이 선택되어 있습니다. 이 **zip 파일 하나만** 폐쇄망으로 가져가면 됩니다.
 
@@ -201,7 +201,7 @@ transfer zip 은 받는 양에 따라 수백 MB 를 넘을 수 있습니다.
 
 ### Step 2: Upload to Nexus — 폐쇄망 PC 에서
 
-1. transfer zip 을 폐쇄망 PC 로 옮겨 **압축을 풀고** `Start sneakernet.bat` 을 더블클릭합니다.
+1. transfer zip 을 폐쇄망 PC 로 옮겨 **압축을 풀고** `sneakernet.exe` 를 더블클릭합니다.
    zip 안에서 바로 실행하지 말고 반드시 풀어서 실행합니다.
 2. zip 에 든 종류의 **Step 2 탭이 바로 열립니다.**
 
@@ -303,7 +303,7 @@ npm install --registry http://nexus.mycompany.local:8081/repository/npm-hosted/
 
 - 고른 운영체제와 Python 버전마다 wheel(`.whl`) 을 종속성까지 받습니다.
   `pywin32; sys_platform == 'win32'` 같은 조건도 **대상 운영체제 기준**으로 판단합니다.
-- 이 PC 에 pip 이 있어야 합니다 (dist zip 의 Python 에는 들어 있습니다).
+- 이 PC 에 pip 이 있는 Python (3.9 이상)이 있으면 그것을 쓰고, 없으면 자동으로 받습니다.
 
 > [!WARNING]
 > wheel 이 없고 소스 배포본(`.tar.gz`)만 있는 패키지는 받지 못하고 오류로 알려 줍니다.
@@ -478,12 +478,12 @@ docker pull nexus.mycompany.local:8082/nginx:1.27
 proxy / group 저장소에는 올릴 수 없습니다.
 
 **Q. `bundle` 폴더가 자동으로 안 채워져요.**
-transfer zip 을 **풀지 않고** 실행했거나, 풀린 폴더 구조가 바뀐 경우입니다. zip 을 풀고 그 안의 `Start sneakernet.bat` 을 실행하거나,
+transfer zip 을 **풀지 않고** 실행했거나, 풀린 폴더 구조가 바뀐 경우입니다. zip 을 풀고 그 안의 `sneakernet.exe` 를 실행하거나,
 `Choose...` 로 `bundle` 폴더를 직접 고릅니다.
 
-**Q. 폐쇄망 PC 에서 bat 을 실행하면 창이 안 떠요.**
-zip 을 만들 때 Python 을 넣지 않았고 그 PC 에 Python 도 없는 경우입니다. 인터넷 PC 에서 `Create transfer zip...` 을
-다시 눌러 **Include Python → Yes** 로 만듭니다.
+**Q. `sneakernet.exe` 를 실행해도 창이 안 뜨거나, 창은 뜨는데 `Start ...` 를 눌러도 실행되지 않아요.**
+서명되지 않은 프로그램이라 백신이나 보안 프로그램이 `sneakernet.exe` 를 막았을 수 있습니다. 보안 프로그램의 알림이나 격리 목록을 확인하고,
+"Windows의 PC 보호" 창이 뜨면 **추가 정보 → 실행** 을 누릅니다. 회사 정책으로 막혀 있으면 보안 담당자에게 허용을 요청해야 합니다.
 
 ### 업로드는 됐는데 폐쇄망 Maven 빌드가 실패할 때
 
@@ -500,7 +500,7 @@ zip 을 만들 때 Python 을 넣지 않았고 그 PC 에 Python 도 없는 경�
 
 ### 문제를 알릴 때
 
-**로그창 내용을 복사해서** 보내 주세요. 로그 앞부분에 프로그램 버전(커밋), Windows, Python, 도구 버전이 찍히고,
+**로그창 내용을 복사해서** 보내 주세요. 로그 앞부분에 프로그램 버전(커밋), Windows, 도구 버전이 찍히고,
 실패하면 끝의 `---- 실행 환경 ----` 아래에 다시 모아 보여 주므로 **뒷부분만 복사해도 됩니다** (비밀번호는 가려집니다).
 창 오른쪽 위의 `Version ...` 도 함께 알려 주세요.
 

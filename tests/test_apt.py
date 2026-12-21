@@ -12,34 +12,6 @@ sys.path.insert(0, str(HERE))
 
 from helpers import FakeServer, build_fake_ubuntu, write_repos_config  # noqa: E402
 from test_packages import run_cli  # noqa: E402
-from snk import apt  # noqa: E402
-from snk.common import BundlerError  # noqa: E402
-
-
-class UnitTests(unittest.TestCase):
-    def test_compare_versions_like_dpkg(self):
-        order = ["1.0~rc1", "1.0", "1.0-1", "1.0-1ubuntu0.1", "1.0-1ubuntu1", "1.0a", "1.2.9", "1.2.10", "1:0.1"]
-        for low, high in zip(order, order[1:]):
-            self.assertLess(apt.compare_versions(low, high), 0, (low, high))
-            self.assertGreater(apt.compare_versions(high, low), 0, (high, low))
-        self.assertEqual(apt.compare_versions("0:1.0-0", "1.0"), 0)
-        self.assertTrue(apt.satisfies("2.35-0ubuntu3.8", ">=", "2.34"))
-        self.assertFalse(apt.satisfies("2.0", "<<", "2"))
-
-    def test_release_and_spec(self):
-        self.assertEqual(apt.release_codename("22.04.4", "noble"), "jammy")
-        self.assertEqual(apt.release_codename(None, "jammy"), "jammy")
-        self.assertEqual(apt.release_codename("Noble", "jammy"), "noble")
-        with self.assertRaises(BundlerError):
-            apt.release_codename("21.99", "jammy")
-        self.assertEqual(apt.parse_spec("zip=3.0-12ubuntu0.1"), ("zip", "3.0-12ubuntu0.1"))
-        with self.assertRaises(BundlerError):
-            apt.parse_spec("zip unzip")
-
-    def test_parse_relations(self):
-        self.assertEqual(apt.parse_relations("libc6 (>= 2.34), awk | mawk:any, perl:any (>= 5)"),
-                         [[("libc6", ">=", "2.34")], [("awk", None, None), ("mawk", None, None)],
-                          [("perl", ">=", "5")]])
 
 
 class AptTests(unittest.TestCase):
@@ -113,7 +85,7 @@ class AptTests(unittest.TestCase):
             "libcrypt1_4.4.27-1_amd64.deb", "libgcc-s1_12.3.0-1_amd64.deb", "libold_1.5_amd64.deb",
             "mailer_1.0_amd64.deb", "oldy_1.0_amd64.deb", "postfix_3.6.4_amd64.deb", "zip_3.0-12ubuntu0.1_amd64.deb"])
         self.assertNotIn("unzip", " ".join(self.debs()))   # Recommends 는 고르지 않으면 받지 않는다
-        info = json.loads((self.out / "_apt" / apt.INFO_FILE).read_text(encoding="utf-8"))
+        info = json.loads((self.out / "_apt" / "sneakernet-apt.json").read_text(encoding="utf-8"))
         self.assertEqual((info["release"], info["architectures"]), ("jammy", ["amd64"]))
         self.assertIn("Ubuntu 패키지 10개 (Ubuntu jammy, amd64)", text)
 

@@ -1,99 +1,93 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1029" viewBox="0 0 900 1029">
-<rect x="0.5" y="0.5" width="899" height="1028" rx="0" fill="#f0f0f0" stroke="none" stroke-width="1"/>
-<text x="561" y="22" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Version 0.7.0 (build 6c1043c, 2026-12-16 + local changes)</text>
-<text x="12" y="22" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">First choose what you want to bring into the air-gapped network, then follow its steps from left to right.</text>
-<rect x="8.5" y="57.5" width="883" height="642" rx="0" fill="#f0f0f0" stroke="#b6bcc6" stroke-width="1"/>
-<rect x="10.5" y="33.5" width="124" height="24" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
-<text x="72.0" y="50" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#555" text-anchor="middle" xml:space="preserve">Maven / Gradle</text>
-<rect x="135.5" y="33.5" width="66" height="24" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
-<text x="168.0" y="50" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#555" text-anchor="middle" xml:space="preserve">npm</text>
-<rect x="202.5" y="33.5" width="108" height="24" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
-<text x="256.0" y="50" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#555" text-anchor="middle" xml:space="preserve">Python (pip)</text>
-<rect x="311.5" y="31.5" width="118" height="26" rx="0" fill="#0a58ca" stroke="#0a58ca" stroke-width="1"/>
-<text x="370.0" y="49" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">Ubuntu (apt)</text>
-<rect x="430.5" y="33.5" width="119" height="24" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
-<text x="489.5" y="50" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#555" text-anchor="middle" xml:space="preserve">Docker images</text>
-<text x="15" y="80" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Ubuntu packages (.deb) for apt, for example the zip command. Nexus repository type: apt (hosted).</text>
-<rect x="15.5" y="117.5" width="867" height="508" rx="0" fill="#f0f0f0" stroke="#b6bcc6" stroke-width="1"/>
-<rect x="15.5" y="91.5" width="254" height="26" rx="0" fill="#1a7f37" stroke="#1a7f37" stroke-width="1"/>
-<text x="142.0" y="109" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">Step 1: Download (PC with internet)</text>
-<rect x="270.5" y="93.5" width="241" height="24" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
-<text x="390.5" y="110" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#555" text-anchor="middle" xml:space="preserve">Step 2: Upload to Nexus (air-gapped)</text>
-<text x="30" y="142" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Do this on a PC that has internet access. It downloads the packages you list here, including the packages they need, into a new folder. Afterwards, carry</text>
-<text x="30" y="157" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">the result to the air-gapped network and continue with Step 2.</text>
-<text x="30" y="188" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Packages</text>
-<rect x="122.5" y="173.5" width="749" height="48" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<text x="126" y="188" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">zip</text>
-<text x="122" y="239" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Ubuntu packages, one per line, as you would type them after  apt install .  Examples:  zip   unzip  </text>
-<text x="122" y="254" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">zip=3.0-12ubuntu0.1</text>
-<text x="122" y="269" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Everything they need is downloaded too, including basic packages such as libc6 (apt simply skips the ones already</text>
-<text x="122" y="284" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">installed). Neither Ubuntu nor apt is needed on this PC.</text>
-<text x="30" y="313" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Ubuntu version</text>
-<rect x="122.5" y="298.5" width="749" height="20" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c2967209399376"><rect x="122" y="298" width="746" height="21"/></clipPath>
-<g clip-path="url(#c2967209399376)">
-<text x="126" y="313" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">jammy</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="901" height="910" viewBox="0 0 901 910">
+<rect x="0.5" y="0.5" width="900" height="909" rx="0" fill="#f0f0f0" stroke="none" stroke-width="1"/>
+<text x="10" y="20" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">First choose what you want to bring into the air-gapped network, then follow its steps from left to</text>
+<text x="10" y="35" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">right.</text>
+<text x="891" y="20" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="end" xml:space="preserve">Version 0.8.0 (build 1a2b3c4, 2026-12-21)</text>
+<rect x="11.5" y="50.5" width="121" height="25" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
+<text x="72.0" y="68" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#555" text-anchor="middle" xml:space="preserve">Maven / Gradle</text>
+<rect x="133.5" y="50.5" width="67" height="25" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
+<text x="167.0" y="68" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#555" text-anchor="middle" xml:space="preserve">npm</text>
+<rect x="201.5" y="50.5" width="101" height="25" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
+<text x="252.0" y="68" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#555" text-anchor="middle" xml:space="preserve">Python (pip)</text>
+<rect x="303.5" y="50.5" width="105" height="25" rx="0" fill="#0a58ca" stroke="#c4c4c4" stroke-width="1"/>
+<text x="356.0" y="68" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">Ubuntu (apt)</text>
+<rect x="409.5" y="50.5" width="115" height="25" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
+<text x="467.0" y="68" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#555" text-anchor="middle" xml:space="preserve">Docker images</text>
+<text x="10" y="98" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Ubuntu packages (.deb) for apt, for example the zip command. Nexus repository type: apt (hosted).</text>
+<rect x="11.5" y="112.5" width="237" height="25" rx="0" fill="#1a7f37" stroke="#c4c4c4" stroke-width="1"/>
+<text x="130.0" y="130" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">Step 1: Download (PC with internet)</text>
+<rect x="249.5" y="112.5" width="244" height="25" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
+<text x="371.5" y="130" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#555" text-anchor="middle" xml:space="preserve">Step 2: Upload to Nexus (air-gapped)</text>
+<text x="22" y="159" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Do this on a PC that has internet access. It downloads the packages you list here, including the packages they need, into a new folder. Afterwards, carry the</text>
+<text x="22" y="174" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">result to the air-gapped network and continue with Step 2.</text>
+<text x="22" y="207" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Packages</text>
+<rect x="117.5" y="191.5" width="664" height="53" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
+<clipPath id="c2105508"><rect x="117" y="191" width="661" height="54"/></clipPath><g clip-path="url(#c2105508)">
+<text x="122" y="206" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">zip</text>
 </g>
-<text x="122" y="336" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">The Ubuntu release where the packages will be installed: a code name such as jammy, or a number such as 22.04</text>
-<text x="122" y="351" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">(22.04.4 works too). Run  lsb_release -cs  there to see it.</text>
-<text x="30" y="380" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Target systems</text>
-<rect x="124.5" y="369.5" width="12" height="12" rx="0" fill="#fff" stroke="#333" stroke-width="1"/>
-<path d="M127 376.0 l3 3 l5 -7" fill="none" stroke="#000" stroke-width="1.6"/>
-<text x="143" y="380" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">linux-x86_64</text>
-<rect x="227.5" y="369.5" width="12" height="12" rx="0" fill="#fff" stroke="#333" stroke-width="1"/>
-<text x="246" y="380" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">linux-aarch64</text>
-<text x="122" y="403" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Processor of the Ubuntu PCs. linux-x86_64 is the usual one (amd64).</text>
-<rect x="124.5" y="418.5" width="12" height="12" rx="0" fill="#fff" stroke="#333" stroke-width="1"/>
-<text x="143" y="429" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Empty the folder first if it already contains files</text>
-<rect x="124.5" y="439.5" width="12" height="12" rx="0" fill="#fff" stroke="#333" stroke-width="1"/>
-<text x="143" y="450" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Also download recommended packages</text>
-<text x="144" y="470" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Like a plain  apt install , which also installs the packages a package recommends. Without this only the required</text>
-<text x="144" y="485" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">ones are downloaded, as with  apt install --no-install-recommends .</text>
-<rect x="122.5" y="498.5" width="138" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
-<text x="191.5" y="515" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Show advanced options</text>
-<rect x="122.5" y="533.5" width="91" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
-<text x="168.0" y="550" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Start download</text>
-<rect x="220.5" y="533.5" width="116" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
-<text x="278.5" y="550" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Create transfer zip...</text>
-<rect x="343.5" y="533.5" width="106" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
-<text x="396.5" y="550" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Open result folder</text>
-<rect x="456.5" y="533.5" width="128" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
-<text x="520.5" y="550" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Open summary report</text>
-<text x="122" y="574" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">1) "Start download" saves everything above in a new folder inside your Downloads folder, and opens it.  2) "Create</text>
-<text x="122" y="589" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">transfer zip..." then asks where to save one zip file (for example on a USB drive) that contains this program and the</text>
-<text x="122" y="604" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">downloads. Carry that file.</text>
-<rect x="8.5" y="737.5" width="866" height="283" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<text x="12" y="752" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO Ubuntu 색인 받는 중: jammy universe/binary-amd64/Packages.xz (13.4 MiB)</text>
-<text x="12" y="767" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO Ubuntu 색인 받는 중: jammy multiverse/binary-amd64/Packages.xz (0.2 MiB)</text>
-<text x="12" y="782" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO Ubuntu 색인 받는 중: jammy-updates main/binary-amd64/Packages.xz (3.9 MiB)</text>
-<text x="12" y="797" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO Ubuntu 색인 받는 중: jammy-updates restricted/binary-amd64/Packages.xz (6.7 MiB)</text>
-<text x="12" y="812" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO Ubuntu 색인 받는 중: jammy-updates universe/binary-amd64/Packages.xz (1.2 MiB)</text>
-<text x="12" y="827" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO Ubuntu 색인 받는 중: jammy-updates multiverse/binary-amd64/Packages.xz (0.1 MiB)</text>
-<text x="12" y="842" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO Ubuntu 색인 받는 중: jammy-security main/binary-amd64/Packages.xz (3.6 MiB)</text>
-<text x="12" y="857" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO Ubuntu 색인 받는 중: jammy-security restricted/binary-amd64/Packages.xz (6.4 MiB)</text>
-<text x="12" y="872" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO Ubuntu 색인 받는 중: jammy-security universe/binary-amd64/Packages.xz (1.0 MiB)</text>
-<text x="12" y="887" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO Ubuntu 색인 받는 중: jammy-security multiverse/binary-amd64/Packages.xz (0.1 MiB)</text>
-<text x="12" y="902" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO Ubuntu jammy amd64 색인: 패키지 122646개</text>
-<text x="12" y="917" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO Ubuntu 패키지 6개 받는 중 (3.6 MiB)</text>
-<text x="12" y="932" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">플랫폼: linux-x86_64</text>
-<text x="12" y="947" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">Ubuntu 패키지 6개 (Ubuntu jammy, amd64), 3.6 MiB</text>
-<text x="12" y="977" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">출력 디렉토리: C:\Users\me\Downloads\sneakernet-2026-12-04_101500</text>
-<text x="12" y="992" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">== Download finished: C:\Users\me\Downloads\sneakernet-2026-12-04_101500  Next: press "Create transfer zip...". ==</text>
-<rect x="875.5" y="737.5" width="16" height="283" rx="0" fill="#f0f0f0" stroke="#d0d0d0" stroke-width="1"/>
-<rect x="878.5" y="755.5" width="10" height="70" rx="3" fill="#c1c1c1" stroke="none" stroke-width="1"/>
-<text x="8" y="721" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Progress:</text>
-<text x="64" y="721" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Download finished: C:\Users\me\Downloads\sneakernet-2026-12-04_101500  Next: press "Create transfer zip...".</text>
-<rect x="805.5" y="704.5" width="86" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
-<text x="848.5" y="721" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#a0a0a0" text-anchor="middle" xml:space="preserve">Stop</text>
-<rect x="714.5" y="704.5" width="86" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
-<text x="757.5" y="721" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Clear log</text>
-<rect x="119.5" y="170.5" width="755" height="54" rx="4" fill="none" stroke="#e8590c" stroke-width="2"/>
-<circle cx="118" cy="169" r="11" fill="#e8590c"/>
-<text x="118" y="173.5" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="13px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">1</text>
-<rect x="119.5" y="295.5" width="755" height="26" rx="4" fill="none" stroke="#e8590c" stroke-width="2"/>
-<circle cx="118" cy="294" r="11" fill="#e8590c"/>
-<text x="118" y="298.5" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="13px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">2</text>
-<rect x="5.5" y="734.5" width="872" height="289" rx="4" fill="none" stroke="#e8590c" stroke-width="2"/>
-<circle cx="4" cy="733" r="11" fill="#e8590c"/>
-<text x="4" y="737.5" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="13px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">3</text>
+<text x="117" y="259" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Ubuntu packages, one per line, as you would type them after  apt install .  Examples:  zip   unzip   zip=3.0-12ubuntu0.1</text>
+<text x="117" y="274" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Everything they need is downloaded too, including basic packages such as libc6 (apt simply skips the ones already installed). Neither</text>
+<text x="117" y="289" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Ubuntu nor apt is needed on this PC.</text>
+<text x="22" y="321" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Ubuntu version</text>
+<rect x="117.5" y="305.5" width="664" height="23" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
+<clipPath id="c1058100"><rect x="117" y="305" width="661" height="24"/></clipPath><g clip-path="url(#c1058100)">
+<text x="122" y="322" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">jammy</text>
+</g>
+<text x="117" y="343" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">The Ubuntu release where the packages will be installed: a code name such as jammy, or a number such as 22.04 (22.04.4 works</text>
+<text x="117" y="358" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">too). Run  lsb_release -cs  there to see it.</text>
+<text x="22" y="388" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Target systems</text>
+<rect x="118.5" y="378.5" width="12" height="12" rx="0" fill="#fff" stroke="#333" stroke-width="1"/>
+<path d="M121 385.0 l3 3 l5 -7" fill="none" stroke="#000" stroke-width="1.6"/>
+<text x="136" y="389" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">linux-x86_64</text>
+<rect x="216.5" y="378.5" width="12" height="12" rx="0" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="234" y="389" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">linux-aarch64</text>
+<text x="117" y="411" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Processor of the Ubuntu PCs. linux-x86_64 is the usual one (amd64).</text>
+<rect x="118.5" y="429.5" width="12" height="12" rx="0" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="136" y="440" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Empty the folder first if it already contains files</text>
+<rect x="118.5" y="456.5" width="12" height="12" rx="0" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="136" y="467" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Also download recommended packages</text>
+<text x="139" y="489" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Like a plain  apt install , which also installs the packages a package recommends. Without this only the required ones are</text>
+<text x="139" y="504" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">downloaded, as with  apt install --no-install-recommends .</text>
+<rect x="117.5" y="515.5" width="151" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
+<text x="193.0" y="532" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Show advanced options</text>
+<rect x="117.5" y="543.5" width="103" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
+<text x="169.0" y="560" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Start download</text>
+<rect x="229.5" y="543.5" width="128" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
+<text x="293.5" y="560" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Create transfer zip...</text>
+<rect x="366.5" y="543.5" width="120" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
+<text x="426.5" y="560" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Open result folder</text>
+<rect x="495.5" y="543.5" width="142" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
+<text x="566.5" y="560" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Open summary report</text>
+<text x="117" y="584" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">1) "Start download" saves everything above in a new folder inside your Downloads folder, and opens it.  2) "Create transfer zip..."</text>
+<text x="117" y="599" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">then asks where to save one zip file (for example on a USB drive) that contains this program and the downloads. Carry that file.</text>
+<text x="10" y="644" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Progress:</text>
+<text x="66" y="644" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Download finished: C:\Users\me\Downloads\sneakernet-2026-12-04_101500  Next: press "Create transfer zip...".</text>
+<rect x="716.5" y="627.5" width="89" height="25" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
+<text x="761.0" y="644" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="middle" xml:space="preserve">Clear log</text>
+<rect x="812.5" y="627.5" width="79" height="25" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
+<text x="852.0" y="644" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#a0a0a0" text-anchor="middle" xml:space="preserve">Stop</text>
+<rect x="10.5" y="659.5" width="880" height="240" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
+<text x="15" y="674" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO Ubuntu 색인 받는 중: jammy-updates main/binary-amd64/Packages.xz (3.9 MiB)</text>
+<text x="15" y="689" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO Ubuntu 색인 받는 중: jammy-updates restricted/binary-amd64/Packages.xz (6.7 MiB)</text>
+<text x="15" y="704" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO Ubuntu 색인 받는 중: jammy-updates universe/binary-amd64/Packages.xz (1.2 MiB)</text>
+<text x="15" y="719" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO Ubuntu 색인 받는 중: jammy-updates multiverse/binary-amd64/Packages.xz (0.1 MiB)</text>
+<text x="15" y="734" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO Ubuntu 색인 받는 중: jammy-security main/binary-amd64/Packages.xz (3.6 MiB)</text>
+<text x="15" y="749" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO Ubuntu 색인 받는 중: jammy-security restricted/binary-amd64/Packages.xz (6.4 MiB)</text>
+<text x="15" y="764" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO Ubuntu 색인 받는 중: jammy-security universe/binary-amd64/Packages.xz (1.0 MiB)</text>
+<text x="15" y="779" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO Ubuntu 색인 받는 중: jammy-security multiverse/binary-amd64/Packages.xz (0.1 MiB)</text>
+<text x="15" y="794" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO Ubuntu jammy amd64 색인: 패키지 122646개</text>
+<text x="15" y="809" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO Ubuntu 패키지 6개 받는 중 (3.6 MiB)</text>
+<text x="15" y="824" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">플랫폼: linux-x86_64</text>
+<text x="15" y="839" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">Ubuntu 패키지 6개 (Ubuntu jammy, amd64), 3.6 MiB</text>
+<text x="15" y="869" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">출력 디렉토리: C:\Users\me\Downloads\sneakernet-2026-12-04_101500</text>
+<text x="15" y="884" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">== Download finished: C:\Users\me\Downloads\sneakernet-2026-12-04_101500  Next: press "Create transfer zip...". ==</text>
+<rect x="114.5" y="188.5" width="670" height="59" rx="4" fill="none" stroke="#e8590c" stroke-width="2"/>
+<circle cx="113" cy="187" r="11" fill="#e8590c"/>
+<text x="113" y="192" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">1</text>
+<rect x="114.5" y="302.5" width="670" height="29" rx="4" fill="none" stroke="#e8590c" stroke-width="2"/>
+<circle cx="113" cy="301" r="11" fill="#e8590c"/>
+<text x="113" y="306" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">2</text>
+<rect x="7.5" y="656.5" width="886" height="246" rx="4" fill="none" stroke="#e8590c" stroke-width="2"/>
+<circle cx="6" cy="655" r="11" fill="#e8590c"/>
+<text x="6" y="660" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">3</text>
 </svg>

@@ -5,13 +5,31 @@ import gzip
 import hashlib
 import io
 import json
+import os
 import re
+import subprocess
 import tarfile
 import threading
 import uuid
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+# 시험할 실행 파일. 인자가 없으면 화면, 있으면 명령줄로 동작한다.
+CLI_EXE = os.environ.get("SNEAKERNET_CLI") or str(ROOT / "rust" / "target" / "release" / "sneakernet.exe")
+
+
+def run_cli(*argv, stderr: bool = True, env: dict[str, str] | None = None) -> tuple[int, str]:
+    """CLI 를 실행하고 (종료 코드, 출력). stderr 가 참이면 표준 오류도 뒤에 붙인다.
+
+    표준 입력은 터미널이 아니다 (GUI 에서 띄울 때와 같다). env 는 이번 실행에만 더할 환경 변수.
+    """
+    done = subprocess.run([CLI_EXE, *map(str, argv)], capture_output=True, encoding="utf-8", errors="replace",
+                          stdin=subprocess.DEVNULL, env={**os.environ, **(env or {})})
+    return done.returncode, done.stdout + (done.stderr if stderr else "")
+
 
 POM_NS = 'xmlns="http://maven.apache.org/POM/4.0.0"'
 
@@ -94,8 +112,12 @@ class FakeServer:
 
     def __init__(self, root: Path, *, nexus_repo: str | None = None, allow_redeploy: bool = True,
                  auth: tuple[str, str] | None = None, other_repos: dict[str, str] | None = None,
-                 apt_distributions: dict[str, str] | None = None):
+                 apt_distributions: dict[str, str] | None = None, fail: dict[str, int] | None = None,
+                 flaky: set[str] | None = None, repos_status: int = 200):
         self.root = root
+        self.fail = dict(fail or {})        # 이 글자로 끝나는 경로의 PUT / POST 는 늘 이 상태 코드
+        self.flaky = set(flaky or ())       # 이 글자로 끝나는 경로의 첫 PUT 은 503
+        self.repos_status = repos_status    # 저장소 목록 조회의 응답 (403 이면 권한 없음)
         self.apt_distributions = apt_distributions or {}   # apt hosted 저장소 이름 → distribution
         self.nexus_repo = nexus_repo
         self.other_repos = other_repos or {}          # {저장소 이름: 형식} (npm, pypi)
@@ -142,6 +164,20 @@ class FakeServer:
                     path = "/" + path[len(prefix):]
                 return outer.root / path.lstrip("/")
 
+            def _injected(self, name: str = "") -> bool:
+                """시험용으로 정한 실패를 돌려줬으면 True."""
+                key = name or self.path
+                for end, status in outer.fail.items():
+                    if key.endswith(end):
+                        self._send(status, b"injected failure")
+                        return True
+                for end in list(outer.flaky):
+                    if key.endswith(end):
+                        outer.flaky.discard(end)
+                        self._send(503, b"try again")
+                        return True
+                return False
+
             def _send(self, status: int, body: bytes = b"", ctype="application/octet-stream", head=False):
                 self.send_response(status)
                 self.send_header("Content-Type", ctype)
@@ -163,6 +199,8 @@ class FakeServer:
                         return self._send(404, b"", head=head)
                     body = json.dumps({"name": m.group(1), "format": "apt", "apt": {"distribution": dist}}).encode()
                     return self._send(200, body, "application/json", head)
+                if self.path.startswith("/service/rest/v1/repositories") and outer.repos_status != 200:
+                    return self._send(outer.repos_status, b"forbidden", head=head)
                 if self.path.startswith("/service/rest/v1/repositories"):
                     repos = [{"name": outer.nexus_repo or "none", "format": "maven2", "type": "hosted"}]
                     repos += [{"name": n, "format": f, "type": "hosted"} for n, f in outer.other_repos.items()]
@@ -190,6 +228,8 @@ class FakeServer:
                 part = re.search(rb'name="([^"]+)"; filename="([^"]+)"', data)
                 if not m or m.group(1) not in outer.other_repos or not part:
                     return self._send(404, b"no repo")
+                if self._injected(part.group(2).decode()):
+                    return
                 item = (m.group(1), part.group(1).decode(), part.group(2).decode())
                 if item in outer.components and not outer.allow_redeploy:
                     return self._send(400, b"Repository does not allow updating assets: " + m.group(1).encode())
@@ -204,6 +244,8 @@ class FakeServer:
                 length = int(self.headers.get("Content-Length", 0))
                 data = self.rfile.read(length)
                 if not self._check_auth():
+                    return
+                if self._injected():
                     return
                 npm_key = self._npm_name()
                 if npm_key:   # npm publish: 패키지 정보 + base64 tgz 를 한 번에 받는다
@@ -247,13 +289,16 @@ class FakeServer:
         self.httpd.server_close()
 
 
-def npm_tarball(name: str, version: str) -> bytes:
+def npm_tarball(name: str, version: str, readme: str = "") -> bytes:
     buf = io.BytesIO()
+    files = {"package/package.json": json.dumps({"name": name, "version": version}).encode()}
+    if readme:
+        files["package/README.md"] = readme.encode("utf-8")
     with tarfile.open(fileobj=buf, mode="w:gz") as tar:
-        data = json.dumps({"name": name, "version": version}).encode()
-        info = tarfile.TarInfo("package/package.json")
-        info.size = len(data)
-        tar.addfile(info, io.BytesIO(data))
+        for path, data in files.items():
+            info = tarfile.TarInfo(path)
+            info.size = len(data)
+            tar.addfile(info, io.BytesIO(data))
     return buf.getvalue()
 
 
