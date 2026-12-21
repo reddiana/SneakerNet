@@ -2,13 +2,25 @@
 name = "sneakernet"
 version = "0.1.0"
 edition = "2024"
+default-run = "sneakernet"
+
+[[bin]]
+name = "sneakernet"
+path = "src/main.rs"
+
+[[bin]]
+name = "sneakernet-gui"
+path = "src/gui/main.rs"
 
 # schannel 0.1.28+ / windows-sys 0.61 need dlltool + an assembler (raw-dylib) on the GNU toolchain,
 # which this PC does not have. These versions link with prebuilt import libraries instead.
 [dependencies]
 ureq = { version = "2.12", default-features = false, features = ["native-tls"] }
 native-tls = "=0.2.12"
-windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_System_Console", "Win32_System_Registry"] }
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_System_Console", "Win32_System_Registry",
+    "Win32_Graphics_Gdi", "Win32_System_Com", "Win32_System_LibraryLoader", "Win32_System_SystemInformation", "Win32_System_SystemServices",
+    "Win32_UI_Controls", "Win32_UI_Controls_Dialogs", "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_WindowsAndMessaging"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 flate2 = "1.1.11"
 sha1 = "0.11.0"
@@ -24,3 +36,6 @@ lto = true
 codegen-units = 1
 strip = true
 panic = "abort"
+
+[build-dependencies]
+embed-manifest = "1.5.1"
