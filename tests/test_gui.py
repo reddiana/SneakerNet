@@ -1,6 +1,6 @@
 """화면 프로그램 테스트: 창을 숨겨서 띄우고 창 메시지로 칸을 채우고 단추를 누른다 (gui_driver.py).
 
-zip 을 푼 것과 같은 구조(Start sneakernet.exe + sneakernet/sneakernet.exe)로 복사해 가짜 저장소 / Nexus 를 상대로 돌린다.
+zip 을 푼 것과 같은 구조(sneakernet-gui.exe + sneakernet/sneakernet.exe)로 복사해 가짜 저장소 / Nexus 를 상대로 돌린다.
 """
 import json
 import os
@@ -28,7 +28,7 @@ class GuiTest(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
         self.home = self.tmp / "program"
         (self.home / "sneakernet").mkdir(parents=True)
-        self.exe = self.home / "Start sneakernet.exe"
+        self.exe = self.home / "sneakernet-gui.exe"
         shutil.copy(GUI_EXE, self.exe)
         shutil.copy(GUI_EXE.with_name("sneakernet.exe"), self.home / "sneakernet" / "sneakernet.exe")
         self.appdata = self.tmp / "appdata"
@@ -228,9 +228,9 @@ class GuiTest(unittest.TestCase):
         opened = self.tmp / "opened"
         with zipfile.ZipFile(dest) as z:
             z.extractall(opened)
-        self.assertEqual(sorted(p.name for p in opened.iterdir()), ["READ ME FIRST.txt", "Start sneakernet.exe", "bundle", "sneakernet"])
+        self.assertEqual(sorted(p.name for p in opened.iterdir()), ["READ ME FIRST.txt", "bundle", "sneakernet", "sneakernet-gui.exe"])
         self.assertEqual((opened / "bundle/com/example/lib/1.0/lib-1.0.jar").read_bytes(), (down / "com/example/lib/1.0/lib-1.0.jar").read_bytes())
-        self.exe = opened / "Start sneakernet.exe"
+        self.exe = opened / "sneakernet-gui.exe"
         with self.gui() as g:
             self.assertEqual(g.selected(), ("Maven / Gradle", 2))
             self.assertEqual(Path(g.field("Downloaded folder").text), opened / "bundle")

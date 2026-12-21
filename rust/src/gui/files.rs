@@ -146,7 +146,7 @@ sneakernet transfer package
 ===========================
 
 1. Extract this zip anywhere on a PC inside the air-gapped network (64-bit Windows; nothing needs to be installed).
-2. Double-click \"Start sneakernet.exe\".
+2. Double-click \"sneakernet-gui.exe\".
    It opens \"Step 2: Upload to Nexus\" in the tab of what this zip contains
    (Maven / Gradle, npm, Python, Ubuntu packages or Docker images).
 3. Check that \"Downloaded folder\" is the \"bundle\" folder next to this file, fill in Nexus, press Start upload.
@@ -167,7 +167,7 @@ pub fn write_transfer_zip(
     gui: &Path, cli: &Path, bundle: &Path, dest: &Path, time: (u16, u16), progress: impl Fn(String), cancelled: impl Fn() -> bool,
 ) -> Result<usize, String> {
     let err = |e: std::io::Error| e.to_string();
-    let mut files = vec![(gui.to_path_buf(), "Start sneakernet.exe".to_string()), (cli.to_path_buf(), "sneakernet/sneakernet.exe".into())];
+    let mut files = vec![(gui.to_path_buf(), "sneakernet-gui.exe".to_string()), (cli.to_path_buf(), "sneakernet/sneakernet.exe".into())];
     let repos = cli.with_file_name("repos.json"); // 고쳐 쓰는 PC 가 있으면 폐쇄망에서도 같은 설정으로
     if repos.is_file() {
         files.push((repos, "sneakernet/repos.json".into()));
@@ -212,7 +212,7 @@ mod tests {
         assert_eq!(write_transfer_zip(&gui, &cli, &bundle, &dest, (0, 0), |_| (), || false).unwrap(), 4);
         let out = tmp.0.join("x");
         zip::extract(&dest, &out).unwrap();
-        for name in ["READ ME FIRST.txt", "Start sneakernet.exe", "sneakernet/sneakernet.exe", "bundle/a/b/1/b-1.jar"] {
+        for name in ["READ ME FIRST.txt", "sneakernet-gui.exe", "sneakernet/sneakernet.exe", "bundle/a/b/1/b-1.jar"] {
             assert!(out.join(name).is_file(), "{name}");
         }
         assert_eq!(find_bundle(&out), Some(out.join("bundle")));

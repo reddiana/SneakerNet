@@ -52,7 +52,7 @@ Ubuntu 패키지(.deb)도 받아 apt hosted 저장소에 올린다 (2026-12-03 �
     업로드 전에 저장소의 Distribution 이 `_apt/sneakernet-apt.json` 의 릴리스와 다르면 멈춘다.
 - 단계: collect → upload → verify (업로드/검증은 폐쇄망에서 설치 없이 동작)
 - 실행 준비물 줄이기 (2026-12-01, `docs/adr/0001-reduce-prerequisites.md`; 동료 PC에는 도구가 설치돼 있지 않다)
-  - dist zip(프로그램 배포용, `python make_dist.py`)과 transfer zip(폐쇄망 반입용)은 `Start sneakernet.exe`(화면) +
+  - dist zip(프로그램 배포용, `python make_dist.py`)과 transfer zip(폐쇄망 반입용)은 `sneakernet-gui.exe`(화면) +
     `sneakernet/sneakernet.exe`(CLI) 구조이고, transfer zip 에는 `bundle/` 이 더 있다. bat 도 Python 도 없다.
     문서에서는 이 영어 이름을 쓴다 (2026-12-01 사용자 요구, release 파일 이름과 맞춤). dist zip 은 `v<버전>` 태그를 push 하면
     `.github/workflows/release.yml` 이 빌드해 GitHub Release 에 `sneakernet-<버전>-dist.zip` 으로 올린다.
@@ -74,7 +74,7 @@ Ubuntu 패키지(.deb)도 받아 apt hosted 저장소에 올린다 (2026-12-03 �
     zip이 만들어지면 그 폴더를 파일 탐색기로 연다 (zip 선택 상태).
     (다운로드 후 자동 zip 생성 + 위치 입력란 방식은 한 번 만들었다가 사용자가 되돌렸다. 다시 제안하지 말 것.)
   - Nexus 주소/저장소/계정과 zip 위치는 `%APPDATA%\sneakernet\settings.json`에 저장. 비밀번호는 저장하지 않는다.
-  - transfer zip 의 `Start sneakernet.exe` 는 Step 2 탭부터 연다 (옆에 `_artifacts.csv` 가 있는 폴더가 있을 때). dist zip 은 Step 1 부터.
+  - transfer zip 의 `sneakernet-gui.exe` 는 Step 2 탭부터 연다 (옆에 `_artifacts.csv` 가 있는 폴더가 있을 때). dist zip 은 Step 1 부터.
   - 로그창은 가로 스크롤 없이 줄바꿈.
   - Step 탭 내용은 창에 다 들어가지 않으면 세로 스크롤된다 (`gui/page.rs`, 2026-12-14 advanced options 가 창 밖으로 나가
     설정할 수 없다는 사용자 보고). 로그창은 최소 8줄을 먼저 차지하고 남는 높이도 갖는다.
@@ -94,13 +94,14 @@ Ubuntu 패키지(.deb)도 받아 apt hosted 저장소에 올린다 (2026-12-03 �
     0.6.3 = mvn / gradle / npm 을 창 없이 실행 (창이 닫히면 0xC000013A 로 죽던 것).
     0.7.0 = 다운로드 캐시.
     0.7.1 = 보강 / 캐시가 같은 파일을 여러 스레드에서 동시에 쓸 때 Windows 에서 WinError 5 로 실패하던 것.
-    0.8.0 = Rust 로 전환. zip 에서 Python 과 bat 이 없어지고 `Start sneakernet.exe` 로 실행.
+    0.8.0 = Rust 로 전환. zip 에서 Python 과 bat 이 없어지고 `sneakernet-gui.exe` 로 실행
+    (처음에는 `Start sneakernet.exe` 였으나 2026-12-21 사용자가 이름의 공백이 이상하다고 해 바꿨다).
   - 고른 탭은 칠해서 보인다 (종류 탭 파랑, Step 탭 초록, 흰 굵은 글씨. 2026-12-01 사용자 요구, `gui/main.rs` 의 owner-draw 탭).
 
 ## 구조
 - `rust/` 크레이트 하나에서 실행 파일 두 개가 나온다.
   - `src/main.rs`, `lib.rs`(`cli_main`) → `sneakernet.exe` (콘솔 CLI). `cli.rs` 인자 해석, `common.rs` 좌표·설정·플랫폼·진행 표시
-  - `src/gui/` → `sneakernet-gui.exe` (zip 에서는 `Start sneakernet.exe`). Win32 를 직접 쓴다. CLI 를 하위 프로세스로 실행하고 출력을 로그창에 보인다
+  - `src/gui/` → `sneakernet-gui.exe`. Win32 를 직접 쓴다. CLI 를 하위 프로세스로 실행하고 출력을 로그창에 보인다
     - `main.rs` 화면 구성과 실행, `page.rs` Step 탭의 배치와 스크롤, `win.rs` Win32 감싸기, `files.rs` 설정·폴더/도구 찾기(`find_bundle`, `find_tool`)·transfer zip
     - 같은 이름의 칸(Nexus 주소 등)은 모든 탭에서 함께 바뀐다 (`Shared`)
     - 명령줄이 8000자를 넘으면 인자를 임시 파일에 적어 `--args-file` 로 넘긴다 (2026-12-01, 좌표 581개에서 Windows 명령줄 한도로 먹통)
@@ -207,7 +208,7 @@ python run_tests.py test_gui -j 5           # 이름에 이 글자가 든 것만
   Docker hello-world / alpine. 실제 Nexus 는 아직.
 
 ## 아직 검증하지 못한 것 (이어서 할 일)
-- **먼저: 폐쇄망 PC 에서 `Start sneakernet.exe` 실행 (서명 없는 exe 를 백신·보안 정책이 막지 않는지, 반입 검사 통과)과
+- **먼저: 폐쇄망 PC 에서 `sneakernet-gui.exe` 실행 (서명 없는 exe 를 백신·보안 정책이 막지 않는지, 반입 검사 통과)과
   Rust 로 바꾼 뒤의 실제 Nexus 업로드.** 사용자가 확인해야 한다. 막히면 태그 `python-0.7.1` 로 돌아갈 수 있다.
   개발 PC(AhnLab V3)에서도 새로 복사한 exe 가 `Permission denied` 로 막히거나 2분 가까이 멈춘 일이 있었다 (2026-12-21, PC 보안 솔루션으로 보이며 사용자가 승인함, ADR 0002).
   다른 PC 에서도 처음 실행할 때 승인이 필요할 수 있다.

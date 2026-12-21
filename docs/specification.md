@@ -36,7 +36,7 @@
 | 파일 | 역할 |
 |---|---|
 | `rust/src/main.rs`, `rust/src/lib.rs` | `sneakernet.exe`: CLI (`collect` / `upload` / `verify`). 구현은 같은 폴더의 모듈 |
-| `rust/src/gui/` | `sneakernet-gui.exe`: Win32 GUI. CLI 를 하위 프로세스로 실행한다. zip 안에서는 `Start sneakernet.exe` |
+| `rust/src/gui/` | `sneakernet-gui.exe`: Win32 GUI. CLI 를 하위 프로세스로 실행한다. |
 | `rust/src/init-resolve.groovy`, `init-nexus.groovy` | Gradle init script (수집용, 검증용). exe 에 들어 있다 |
 | `rust/src/pip_target.py` | pip 의 환경 마커를 대상 플랫폼 것으로 바꿔 실행하는 스크립트. exe 에 들어 있다 |
 | `repos.json` | 저장소, 플랫폼, 네이티브 힌트, 도구 기본 버전 설정. exe 에 들어 있다 |
@@ -670,7 +670,7 @@ CLI 와 CLI 가 부르는 mvn / gradle / npm / pip 은 모두 창 없이(`CREATE
 ```
 <이름>-transfer.zip
   READ ME FIRST.txt
-  Start sneakernet.exe      GUI
+  sneakernet-gui.exe        GUI
   sneakernet/sneakernet.exe CLI (프로그램 두 개를 합쳐 압축 후 약 1.1 MB)
   sneakernet/repos.json     (고쳐 쓰는 PC 에서 만들었을 때만) 설정
   bundle/                   수집 결과
@@ -680,7 +680,7 @@ CLI 와 CLI 가 부르는 mvn / gradle / npm / pip 은 모두 창 없이(`CREATE
 - 이미 압축된 파일(jar, tgz, whl, deb 등)은 다시 압축하지 않는다.
 - 프로그램을 `bundle/` 안이 아니라 옆에 두는 것은 내려받은 아티팩트가 있는 폴더에서 프로그램을 실행하지 않기 위해서다.
 
-**dist zip** (프로그램 배포용, `python make_dist.py [경로]`, 기본 `sneakernet-<버전>-dist.zip`): `Start sneakernet.exe`(Step 1 부터)
+**dist zip** (프로그램 배포용, `python make_dist.py [경로]`, 기본 `sneakernet-<버전>-dist.zip`): `sneakernet-gui.exe`(Step 1 부터)
 + `sneakernet/sneakernet.exe`. 수집 결과는 없다. `v<버전>` 태그를 push 하면 GitHub Actions
 (`.github/workflows/release.yml`)가 빌드해 GitHub Release 에 올린다. 태그가 `rust/Cargo.toml` 의 버전과 다르면 실패한다.
 

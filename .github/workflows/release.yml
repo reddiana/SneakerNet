@@ -54,7 +54,7 @@ jobs:
           Expand-Archive "sneakernet-${{ steps.version.outputs.version }}-dist.zip" -DestinationPath "$env:RUNNER_TEMP\dist"
           & "$env:RUNNER_TEMP\dist\sneakernet\sneakernet.exe" --version
           if ($LASTEXITCODE) { exit 1 }
-          if (-not (Test-Path "$env:RUNNER_TEMP\dist\Start sneakernet.exe")) { Write-Error "Start sneakernet.exe is missing"; exit 1 }
+          if (-not (Test-Path "$env:RUNNER_TEMP\dist\sneakernet-gui.exe")) { Write-Error "sneakernet-gui.exe is missing"; exit 1 }
 
       - uses: actions/upload-artifact@v4
         with:
@@ -68,4 +68,4 @@ jobs:
         run: |
           gh release create "$env:GITHUB_REF_NAME" "sneakernet-${{ steps.version.outputs.version }}-dist.zip" `
             --title "sneakernet ${{ steps.version.outputs.version }}" `
-            --notes "Extract the zip on a 64-bit Windows PC with internet access and double-click ``Start sneakernet.exe``. Nothing needs to be installed."
+            --notes "Extract the zip on a 64-bit Windows PC with internet access and double-click ``sneakernet-gui.exe``. Nothing needs to be installed."

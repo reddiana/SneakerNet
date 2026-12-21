@@ -13,7 +13,7 @@
 
 ## 준비물
 
-이 프로그램은 zip 파일 두 가지로 옮겨 다닙니다. 둘 다 압축을 풀고 안의 `Start sneakernet.exe`를 더블클릭해 씁니다.
+이 프로그램은 zip 파일 두 가지로 옮겨 다닙니다. 둘 다 압축을 풀고 안의 `sneakernet-gui.exe`를 더블클릭해 씁니다.
 
 | zip | 파일 이름 | 들어 있는 것 | 얻는 곳 | 쓰는 곳 |
 |---|---|---|---|---|
@@ -59,7 +59,7 @@
 
 ## 사용법 (GUI)
 
-`Start sneakernet.exe`를 더블클릭합니다.
+`sneakernet-gui.exe`를 더블클릭합니다.
 
 맨 위 탭에서 받을 종류(`Maven / Gradle`, `npm`, `Python (pip)`, `Ubuntu (apt)`, `Docker images`)를 고르면, 그 안의 Step 탭이 작업 순서입니다.
 Step 탭에는 그 종류에 필요한 칸만 나옵니다 (Step 3 확인은 Maven / Gradle 에만 있습니다).
@@ -132,7 +132,7 @@ Step 탭에는 그 종류에 필요한 칸만 나옵니다 (Step 3 확인은 Mav
 
 ### Step 2: Upload to Nexus — 폐쇄망 PC에서
 
-1. transfer zip을 폐쇄망 PC로 옮겨 압축을 풀고 `Start sneakernet.exe`를 더블클릭합니다.
+1. transfer zip을 폐쇄망 PC로 옮겨 압축을 풀고 `sneakernet-gui.exe`를 더블클릭합니다.
 2. zip에 든 종류의 `Step 2` 탭이 바로 열립니다. `Downloaded folder`는 압축 푼 곳의 `bundle` 폴더로 자동으로 채워집니다.
 3. `Nexus address`, `User name`, `Password`와, 그 종류의 저장소를 넣습니다. 비밀번호를 뺀 값은 이 PC에 기억됩니다.
    - `Maven repository` (maven2 hosted), `npm repository` (npm hosted), `PyPI repository` (pypi hosted): 저장소 **이름**
@@ -366,7 +366,7 @@ bundle/
 
 ## 개발
 
-소스는 `rust/`에 있고, 실행 파일은 두 개입니다: 화면(`sneakernet-gui.exe`, zip 안에서는 `Start sneakernet.exe`)과
+소스는 `rust/`에 있고, 실행 파일은 두 개입니다: 화면(`sneakernet-gui.exe`)과
 일을 하는 명령줄 프로그램(`sneakernet.exe`). Rust stable(`x86_64-pc-windows-gnu`)만 있으면 빌드되고, Visual Studio는 필요 없습니다.
 
 ```bash

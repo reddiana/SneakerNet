@@ -155,7 +155,7 @@ collect(4단계) → GUI 전체와 zip(3, 5단계) 순서로 한 번에 옮기�
 - **결과**: 배포 zip 과 반입 zip 에서 프로그램이 차지하는 크기가 약 20 MB 에서 **1.1 MB** 로 줄었다
   (`sneakernet.exe` 1.6 MB, `sneakernet-gui.exe` 0.7 MB, 압축 전). Windows 에 기본으로 있는 DLL 만 쓴다.
 - **실행 파일이 둘인 이유**: 화면을 콘솔 없는 프로그램으로 만들면 명령줄에서 출력을 볼 수 없다. 화면은 예전처럼 CLI 를 하위 프로세스로 띄운다.
-  zip 에서는 화면이 `Start sneakernet.exe` 이고 bat 은 없다.
+  zip 에서는 화면이 `sneakernet-gui.exe` 이고 bat 은 없다.
 - **GUI 는 Win32 직접** (windows-sys). 표준 컨트롤이라 한글 입력기와 화면 읽기 프로그램이 그대로 동작하고 가장 작다.
   egui 등은 OpenGL 과 한글 글꼴이 따로 필요하고, 이 PC 의 툴체인에서 빌드되는지도 불확실했다. 시제품으로 비교하지는 않았다.
 - **PyPI** 는 계속 `pip download` 를 쓴다. pip 이 있는 Python 이 없으면 python.org 의 zip 을 자동으로 받는다 (약 30 MB, 인터넷 PC 에만).

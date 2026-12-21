@@ -3,7 +3,7 @@
 
     python make_dist.py [만들 zip 경로] [--exe-dir 실행 파일 폴더]     (기본: sneakernet-<버전>-dist.zip)
 
-받은 사람은 압축을 풀고 Start sneakernet.exe 를 더블클릭하면 된다. 설치할 것은 없다.
+받은 사람은 압축을 풀고 sneakernet-gui.exe 를 더블클릭하면 된다. 설치할 것은 없다.
 """
 import argparse
 import subprocess
@@ -18,7 +18,7 @@ sneakernet
 ==========
 
 1. Extract this zip anywhere on a PC with internet access (64-bit Windows; nothing needs to be installed).
-2. Double-click "Start sneakernet.exe".
+2. Double-click "sneakernet-gui.exe".
 3. Choose what to download in a tab at the top, then follow Step 1.
    Tools that are missing on this PC (JDK, Maven, Gradle, Node.js, Python) are downloaded automatically when needed.
 
@@ -40,7 +40,7 @@ def main() -> int:
             return 1
         with zipfile.ZipFile(args.dest, "w", zipfile.ZIP_DEFLATED) as z:
             z.writestr("READ ME FIRST.txt", README.replace("\n", "\r\n"))
-            z.write(gui, "Start sneakernet.exe")
+            z.write(gui, "sneakernet-gui.exe")
             z.write(cli, "sneakernet/sneakernet.exe")
     except OSError as e:
         print(f"오류: dist zip 을 만들지 못했습니다: {e}", file=sys.stderr)
