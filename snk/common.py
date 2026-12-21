@@ -5,6 +5,7 @@ import base64
 import hashlib
 import json
 import logging
+import os
 import platform as _platform
 import re
 import shlex
@@ -229,6 +230,34 @@ def is_junk(name: str) -> bool:
 
 def sha1_hex(data: bytes) -> str:
     return hashlib.sha1(data).hexdigest()
+
+
+def _same_file_content(a: Path, b: Path) -> bool:
+    try:
+        return a.stat().st_size == b.stat().st_size and a.read_bytes() == b.read_bytes()
+    except OSError:
+        return False
+
+
+def replace_file(tmp: Path, dest: Path, *, attempts: int = 5) -> None:
+    """다 쓴 임시 파일 tmp 를 dest 로 옮긴다 (os.replace). 여러 스레드 / 프로세스가 같은 dest 를 쓸 때를 견딘다.
+
+    Windows 에서는 다른 스레드가 같은 dest 를 막 옮기고 있거나 열어 두었으면 os.replace 가
+    PermissionError(WinError 5) 로 실패한다. 그때 dest 가 이미 같은 내용이면 tmp 만 지우고 성공으로 치고,
+    아니면 조금 기다렸다가 다시 시도한다. 끝내 안 되면 tmp 를 지우고 마지막 오류를 낸다.
+    """
+    for i in range(attempts):
+        try:
+            os.replace(tmp, dest)
+            return
+        except PermissionError:
+            if _same_file_content(tmp, dest):
+                tmp.unlink(missing_ok=True)
+                return
+            if i == attempts - 1:
+                tmp.unlink(missing_ok=True)
+                raise
+            time.sleep(0.05 * (i + 1))
 
 
 # -------------------------------------------------------------------------- HTTP
