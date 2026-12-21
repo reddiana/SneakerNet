@@ -165,6 +165,12 @@ collect(4단계) → GUI 전체와 zip(3, 5단계) 순서로 한 번에 옮기�
 - **테스트**: 끝에서 끝까지 테스트는 Python 그대로이고 실행 파일만 상대한다 (`SNEAKERNET_CLI_COMMANDS` 는 없앴다).
   Python 함수를 부르던 테스트는 Rust `#[test]` 나 CLI 테스트로 옮겼다. 전에 없던 화면 테스트(`tests/test_gui.py`)는
   창을 숨겨 띄우고 창 메시지로 조작한다.
+- **Python 버전과의 비교** (2026-12-21): `samples/pom.xml` 을 실제 mvn / gradle 로 같은 PC 에서 두 버전이 받게 했더니
+  받은 파일 601개의 이름과 내용이 모두 같았다. `samples/build.gradle` 도 받은 라이브러리가 모두 같다
+  (602개. `_artifacts.csv` 의 줄 순서와 `_samples` 의 settings.gradle 줄바꿈 문자만 다르다).
+- **exe 실행이 막히거나 멈춘 사례** (2026-12-21, 개발 PC, AhnLab V3 실시간 검사 켜짐): 복사한 `sneakernet.exe` 하나가 몇 분 동안
+  `Permission denied` 로 실행되지 않았고, 내용이 같은 다른 복사본은 2분 가까이 멈췄다가 정상 실행됐다. 다른 폴더에 새로 복사한 6개는
+  바로 실행됐다. 백신의 실행 전 검사로 추정하지만 확인하지 못했다. 폐쇄망 PC 에서도 생길 수 있다.
 - **실제 저장소로 확인한 것** (2026-12-21): `samples/pom.xml` (370 GAV)과 좌표 3개를 실제 mvn / gradle 로, npm, PyPI(Python 자동 받기 포함),
   Ubuntu jammy `zip`, Docker `hello-world` / `alpine:3.20`.
 - **남은 확인** (사용자만 할 수 있음): 폐쇄망 PC 에서 백신·보안 정책이 서명 없는 exe 를 막지 않는지, 실제 Nexus 업로드와 확인.

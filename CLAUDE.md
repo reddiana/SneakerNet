@@ -209,6 +209,7 @@ python run_tests.py test_gui -j 5           # 이름에 이 글자가 든 것만
 ## 아직 검증하지 못한 것 (이어서 할 일)
 - **먼저: 폐쇄망 PC 에서 `Start sneakernet.exe` 실행 (서명 없는 exe 를 백신·보안 정책이 막지 않는지, 반입 검사 통과)과
   Rust 로 바꾼 뒤의 실제 Nexus 업로드.** 사용자가 확인해야 한다. 막히면 태그 `python-0.7.1` 로 돌아갈 수 있다.
+  개발 PC(AhnLab V3)에서도 새로 복사한 exe 가 `Permission denied` 로 막히거나 2분 가까이 멈춘 일이 있었다 (2026-12-21, 원인 미확인, ADR 0002).
   동료 PC 에서 도구 배포처에 접속되는지도 확인하지 못했다. 새 화면은 사용자가 아직 보지 않았다.
 - `.github/workflows/release.yml` 의 Rust 빌드는 아직 한 번도 돌지 않았다 (push 전). 처음 태그를 push 하기 전에 Actions 에서
   직접 실행(workflow_dispatch)해 zip 이 만들어지는지 본다.
