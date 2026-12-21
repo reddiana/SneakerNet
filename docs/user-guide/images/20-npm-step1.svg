@@ -2,7 +2,7 @@
 <rect x="0.5" y="0.5" width="900" height="765" rx="0" fill="#f0f0f0" stroke="none" stroke-width="1"/>
 <text x="10" y="20" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">First choose what you want to bring into the air-gapped network, then follow its steps from left to</text>
 <text x="10" y="35" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">right.</text>
-<text x="892" y="20" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="end" xml:space="preserve">Version 0.8.0 (build 1a2b3c4, 2026-12-21)</text>
+<text x="891" y="20" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="end" xml:space="preserve">Version 0.8.0 (build 1a2b3c4, 2026-12-21)</text>
 <rect x="11.5" y="50.5" width="121" height="25" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
 <text x="72.0" y="68" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#555" text-anchor="middle" xml:space="preserve">Maven / Gradle</text>
 <rect x="133.5" y="50.5" width="67" height="25" rx="0" fill="#0a58ca" stroke="#c4c4c4" stroke-width="1"/>
@@ -32,7 +32,7 @@
 <text x="22" y="306" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Single packages</text>
 <text x="22" y="321" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">(optional)</text>
 <rect x="130.5" y="290.5" width="634" height="53" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c8589874"><rect x="130" y="290" width="631" height="54"/></clipPath><g clip-path="url(#c8589874)">
+<clipPath id="c5114422"><rect x="130" y="290" width="631" height="54"/></clipPath><g clip-path="url(#c5114422)">
 <text x="135" y="305" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">express@4.19.2</text>
 <text x="135" y="320" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">@types/node@20.14.0</text>
 </g>

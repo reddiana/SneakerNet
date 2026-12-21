@@ -2,7 +2,7 @@
 <rect x="0.5" y="0.5" width="900" height="847" rx="0" fill="#f0f0f0" stroke="none" stroke-width="1"/>
 <text x="10" y="20" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">First choose what you want to bring into the air-gapped network, then follow its steps from left to</text>
 <text x="10" y="35" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">right.</text>
-<text x="892" y="20" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="end" xml:space="preserve">Version 0.8.0 (build 1a2b3c4, 2026-12-21)</text>
+<text x="891" y="20" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="end" xml:space="preserve">Version 0.8.0 (build 1a2b3c4, 2026-12-21)</text>
 <rect x="11.5" y="50.5" width="121" height="25" rx="0" fill="#0a58ca" stroke="#c4c4c4" stroke-width="1"/>
 <text x="72.0" y="68" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">Maven / Gradle</text>
 <rect x="133.5" y="50.5" width="67" height="25" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
@@ -34,7 +34,7 @@
 <text x="22" y="306" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Single libraries</text>
 <text x="22" y="321" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">(optional)</text>
 <rect x="128.5" y="290.5" width="636" height="53" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c3150484"><rect x="128" y="290" width="633" height="54"/></clipPath><g clip-path="url(#c3150484)">
+<clipPath id="c3872434"><rect x="128" y="290" width="633" height="54"/></clipPath><g clip-path="url(#c3872434)">
 <text x="133" y="305" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">org.springframework:spring-core:6.1.14</text>
 <text x="133" y="320" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">com.google.guava:guava:33.3.1-jre</text>
 </g>
@@ -43,7 +43,7 @@
 <text x="22" y="403" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Extra repositories</text>
 <text x="22" y="418" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">(optional)</text>
 <rect x="128.5" y="387.5" width="636" height="38" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c3673544"><rect x="128" y="387" width="633" height="39"/></clipPath><g clip-path="url(#c3673544)">
+<clipPath id="c1645522"><rect x="128" y="387" width="633" height="39"/></clipPath><g clip-path="url(#c1645522)">
 </g>
 <text x="128" y="440" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Only for libraries that are not in Maven Central, Google, the Gradle Plugin Portal or Red Hat (these are always searched). One Maven</text>
 <text x="128" y="455" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">repository address per line, without login, for example  https://packages.confluent.io/maven/  . Remembered on this PC.</text>

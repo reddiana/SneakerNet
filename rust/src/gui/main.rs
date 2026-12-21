@@ -1,7 +1,8 @@
-//! sneakernet 화면 (Win32 표준 컨트롤, ADR 0002).
+//! sneakernet.exe. 인자가 있으면 명령줄 프로그램(lib.rs)으로, 없으면 화면으로 동작한다 (ADR 0002).
 //!
-//! sneakernet.exe 를 하위 프로세스로 실행하고 출력을 그대로 보여 준다.
+//! 화면은 Win32 표준 컨트롤이다. 일은 자기 자신을 인자와 함께 하위 프로세스로 띄워 시키고 출력을 그대로 보여 준다.
 //! 화면의 글만 읽고 쓸 수 있도록 각 탭과 입력란에 설명을 붙인다.
+// 콘솔용으로 만들면 더블클릭할 때 검은 창이 함께 뜬다
 #![windows_subsystem = "windows"]
 
 mod files;
@@ -13,7 +14,7 @@ use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader, Write};
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, Command, ExitCode, Stdio};
 use std::ptr::{null, null_mut};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -853,10 +854,11 @@ impl App {
         places.extend(out.parent().map(Path::to_path_buf));
         places.insert(places.len().saturating_sub(1), out);
         match places.iter().find(|p| !p.as_os_str().is_empty() && p.exists()) {
-            Some(p) => {
+            Some(p) if explorer_allowed() => {
                 // 탐색기에서 zip(없으면 폴더)을 선택한 채로 연다
                 let _ = Command::new("explorer").raw_arg(format!("/select,\"{}\"", p.display())).spawn();
             }
+            Some(_) => {}
             None => {
                 win::message(self.hwnd, "Nothing has been downloaded yet.", MB_OK | MB_ICONINFORMATION);
             }
@@ -906,10 +908,9 @@ impl App {
         let events = self.events.0.clone();
         std::thread::spawn(move || {
             let line = |text: String| drop(events.send(Event::Line(text)));
-            let gui = std::env::current_exe().unwrap_or_default();
             let time = zip::dos_time(now());
             let stopped = || cancel.load(Ordering::Relaxed);
-            let made = files::write_transfer_zip(&gui, &files::cli_exe(), &bundle, &dest, time, line, stopped);
+            let made = files::write_transfer_zip(&files::this_exe(), &bundle, &dest, time, line, stopped);
             let rc = match made {
                 Ok(count) => {
                     let size = dest.metadata().map(|m| m.len()).unwrap_or(0) as f64 / 1048576.0;
@@ -1024,14 +1025,14 @@ impl App {
             }),
             Err(e) => {
                 // 창만 있는 프로그램이라 여기서 알리지 않으면 아무 반응이 없는 것처럼 보인다
-                self.append(&format!("ERROR Could not start {}: {e}\n", files::cli_exe().display()));
+                self.append(&format!("ERROR Could not start {}: {e}\n", files::this_exe().display()));
                 set_text(self.status, "Failed to start. See the red line in the log below.");
             }
         }
     }
 
     fn spawn(&self, args: Vec<String>) -> std::io::Result<Child> {
-        let mut command = proc::command(files::cli_exe());
+        let mut command = proc::command(files::this_exe());
         // Windows 명령줄은 32767자까지라 좌표 수백 개를 인자로 넘기면 시작되지 않는다. 길면 파일에 한 줄씩 적어 넘긴다.
         let mut args_file = None;
         if args.iter().map(|a| a.len() + 3).sum::<usize>() > 8000 {
@@ -1201,8 +1202,13 @@ impl App {
     }
 }
 
+/// 테스트는 사용자의 화면에 탐색기 창을 띄우지 않는다. 탐색기를 여는 곳은 모두 이것을 본다.
+fn explorer_allowed() -> bool {
+    std::env::var_os("SNEAKERNET_NO_EXPLORER").is_none()
+}
+
 fn open_folder(folder: &Path) {
-    if folder.is_dir() && std::env::var_os("SNEAKERNET_NO_EXPLORER").is_none() {
+    if folder.is_dir() && explorer_allowed() {
         win::open(folder);
     }
 }
@@ -1278,12 +1284,19 @@ fn register(class: &str, proc: WNDPROC) {
     }
 }
 
-fn main() {
-    // 수집 결과가 옆에 있으면(반입 zip) Step 2 부터 연다. `--step N` 으로 정할 수도 있다.
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    let given = args.iter().position(|a| a == "--step").and_then(|i| args.get(i + 1)?.parse::<usize>().ok());
+fn main() -> ExitCode {
+    if std::env::args_os().len() > 1 {
+        win::use_parent_console();
+        return sneakernet::cli_main();
+    }
+    show_window();
+    ExitCode::SUCCESS
+}
+
+fn show_window() {
+    // 수집 결과가 옆에 있으면(반입 zip) Step 2 부터 연다
     let bundle = files::find_bundle(&files::here());
-    let step = given.unwrap_or(if bundle.is_some() { 2 } else { 1 });
+    let step = if bundle.is_some() { 2 } else { 1 };
 
     register("SneakernetMain", Some(main_proc));
     register(page::CLASS, Some(page_proc));

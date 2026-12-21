@@ -2,7 +2,7 @@
 <rect x="0.5" y="0.5" width="900" height="909" rx="0" fill="#f0f0f0" stroke="none" stroke-width="1"/>
 <text x="10" y="20" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">First choose what you want to bring into the air-gapped network, then follow its steps from left to</text>
 <text x="10" y="35" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">right.</text>
-<text x="892" y="20" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="end" xml:space="preserve">Version 0.8.0 (build 1a2b3c4, 2026-12-21)</text>
+<text x="891" y="20" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="end" xml:space="preserve">Version 0.8.0 (build 1a2b3c4, 2026-12-21)</text>
 <rect x="11.5" y="50.5" width="121" height="25" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
 <text x="72.0" y="68" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#555" text-anchor="middle" xml:space="preserve">Maven / Gradle</text>
 <rect x="133.5" y="50.5" width="67" height="25" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
@@ -31,13 +31,13 @@
 <text x="22" y="306" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Single packages</text>
 <text x="22" y="321" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">(optional)</text>
 <rect x="131.5" y="290.5" width="650" height="53" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c2102510"><rect x="131" y="290" width="647" height="54"/></clipPath><g clip-path="url(#c2102510)">
+<clipPath id="c1122736"><rect x="131" y="290" width="647" height="54"/></clipPath><g clip-path="url(#c1122736)">
 <text x="136" y="305" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">requests==2.32.3</text>
 </g>
 <text x="131" y="358" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Instead of (or in addition to) a file, type Python packages here, one per line, as name==version.  Example:  requests==2.32.3</text>
 <text x="22" y="387" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Python versions</text>
 <rect x="131.5" y="371.5" width="650" height="23" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c3083882"><rect x="131" y="371" width="647" height="24"/></clipPath><g clip-path="url(#c3083882)">
+<clipPath id="c730944"><rect x="131" y="371" width="647" height="24"/></clipPath><g clip-path="url(#c730944)">
 <text x="136" y="388" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">3.11</text>
 </g>
 <text x="131" y="409" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">The Python version used where the packages will be installed, for example 3.11. Several: 3.11,3.12. Files are downloaded for exactly</text>
@@ -81,7 +81,7 @@
 <text x="15" y="691" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#0550ae" text-anchor="start" xml:space="preserve">work-dir C:\Users\me\Downloads\sneakernet-2026-12-04_101500-work --pypi requests==2.32.3 --python-versions 3.11</text>
 <text x="15" y="706" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO sneakernet 0.8.0, 커밋 1a2b3c4 (2026-12-21)</text>
 <text x="15" y="721" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO OS: Microsoft Windows [Version 10.0.26200.0] (x86_64)</text>
-<text x="15" y="736" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO 실행 파일: C:\Users\me\sneakernet-0.8.0-dist\sneakernet\sneakernet.exe</text>
+<text x="15" y="736" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO 실행 파일: C:\Users\me\sneakernet-0.8.0-dist\sneakernet.exe</text>
 <text x="15" y="751" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO python: Python 3.13.17 (C:\Users\me\AppData\Local\sneakernet\tools\python-3.13.17\python.exe, 자동으로 받은 기본 버전)</text>
 <text x="15" y="766" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO pip 26.1 from C:\Users\me\AppData\Local\sneakernet\tools\python-3.13.17\Lib\site-packages\pip (python 3.13)</text>
 <text x="15" y="781" font-family="Consolas, 'D2Coding', monospace" font-size="13.33px" fill="#000" text-anchor="start" xml:space="preserve">INFO pip download: linux-x86_64, Python 3.11</text>

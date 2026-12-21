@@ -2,7 +2,7 @@
 <rect x="0.5" y="0.5" width="900" height="743" rx="0" fill="#f0f0f0" stroke="none" stroke-width="1"/>
 <text x="10" y="20" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">First choose what you want to bring into the air-gapped network, then follow its steps from left to</text>
 <text x="10" y="35" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">right.</text>
-<text x="892" y="20" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="end" xml:space="preserve">Version 0.8.0 (build 1a2b3c4, 2026-12-21)</text>
+<text x="891" y="20" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="end" xml:space="preserve">Version 0.8.0 (build 1a2b3c4, 2026-12-21)</text>
 <rect x="11.5" y="50.5" width="121" height="25" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
 <text x="72.0" y="68" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#555" text-anchor="middle" xml:space="preserve">Maven / Gradle</text>
 <rect x="133.5" y="50.5" width="67" height="25" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
@@ -22,7 +22,7 @@
 <text x="22" y="174" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">needs to be installed on this PC.</text>
 <text x="22" y="207" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Downloaded folder</text>
 <rect x="139.5" y="191.5" width="624" height="23" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c2430156"><rect x="139" y="191" width="621" height="24"/></clipPath><g clip-path="url(#c2430156)">
+<clipPath id="c4460074"><rect x="139" y="191" width="621" height="24"/></clipPath><g clip-path="url(#c4460074)">
 <text x="144" y="208" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">D:\sneakernet-2026-12-04_101500-transfer\bundle</text>
 </g>
 <rect x="770.5" y="190.5" width="91" height="25" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
@@ -30,25 +30,25 @@
 <text x="139" y="233" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">The folder that Step 1 created (it contains _report.txt). Filled in automatically when a "bundle" folder is found next to this program.</text>
 <text x="22" y="261" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Nexus address</text>
 <rect x="139.5" y="245.5" width="624" height="23" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c5573632"><rect x="139" y="245" width="621" height="24"/></clipPath><g clip-path="url(#c5573632)">
+<clipPath id="c1449946"><rect x="139" y="245" width="621" height="24"/></clipPath><g clip-path="url(#c1449946)">
 <text x="144" y="262" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">http://nexus.mycompany.local:8081</text>
 </g>
 <text x="139" y="283" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Web address of your Nexus 3 server, for example http://nexus.mycompany.local:8081</text>
 <text x="22" y="312" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">User name</text>
 <rect x="139.5" y="296.5" width="624" height="23" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c4066820"><rect x="139" y="296" width="621" height="24"/></clipPath><g clip-path="url(#c4066820)">
+<clipPath id="c1450154"><rect x="139" y="296" width="621" height="24"/></clipPath><g clip-path="url(#c1450154)">
 <text x="144" y="312" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">deployer</text>
 </g>
 <text x="139" y="334" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Nexus account that may use the repository below. Leave empty if no login is needed.</text>
 <text x="22" y="363" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Password</text>
 <rect x="139.5" y="347.5" width="624" height="23" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c2299146"><rect x="139" y="347" width="621" height="24"/></clipPath><g clip-path="url(#c2299146)">
+<clipPath id="c1645976"><rect x="139" y="347" width="621" height="24"/></clipPath><g clip-path="url(#c1645976)">
 <text x="144" y="364" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">********</text>
 </g>
 <text x="139" y="385" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Never saved; type it each time. The other fields are remembered on this PC.</text>
 <text x="22" y="413" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">APT repository</text>
 <rect x="139.5" y="397.5" width="624" height="23" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c3412320"><rect x="139" y="397" width="621" height="24"/></clipPath><g clip-path="url(#c3412320)">
+<clipPath id="c5246616"><rect x="139" y="397" width="621" height="24"/></clipPath><g clip-path="url(#c5246616)">
 <text x="144" y="414" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">apt-jammy</text>
 </g>
 <text x="139" y="435" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Name of a repository of type "apt (hosted)" that already exists in Nexus. Its Distribution must be the Ubuntu release chosen in Step 1</text>

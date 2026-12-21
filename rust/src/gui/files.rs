@@ -6,20 +6,18 @@ use serde_json::{Map, Value};
 use sneakernet::common::{Config, glob_match, walk};
 use sneakernet::{BUILD, VERSION, proc, zip};
 
-/// CLI 실행 파일. dist / 반입 zip 에서는 화면 프로그램 옆의 sneakernet 폴더에, 빌드 폴더에서는 바로 옆에 있다.
-pub fn cli_exe() -> PathBuf {
-    let here = here();
-    let nested = here.join("sneakernet").join("sneakernet.exe");
-    if nested.is_file() { nested } else { here.join("sneakernet.exe") }
+/// 이 프로그램. 인자를 주어 실행하면 화면 없이 명령줄로 동작한다.
+pub fn this_exe() -> PathBuf {
+    std::env::current_exe().unwrap_or_default()
 }
 
 pub fn here() -> PathBuf {
-    std::env::current_exe().ok().and_then(|p| p.parent().map(Path::to_path_buf)).unwrap_or_default()
+    this_exe().parent().map(Path::to_path_buf).unwrap_or_default()
 }
 
-/// CLI 와 같은 설정: CLI 옆의 repos.json, 없으면 내장 설정
+/// 명령줄과 같은 설정: exe 옆의 repos.json, 없으면 내장 설정
 pub fn config() -> Config {
-    let beside = cli_exe().with_file_name("repos.json");
+    let beside = this_exe().with_file_name("repos.json");
     let given = beside.is_file().then(|| beside.display().to_string());
     Config::load(given.as_deref()).or_else(|_| Config::load(None)).expect("내장 설정")
 }
@@ -146,14 +144,14 @@ sneakernet transfer package
 ===========================
 
 1. Extract this zip anywhere on a PC inside the air-gapped network (64-bit Windows; nothing needs to be installed).
-2. Double-click \"sneakernet-gui.exe\".
+2. Double-click \"sneakernet.exe\".
    It opens \"Step 2: Upload to Nexus\" in the tab of what this zip contains
    (Maven / Gradle, npm, Python, Ubuntu packages or Docker images).
 3. Check that \"Downloaded folder\" is the \"bundle\" folder next to this file, fill in Nexus, press Start upload.
 4. Maven / Gradle only, optional: \"Step 3: Check\" proves that Maven / Gradle can build using only Nexus.
 
-  sneakernet\\    the program that does the work (it can also be used from a command prompt)
-  bundle\\        the downloaded libraries, packages and Docker images
+  sneakernet.exe  the program (with arguments it works from a command prompt: sneakernet.exe --help)
+  bundle\\         the downloaded libraries, packages and Docker images
 ";
 
 /// 이미 압축된 파일은 다시 압축하지 않는다
@@ -164,13 +162,13 @@ fn is_packed(name: &str) -> bool {
 
 /// 프로그램과 수집 결과(bundle/)를 zip 하나로 묶는다. 넣은 파일 수를 돌려준다. 멈추면 Err("stopped").
 pub fn write_transfer_zip(
-    gui: &Path, cli: &Path, bundle: &Path, dest: &Path, time: (u16, u16), progress: impl Fn(String), cancelled: impl Fn() -> bool,
+    exe: &Path, bundle: &Path, dest: &Path, time: (u16, u16), progress: impl Fn(String), cancelled: impl Fn() -> bool,
 ) -> Result<usize, String> {
     let err = |e: std::io::Error| e.to_string();
-    let mut files = vec![(gui.to_path_buf(), "sneakernet-gui.exe".to_string()), (cli.to_path_buf(), "sneakernet/sneakernet.exe".into())];
-    let repos = cli.with_file_name("repos.json"); // 고쳐 쓰는 PC 가 있으면 폐쇄망에서도 같은 설정으로
+    let mut files = vec![(exe.to_path_buf(), "sneakernet.exe".to_string())];
+    let repos = exe.with_file_name("repos.json"); // 고쳐 쓰는 PC 가 있으면 폐쇄망에서도 같은 설정으로
     if repos.is_file() {
-        files.push((repos, "sneakernet/repos.json".into()));
+        files.push((repos, "repos.json".into()));
     }
     files.extend(walk(bundle).into_iter().map(|(rel, path)| (path, format!("bundle/{rel}"))));
     let mut out = zip::Writer::create(dest, time).map_err(err)?;
@@ -203,20 +201,20 @@ mod tests {
     #[test]
     fn transfer_zip_has_program_and_bundle() {
         let tmp = TempDir::new(&std::env::temp_dir(), "snk-test-").unwrap();
-        let (gui, cli, bundle) = (tmp.0.join("g.exe"), tmp.0.join("p").join("c.exe"), tmp.0.join("down"));
-        put(&tmp.0, "g.exe", "gui");
-        put(&tmp.0, "p/c.exe", "cli");
+        let (exe, bundle) = (tmp.0.join("p").join("s.exe"), tmp.0.join("down"));
+        put(&tmp.0, "p/s.exe", "exe");
+        put(&tmp.0, "p/repos.json", "{}");
         put(&bundle, "_artifacts.csv", "x");
         put(&bundle, "a/b/1/b-1.jar", "jar");
         let dest = tmp.0.join("t.zip");
-        assert_eq!(write_transfer_zip(&gui, &cli, &bundle, &dest, (0, 0), |_| (), || false).unwrap(), 4);
+        assert_eq!(write_transfer_zip(&exe, &bundle, &dest, (0, 0), |_| (), || false).unwrap(), 4);
         let out = tmp.0.join("x");
         zip::extract(&dest, &out).unwrap();
-        for name in ["READ ME FIRST.txt", "sneakernet-gui.exe", "sneakernet/sneakernet.exe", "bundle/a/b/1/b-1.jar"] {
+        for name in ["READ ME FIRST.txt", "sneakernet.exe", "repos.json", "bundle/a/b/1/b-1.jar"] {
             assert!(out.join(name).is_file(), "{name}");
         }
         assert_eq!(find_bundle(&out), Some(out.join("bundle")));
-        assert!(write_transfer_zip(&gui, &cli, &bundle, &dest, (0, 0), |_| (), || true).is_err());
+        assert!(write_transfer_zip(&exe, &bundle, &dest, (0, 0), |_| (), || true).is_err());
     }
 
     #[test]

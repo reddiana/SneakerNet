@@ -1,4 +1,4 @@
-"""화면 프로그램(sneakernet-gui.exe)을 창을 숨긴 채 띄워 창 메시지로 조작하고 읽는다 (Windows 전용, ctypes 만).
+"""화면 프로그램(sneakernet.exe)을 창을 숨긴 채 띄워 창 메시지로 조작하고 읽는다 (Windows 전용, ctypes 만).
 
 테스트(test_gui.py)와 사용 안내의 그림(tools/render_gui_screens.py)이 함께 쓴다.
 """
@@ -11,7 +11,7 @@ from pathlib import Path
 
 from helpers import CLI_EXE
 
-GUI_EXE = Path(CLI_EXE).with_name("sneakernet-gui.exe")
+GUI_EXE = Path(CLI_EXE)
 
 user32 = ctypes.WinDLL("user32", use_last_error=True)
 kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -133,8 +133,12 @@ class Gui:
         # 끝난 뒤 폴더를 여는 탐색기도 띄우지 않는다
         full = {**os.environ, "APPDATA": str(appdata), "SNEAKERNET_NO_EXPLORER": "1", **(env or {})}
         self.proc = subprocess.Popen([str(exe), *args], env=full, startupinfo=si)
-        self.hwnd = self._wait(lambda: self._window("SneakernetMain"), 20, "창이 뜨지 않았습니다")
-        self._wait(lambda: self.find("button", "Clear log"), 20, "화면이 만들어지지 않았습니다")
+        try:
+            self.hwnd = self._wait(lambda: self._window("SneakernetMain"), 20, "창이 뜨지 않았습니다")
+            self._wait(lambda: self.find("button", "Clear log"), 20, "화면이 만들어지지 않았습니다")
+        except AssertionError:
+            self.proc.kill()   # with 에 들어가기 전이라 __exit__ 이 불리지 않는다
+            raise
         time.sleep(0.2)
 
     def __enter__(self) -> "Gui":
@@ -144,9 +148,12 @@ class Gui:
         if self.proc.poll() is None:
             user32.PostMessageW(self.hwnd, WM_CLOSE, 0, 0)
             try:
-                self.proc.wait(5)
-            except subprocess.TimeoutExpired:
-                subprocess.run(["taskkill", "/PID", str(self.proc.pid), "/T", "/F"], capture_output=True)
+                self._wait(lambda: not user32.IsWindow(self.hwnd), 10, "창이 닫히지 않았습니다")
+                # 파일 선택 창을 띄웠던 프로세스는 창이 닫힌 뒤에도 정리에 10초 넘게 걸리기도 한다 (2026-12-21 측정)
+                self.proc.wait(60)
+            finally:
+                if self.proc.poll() is None:
+                    subprocess.run(["taskkill", "/PID", str(self.proc.pid), "/T", "/F"], capture_output=True)
         self.proc.wait(10)
 
     def _wait(self, check, seconds: float, message: str):
@@ -261,7 +268,8 @@ class Gui:
         """떠 있는 파일 / 폴더 선택 창에 경로를 적고 확인을 누른다. 창의 제목을 돌려준다."""
         box = self._wait(lambda: self._window("#32770"), seconds, "선택 창이 뜨지 않았습니다")
         title = Control(box).text
-        for _ in range(5):   # 창이 폴더를 다 읽기 전에 누른 것은 무시되므로 닫힐 때까지 다시 누른다
+        end = time.monotonic() + 45
+        while time.monotonic() < end:   # 창이 폴더를 다 읽기 전에 누른 것은 무시되므로 닫힐 때까지 다시 누른다
             time.sleep(1.5)
             if self._window("#32770") != box:
                 break

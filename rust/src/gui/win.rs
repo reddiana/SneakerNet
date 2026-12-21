@@ -354,3 +354,27 @@ pub fn now() -> (u16, u16, u16, u16, u16, u16) {
     };
     (t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond)
 }
+
+/// 화면용 exe 는 PowerShell 등에서 실행해도 콘솔이 없어 출력이 사라진다. 부른 쪽의 콘솔에 붙는다.
+/// 파이프나 파일로 연결된 것(화면이 띄운 경우, 출력을 저장하는 경우)은 그대로 쓴다.
+pub fn use_parent_console() {
+    use std::os::windows::io::IntoRawHandle;
+    use windows_sys::Win32::Foundation::HANDLE;
+    use windows_sys::Win32::System::Console::*;
+    let wanted = [(STD_INPUT_HANDLE, "CONIN$"), (STD_OUTPUT_HANDLE, "CONOUT$"), (STD_ERROR_HANDLE, "CONOUT$")];
+    // SAFETY: 표준 핸들을 읽고 바꾼다. 다른 스레드가 생기기 전에 부른다
+    unsafe {
+        let before = wanted.map(|(id, name)| (id, name, GetStdHandle(id)));
+        let missing = |h: HANDLE| matches!(h as isize, 0 | -1);
+        if !before.iter().any(|b| missing(b.2)) || AttachConsole(ATTACH_PARENT_PROCESS) == 0 {
+            return;
+        }
+        for (id, name, handle) in before {
+            if !missing(handle) {
+                SetStdHandle(id, handle); // AttachConsole 이 파일로 연결된 것까지 콘솔로 바꿔 놓는다
+            } else if let Ok(console) = std::fs::OpenOptions::new().read(true).write(true).open(name) {
+                SetStdHandle(id, console.into_raw_handle() as _);
+            }
+        }
+    }
+}

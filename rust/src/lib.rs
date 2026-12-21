@@ -1,5 +1,5 @@
-//! sneakernet: 종속성과 패키지를 모아(collect) 폐쇄망 Nexus 에 올리고(upload) 확인한다(verify). 실행 파일은 둘이다:
-//! main.rs 의 명령줄 프로그램과 gui/ 의 화면.
+//! sneakernet: 종속성과 패키지를 모아(collect) 폐쇄망 Nexus 에 올리고(upload) 확인한다(verify).
+//! 실행 파일은 gui/main.rs 하나다. 인자가 있으면 여기의 `cli_main` 을 부른다 (docs/architecture.md).
 
 mod apt;
 mod cache;
@@ -147,7 +147,7 @@ fn print_environment(argv: &[String]) {
 
 const USAGE: &str = "usage: sneakernet [-h] [--version] [-v] {collect,upload,verify} ...";
 
-/// 명령줄 프로그램
+/// 명령줄로 쓸 때 (인자가 있을 때)
 pub fn cli_main() -> ExitCode {
     let argv = match expand_args_file(std::env::args().skip(1).collect()) {
         Ok(a) => a,

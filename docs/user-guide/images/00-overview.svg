@@ -2,7 +2,7 @@
 <rect x="0.5" y="0.5" width="900" height="847" rx="0" fill="#f0f0f0" stroke="none" stroke-width="1"/>
 <text x="10" y="20" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">First choose what you want to bring into the air-gapped network, then follow its steps from left to</text>
 <text x="10" y="35" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">right.</text>
-<text x="892" y="20" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="end" xml:space="preserve">Version 0.8.0 (build 1a2b3c4, 2026-12-21)</text>
+<text x="891" y="20" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="end" xml:space="preserve">Version 0.8.0 (build 1a2b3c4, 2026-12-21)</text>
 <rect x="11.5" y="50.5" width="121" height="25" rx="0" fill="#0a58ca" stroke="#c4c4c4" stroke-width="1"/>
 <text x="72.0" y="68" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">Maven / Gradle</text>
 <rect x="133.5" y="50.5" width="67" height="25" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
@@ -33,14 +33,14 @@
 <text x="22" y="306" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Single libraries</text>
 <text x="22" y="321" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">(optional)</text>
 <rect x="128.5" y="290.5" width="636" height="53" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c4260320"><rect x="128" y="290" width="633" height="54"/></clipPath><g clip-path="url(#c4260320)">
+<clipPath id="c1644624"><rect x="128" y="290" width="633" height="54"/></clipPath><g clip-path="url(#c1644624)">
 </g>
 <text x="128" y="358" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Instead of (or in addition to) a build file, type libraries here, one per line, as group:artifact:version.  Example: </text>
 <text x="128" y="373" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">org.springframework:spring-core:6.1.14   A file with a classifier can be pasted as Maven prints it (group:artifact:type:classifier:version).</text>
 <text x="22" y="403" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Extra repositories</text>
 <text x="22" y="418" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">(optional)</text>
 <rect x="128.5" y="387.5" width="636" height="38" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c1184892"><rect x="128" y="387" width="633" height="39"/></clipPath><g clip-path="url(#c1184892)">
+<clipPath id="c1056460"><rect x="128" y="387" width="633" height="39"/></clipPath><g clip-path="url(#c1056460)">
 </g>
 <text x="128" y="440" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Only for libraries that are not in Maven Central, Google, the Gradle Plugin Portal or Red Hat (these are always searched). One Maven</text>
 <text x="128" y="455" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">repository address per line, without login, for example  https://packages.confluent.io/maven/  . Remembered on this PC.</text>
@@ -89,7 +89,7 @@
 <rect x="7.5" y="705.5" width="886" height="136" rx="4" fill="none" stroke="#e8590c" stroke-width="2"/>
 <circle cx="6" cy="704" r="11" fill="#e8590c"/>
 <text x="6" y="708" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">3</text>
-<rect x="570.5" y="5.5" width="324" height="23" rx="4" fill="none" stroke="#e8590c" stroke-width="2"/>
-<circle cx="569" cy="4" r="11" fill="#e8590c"/>
-<text x="569" y="8" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">4</text>
+<rect x="569.5" y="5.5" width="324" height="23" rx="4" fill="none" stroke="#e8590c" stroke-width="2"/>
+<circle cx="568" cy="4" r="11" fill="#e8590c"/>
+<text x="568" y="8" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">4</text>
 </svg>

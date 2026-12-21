@@ -2,7 +2,7 @@
 
 ## 목적
 `pom.xml` / `build.gradle` / 단일 좌표(`group:artifact:version`)의 종속성을 하나의 디렉토리로 수집해 폐쇄망 Nexus 3(maven2 hosted)에 올리고,
-올라간 Nexus에서 **Maven과 Gradle이 모두** 내려받을 수 있게 한다. 구현은 Rust (Windows 실행 파일 두 개) + Gradle init script.
+올라간 Nexus에서 **Maven과 Gradle이 모두** 내려받을 수 있게 한다. 구현은 Rust (Windows 실행 파일 하나) + Gradle init script.
 2026-12-21 에 Python 에서 Rust 로 옮겼다 (ADR 0002). 마지막 Python 버전은 태그 `python-0.7.1`. Python 은 테스트와 개발용 스크립트에만 쓴다.
 같은 흐름으로 npm 패키지, PyPI 패키지, Docker 이미지도 받아 Nexus의 npm / pypi / docker hosted 저장소에 올린다 (2026-10-14 추가).
 Ubuntu 패키지(.deb)도 받아 apt hosted 저장소에 올린다 (2026-12-03 추가, 사용자가 폐쇄망 Ubuntu 22.04.4 에서 zip 을 쓰려고).
@@ -52,8 +52,8 @@ Ubuntu 패키지(.deb)도 받아 apt hosted 저장소에 올린다 (2026-12-03 �
     업로드 전에 저장소의 Distribution 이 `_apt/sneakernet-apt.json` 의 릴리스와 다르면 멈춘다.
 - 단계: collect → upload → verify (업로드/검증은 폐쇄망에서 설치 없이 동작)
 - 실행 준비물 줄이기 (2026-12-01, `docs/adr/0001-reduce-prerequisites.md`; 동료 PC에는 도구가 설치돼 있지 않다)
-  - dist zip(프로그램 배포용, `python make_dist.py`)과 transfer zip(폐쇄망 반입용)은 `sneakernet-gui.exe`(화면) +
-    `sneakernet/sneakernet.exe`(CLI) 구조이고, transfer zip 에는 `bundle/` 이 더 있다. bat 도 Python 도 없다.
+  - dist zip(프로그램 배포용, `python make_dist.py`)과 transfer zip(폐쇄망 반입용)은 `sneakernet.exe` 하나와
+    `READ ME FIRST.txt` 이고, transfer zip 에는 `bundle/` 이 더 있다. bat 도 Python 도 없다.
     문서에서는 이 영어 이름을 쓴다 (2026-12-01 사용자 요구, release 파일 이름과 맞춤). dist zip 은 `v<버전>` 태그를 push 하면
     `.github/workflows/release.yml` 이 빌드해 GitHub Release 에 `sneakernet-<버전>-dist.zip` 으로 올린다.
   - Step 1 은 없는 JDK / Maven / Gradle / Node / Python(pip 용)을 받는다. 순서: 명시한 실행 파일 → 지정한 버전 → 설치된 것 → 기본 버전.
@@ -66,7 +66,7 @@ Ubuntu 패키지(.deb)도 받아 apt hosted 저장소에 올린다 (2026-12-03 �
   - 화면 문구는 영어. 설명 없이 쓸 수 있도록 탭마다 안내문, 입력란마다 회색 설명을 둔다. 새 입력란을 추가할 때도 지킨다.
   - 최상위 탭이 종류(Maven / Gradle, npm, Python, Docker), 그 안에 Step 탭 (2026-10-20 사용자 요구). 각 Step 에는 그 종류에
     필요한 칸만 둔다. Step 3 은 Maven / Gradle 에만. Step 1 은 그 종류만 받고, Step 2 는 `upload --kinds <종류>` 로 그 종류만 올린다.
-    zip 의 bat(`--step 2`)은 `bundle_kind` 로 폴더에 든 종류의 탭을 연다.
+    transfer zip 에서 실행하면 `bundle_kind` 로 폴더에 든 종류의 탭을 연다.
   - Step 1: `Start download`는 라이브러리를 "다운로드" 폴더의 새 폴더(`sneakernet-<날짜_시각>`)에 받기만 한다 (위치를 묻지 않고,
     zip도 만들지 않는다). zip은 `Create transfer zip...` 버튼을 눌렀을 때만 만들고, 그때 저장 위치(USB 등)를 묻는다.
     이번 실행에서 받은 것이 없으면 이전 다운로드 폴더를 먼저 고르게 한다.
@@ -74,7 +74,7 @@ Ubuntu 패키지(.deb)도 받아 apt hosted 저장소에 올린다 (2026-12-03 �
     zip이 만들어지면 그 폴더를 파일 탐색기로 연다 (zip 선택 상태).
     (다운로드 후 자동 zip 생성 + 위치 입력란 방식은 한 번 만들었다가 사용자가 되돌렸다. 다시 제안하지 말 것.)
   - Nexus 주소/저장소/계정과 zip 위치는 `%APPDATA%\sneakernet\settings.json`에 저장. 비밀번호는 저장하지 않는다.
-  - transfer zip 의 `sneakernet-gui.exe` 는 Step 2 탭부터 연다 (옆에 `_artifacts.csv` 가 있는 폴더가 있을 때). dist zip 은 Step 1 부터.
+  - transfer zip 의 `sneakernet.exe` 는 Step 2 탭부터 연다 (옆에 `_artifacts.csv` 가 있는 폴더가 있을 때). dist zip 은 Step 1 부터.
   - 로그창은 가로 스크롤 없이 줄바꿈.
   - Step 탭 내용은 창에 다 들어가지 않으면 세로 스크롤된다 (`gui/page.rs`, 2026-12-14 advanced options 가 창 밖으로 나가
     설정할 수 없다는 사용자 보고). 로그창은 최소 8줄을 먼저 차지하고 남는 높이도 갖는다.
@@ -94,15 +94,18 @@ Ubuntu 패키지(.deb)도 받아 apt hosted 저장소에 올린다 (2026-12-03 �
     0.6.3 = mvn / gradle / npm 을 창 없이 실행 (창이 닫히면 0xC000013A 로 죽던 것).
     0.7.0 = 다운로드 캐시.
     0.7.1 = 보강 / 캐시가 같은 파일을 여러 스레드에서 동시에 쓸 때 Windows 에서 WinError 5 로 실패하던 것.
-    0.8.0 = Rust 로 전환. zip 에서 Python 과 bat 이 없어지고 `sneakernet-gui.exe` 로 실행
-    (처음에는 `Start sneakernet.exe` 였으나 2026-12-21 사용자가 이름의 공백이 이상하다고 해 바꿨다).
+    0.8.0 = Rust 로 전환. zip 에서 Python 과 bat 이 없어지고 `sneakernet.exe` 로 실행
+    (처음의 `Start sneakernet.exe` 는 공백이 이상하다고 해 2026-12-21 사용자 의견대로 바꿨고, 화면과 CLI 두 파일도 하나로 합쳤다).
   - 고른 탭은 칠해서 보인다 (종류 탭 파랑, Step 탭 초록, 흰 굵은 글씨. 2026-12-01 사용자 요구, `gui/main.rs` 의 owner-draw 탭).
 
 ## 구조
-- `rust/` 크레이트 하나에서 실행 파일 두 개가 나온다.
-  - `src/main.rs`, `lib.rs`(`cli_main`) → `sneakernet.exe` (콘솔 CLI). `cli.rs` 인자 해석, `common.rs` 좌표·설정·플랫폼·진행 표시
-  - `src/gui/` → `sneakernet-gui.exe`. Win32 를 직접 쓴다. CLI 를 하위 프로세스로 실행하고 출력을 로그창에 보인다
-    - `main.rs` 화면 구성과 실행, `page.rs` Step 탭의 배치와 스크롤, `win.rs` Win32 감싸기, `files.rs` 설정·폴더/도구 찾기(`find_bundle`, `find_tool`)·transfer zip
+- **`docs/architecture.md` 를 먼저 읽는다** (2026-12-21 사용자 요구: 오픈소스이기도 하고 다음 세션의 디버깅·기능 개선에 도움이 되게).
+  구조와 이유, 화면과 CLI 의 약속, 고칠 때 볼 곳, 문제를 쫓는 순서. 구조를 바꾸면 함께 고친다. 아래는 파일 목록 요약이다.
+- `rust/` 크레이트 하나에서 `sneakernet.exe` 하나가 나온다. 인자가 없으면 화면, 있으면 CLI.
+  화면용(subsystem windows) exe 라 PowerShell 은 끝나기를 기다리지 않는다. 시험할 때는 `Start-Process -Wait -NoNewWindow` 나 `| Out-Host` 를 쓴다.
+  - `lib.rs`(`cli_main`) CLI. `cli.rs` 인자 해석, `common.rs` 좌표·설정·플랫폼·진행 표시
+  - `src/gui/` exe 의 시작점(`main`)과 화면. Win32 를 직접 쓴다. 자기 자신을 하위 프로세스로 실행하고 출력을 로그창에 보인다
+    - `main.rs` 시작점, 화면 구성과 실행, `page.rs` Step 탭의 배치와 스크롤, `win.rs` Win32 감싸기, `files.rs` 설정·폴더/도구 찾기(`find_bundle`, `find_tool`)·transfer zip
     - 같은 이름의 칸(Nexus 주소 등)은 모든 탭에서 함께 바뀐다 (`Shared`)
     - 명령줄이 8000자를 넘으면 인자를 임시 파일에 적어 `--args-file` 로 넘긴다 (2026-12-01, 좌표 581개에서 Windows 명령줄 한도로 먹통)
   - collect: `collect.rs`(진입점, 실패 설명) → `maven.rs`, `gradle.rs`, `stage.rs`(캐시를 Maven2 레이아웃으로), `enrich.rs`(보강),
@@ -114,7 +117,7 @@ Ubuntu 패키지(.deb)도 받아 apt hosted 저장소에 올린다 (2026-12-03 �
   - `envinfo.rs` 로그에 남기는 버전 정보 (2026-12-01 사용자 요구: 복사한 로그만 받아 문제를 파악할 수 있게). 새 외부 도구나
     서버를 쓰면 `envinfo::tool` / `envinfo::note` 로 버전을 남긴다. 실패하면 끝에 모아 다시 찍는다 (비밀번호 가림).
     커밋은 `build.rs` 가 빌드할 때 넣는다.
-- `make_dist.py` dist zip (빌드한 exe 두 개를 묶는다)
+- `make_dist.py` dist zip (빌드한 exe 와 README 를 묶는다)
 - `upload --dry-run` (GUI `Trial run`) 은 접속, 로그인, 저장소(Docker 는 `/v2/` 접속과 로그인)를 확인하고 올리지 않는다
   (2026-12-01 사용자 요구). 업로드 권한은 확인하지 못한다. "401 이 아니면 로그인 성공"은
   Nexus 가 틀린 계정에 401 을 준다는 전제이며 **실제 Nexus 로는 아직 확인하지 않았다** (가짜 서버로만 시험).
@@ -133,6 +136,8 @@ Ubuntu 패키지(.deb)도 받아 apt hosted 저장소에 올린다 (2026-12-03 �
   인라인 코드를 `=` 로 시작하지 않는다 (Obsidian Dataview 가 쿼리로 읽어 PARSING FAILED, 2026-12-04).
 - `tests/` 빌드한 exe 를 띄워 가짜 저장소 / 가짜 Nexus / 가짜 mvn 을 상대로 시험하는 end-to-end 테스트 (Python). 단위 테스트는 Rust 의 `#[test]`
   - `tests/test_gui.py` + `gui_driver.py` 화면: 창을 숨겨 띄우고(ctypes, 창 메시지) 칸을 채우고 단추를 누른다
+  - `tests/test_console.py` 진짜 콘솔에서 직접 실행할 때의 출력
+  - 탐색기를 여는 코드는 `explorer_allowed()` 를 본다. 빠뜨리면 테스트마다 사용자의 화면에 탐색기 창이 쌓인다 (2026-12-21, 13개가 CPU 를 다 썼다).
   - `tests/test_apt.py` Ubuntu (`build_fake_ubuntu` 가짜 저장소, 가짜 Nexus 의 apt distribution)
   - `tests/test_packages.py` npm / PyPI / Docker (가짜 npm 저장소, 가짜 PyPI 색인 + 실제 pip, `FakeRegistry`)
 - 좌표 모드의 Gradle configuration 에는 java 런타임 속성(Usage, Category, LibraryElements, Bundling, TargetJvmEnvironment)을
@@ -165,7 +170,7 @@ Ubuntu 패키지(.deb)도 받아 apt hosted 저장소에 올린다 (2026-12-03 �
 - `tests/data/pom.xml`, `tests/data/mvn_build_result.txt` 는 테스트가 아니라 사용자가 문제 분석용으로 넣어 둔 자료다.
 
 ## 테스트
-- 먼저 빌드한다. 테스트는 `rust/target/release/sneakernet.exe` 와 옆의 `sneakernet-gui.exe` 를 띄운다 (`SNEAKERNET_CLI` 로 바꿀 수 있다).
+- 먼저 빌드한다. 테스트는 `rust/target/release/sneakernet.exe` 를 띄운다 (`SNEAKERNET_CLI` 로 바꿀 수 있다).
 - `run_tests.py` 는 테스트 메서드마다 프로세스 하나로 동시에 돌린다 (2026-12-02).
   가장 느린 Gradle verify 테스트(약 100초)가 전체 시간을 정한다. 새 테스트도 빈 포트, 각자의 임시 폴더를 써야 한다.
 ```bash
@@ -208,7 +213,7 @@ python run_tests.py test_gui -j 5           # 이름에 이 글자가 든 것만
   Docker hello-world / alpine. 실제 Nexus 는 아직.
 
 ## 아직 검증하지 못한 것 (이어서 할 일)
-- **먼저: 폐쇄망 PC 에서 `sneakernet-gui.exe` 실행 (서명 없는 exe 를 백신·보안 정책이 막지 않는지, 반입 검사 통과)과
+- **먼저: 폐쇄망 PC 에서 `sneakernet.exe` 실행 (서명 없는 exe 를 백신·보안 정책이 막지 않는지, 반입 검사 통과)과
   Rust 로 바꾼 뒤의 실제 Nexus 업로드.** 사용자가 확인해야 한다. 막히면 태그 `python-0.7.1` 로 돌아갈 수 있다.
   개발 PC(AhnLab V3)에서도 새로 복사한 exe 가 `Permission denied` 로 막히거나 2분 가까이 멈춘 일이 있었다 (2026-12-21, PC 보안 솔루션으로 보이며 사용자가 승인함, ADR 0002).
   다른 PC 에서도 처음 실행할 때 승인이 필요할 수 있다.
@@ -255,7 +260,7 @@ python run_tests.py test_gui -j 5           # 이름에 이 글자가 든 것만
   같은 이유로 transfer zip은 프로그램을 `bundle/` 안이 아니라 옆(`sneakernet/`)에 둔다.
 - Nexus는 폐쇄망에만 있다. upload/verify/빌드 결과는 사용자가 알려 줘야 하고, GUI를 고치면 zip을 다시 만들어 반입해야 반영된다.
 - 이 PC의 기본 `JAVA_HOME`은 사용자 변수로 JDK 17(`%USERPROFILE%\.jdks\azul-17.0.18`)이다 (시스템 변수는 JDK 11).
-- 떠 있는 `sneakernet-gui.exe` 가 있으면 그 exe 를 다시 빌드할 수 없다 (파일 잠금). 창을 닫고 빌드한다.
+- 떠 있는 `sneakernet.exe` 가 있으면 그 exe 를 다시 빌드할 수 없다 (파일 잠금). 창을 닫고 빌드한다.
 - Rust (2026-12-18 winget 으로 rustup 설치, 툴체인 `stable-x86_64-pc-windows-gnu`, rustc 1.100.1). rustup 이 스스로 1.29.4 로
   업데이트한 뒤 `%USERPROFILE%\.cargo\bin` 의 프록시 exe(cargo, rustup 등)가 시작하자마자 멈추고 종료도 되지 않는다
   (CPU 0, 원인 미확인. 회사 보안 프로그램으로 추정). `%USERPROFILE%\.rustup\toolchains\stable-x86_64-pc-windows-gnu\bin`

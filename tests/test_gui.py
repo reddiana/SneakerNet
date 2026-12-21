@@ -1,6 +1,6 @@
 """화면 프로그램 테스트: 창을 숨겨서 띄우고 창 메시지로 칸을 채우고 단추를 누른다 (gui_driver.py).
 
-zip 을 푼 것과 같은 구조(sneakernet-gui.exe + sneakernet/sneakernet.exe)로 복사해 가짜 저장소 / Nexus 를 상대로 돌린다.
+zip 을 푼 것과 같은 구조(폴더 하나에 sneakernet.exe)로 복사해 가짜 저장소 / Nexus 를 상대로 돌린다.
 """
 import json
 import os
@@ -27,10 +27,9 @@ class GuiTest(unittest.TestCase):
         self.tmp = Path(tempfile.mkdtemp(prefix="gui-"))
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
         self.home = self.tmp / "program"
-        (self.home / "sneakernet").mkdir(parents=True)
-        self.exe = self.home / "sneakernet-gui.exe"
+        self.home.mkdir()
+        self.exe = self.home / "sneakernet.exe"
         shutil.copy(GUI_EXE, self.exe)
-        shutil.copy(GUI_EXE.with_name("sneakernet.exe"), self.home / "sneakernet" / "sneakernet.exe")
         self.appdata = self.tmp / "appdata"
         self.saved = self.appdata / "sneakernet" / "settings.json"
 
@@ -78,15 +77,14 @@ class GuiTest(unittest.TestCase):
             self.assertIsNone(g.find("button", "Keep the Maven"))
             log = next(c for c in g.controls() if c.cls == "richedit50w")
             g.button("Show advanced options").click()
-            time.sleep(0.2)
+            g._wait(lambda: g.find("button", "Hide advanced options"), 10, "고급 옵션이 펼쳐지지 않았습니다")
             self.assertTrue(g.button("Keep the Maven / Gradle logs").checked)
             self.assertGreaterEqual(log.rect[3] - log.rect[1], 100)   # 로그창은 8줄을 지킨다
             start = g.button("Start download")
             page = g.controls()[[c.hwnd for c in g.controls()].index(start.hwnd)]
             self.assertGreater(page.rect[1], log.rect[1])   # 창 밖(스크롤해야 보이는 곳)
             g.button("Hide advanced options").click()
-            time.sleep(0.2)
-            self.assertIsNone(g.find("button", "Keep the Maven"))
+            g._wait(lambda: not g.find("button", "Keep the Maven"), 10, "고급 옵션이 접히지 않았습니다")
 
     def test_settings_are_remembered_without_the_password(self):
         self.settings(url="http://nexus.old:1", apt_repo="apt-noble", jdk_version="21", maven_repos="https://a/x/\nhttps://b/")
@@ -139,7 +137,7 @@ class GuiTest(unittest.TestCase):
         out = self.tmp / "한글 폴더" / "down"
         with FakeServer(site) as srv, FakeServer(self.tmp / "nexus", nexus_repo="maven-hosted", other_repos={"npm-hosted": "npm"},
                                                     auth=("admin", "pw&^ 1")) as nexus:
-            write_repos_config(self.home / "sneakernet" / "repos.json", srv.url)
+            write_repos_config(self.home / "repos.json", srv.url)
             lock = self.tmp / "package-lock.json"
             lock.write_text(json.dumps({"lockfileVersion": 3, "packages": {
                 "": {}, "node_modules/left": {"version": "1.0.0", "resolved": srv.url + "/left-1.0.0.tgz"}}}))
@@ -178,7 +176,7 @@ class GuiTest(unittest.TestCase):
         """명령줄 한도(32767자)를 넘는 입력도 전달되고, 모두 없는 것이면 실패로 보여 준다."""
         (self.tmp / "empty").mkdir()
         with FakeServer(self.tmp / "empty") as srv:
-            write_repos_config(self.home / "sneakernet" / "repos.json", srv.url)
+            write_repos_config(self.home / "repos.json", srv.url)
             with self.gui() as g:
                 g.field("Single libraries").text = "\n".join(f"com.example.some.long.group:artifact-{i}:1.0.{i}" for i in range(900))
                 g.button("Show advanced options").click()
@@ -211,15 +209,17 @@ class GuiTest(unittest.TestCase):
         shutil.copytree(self.bundle(), down)
         shutil.rmtree(self.home / "bundle")
         (down / "_report.txt").write_text("x")
+        shutil.copy(HERE.parent / "repos.json", self.home)   # 고쳐 쓰는 설정은 함께 들어간다
         dest = self.tmp / "usb" / "t.zip"
         dest.parent.mkdir()
         with self.gui() as g:
             g.button("Add file...").click()
             g.choose(pom)
-            self.assertEqual(g.field("Project build files").items, [str(pom)])
+            # 선택 창이 닫힌 뒤에 화면이 값을 넣으므로 기다린다
+            g._wait(lambda: g.field("Project build files").items == [str(pom)], 5, "고른 파일이 목록에 없습니다")
             g.open("Maven / Gradle", 2).button("Choose...").click()
             g.choose(down)
-            self.assertEqual(Path(g.field("Downloaded folder").text), down)
+            g._wait(lambda: Path(g.field("Downloaded folder").text) == down, 5, "고른 폴더가 칸에 없습니다")
             g.open("Maven / Gradle", 1).button("Create transfer zip...").click()   # 이번에 받은 것이 없으니 폴더를 먼저 묻는다
             self.assertIn("finished download", g.choose(down))
             self.assertIn("transfer zip", g.choose(dest))
@@ -228,9 +228,9 @@ class GuiTest(unittest.TestCase):
         opened = self.tmp / "opened"
         with zipfile.ZipFile(dest) as z:
             z.extractall(opened)
-        self.assertEqual(sorted(p.name for p in opened.iterdir()), ["READ ME FIRST.txt", "bundle", "sneakernet", "sneakernet-gui.exe"])
+        self.assertEqual(sorted(p.name for p in opened.iterdir()), ["READ ME FIRST.txt", "bundle", "repos.json", "sneakernet.exe"])
         self.assertEqual((opened / "bundle/com/example/lib/1.0/lib-1.0.jar").read_bytes(), (down / "com/example/lib/1.0/lib-1.0.jar").read_bytes())
-        self.exe = opened / "sneakernet-gui.exe"
+        self.exe = opened / "sneakernet.exe"
         with self.gui() as g:
             self.assertEqual(g.selected(), ("Maven / Gradle", 2))
             self.assertEqual(Path(g.field("Downloaded folder").text), opened / "bundle")
@@ -240,14 +240,12 @@ class GuiTest(unittest.TestCase):
         write(self.home / "bundle", "_docker/nginx_1_linux-amd64.tar", b"tar")
         with self.gui() as g:
             self.assertEqual(g.selected(), ("Docker images", 2))
-        with self.gui("--step", "1") as g:
-            self.assertEqual(g.selected()[1], 1)
 
     def test_stop(self):
         """하던 일을 멈추면 실패로 끝나고 다시 시작할 수 있다."""
         import socket
         with socket.create_server(("127.0.0.1", 0)) as silent:   # 받기만 하고 대답하지 않는 서버
-            write_repos_config(self.home / "sneakernet" / "repos.json", f"http://127.0.0.1:{silent.getsockname()[1]}/")
+            write_repos_config(self.home / "repos.json", f"http://127.0.0.1:{silent.getsockname()[1]}/")
             with self.gui() as g:
                 g.field("Single libraries").text = "g:a:1"
                 g.button("Start download").click()

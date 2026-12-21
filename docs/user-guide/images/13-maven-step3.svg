@@ -2,7 +2,7 @@
 <rect x="0.5" y="0.5" width="900" height="865" rx="0" fill="#f0f0f0" stroke="none" stroke-width="1"/>
 <text x="10" y="20" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">First choose what you want to bring into the air-gapped network, then follow its steps from left to</text>
 <text x="10" y="35" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">right.</text>
-<text x="892" y="20" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="end" xml:space="preserve">Version 0.8.0 (build 1a2b3c4, 2026-12-21)</text>
+<text x="891" y="20" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="end" xml:space="preserve">Version 0.8.0 (build 1a2b3c4, 2026-12-21)</text>
 <rect x="11.5" y="50.5" width="121" height="25" rx="0" fill="#0a58ca" stroke="#c4c4c4" stroke-width="1"/>
 <text x="72.0" y="68" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">Maven / Gradle</text>
 <rect x="133.5" y="50.5" width="67" height="25" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
@@ -24,7 +24,7 @@
 <text x="22" y="174" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">using only your Nexus server and an empty cache. Requires a JDK plus mvn and/or gradle on this PC.</text>
 <text x="22" y="207" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Sample projects folder</text>
 <rect x="158.5" y="191.5" width="606" height="23" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c2494276"><rect x="158" y="191" width="603" height="24"/></clipPath><g clip-path="url(#c2494276)">
+<clipPath id="c2429782"><rect x="158" y="191" width="603" height="24"/></clipPath><g clip-path="url(#c2429782)">
 <text x="163" y="208" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">D:\sneakernet-2026-12-04_101500-transfer\bundle\_samples</text>
 </g>
 <rect x="770.5" y="190.5" width="91" height="25" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
@@ -32,31 +32,31 @@
 <text x="158" y="233" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">The _samples folder inside the downloaded folder. Filled in automatically when you choose the folder in Step 2.</text>
 <text x="22" y="261" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Nexus address</text>
 <rect x="158.5" y="245.5" width="606" height="23" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c2822258"><rect x="158" y="245" width="603" height="24"/></clipPath><g clip-path="url(#c2822258)">
+<clipPath id="c730352"><rect x="158" y="245" width="603" height="24"/></clipPath><g clip-path="url(#c730352)">
 <text x="163" y="262" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">http://nexus.mycompany.local:8081</text>
 </g>
 <text x="158" y="283" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Web address of your Nexus 3 server, for example http://nexus.mycompany.local:8081</text>
 <text x="22" y="312" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">User name</text>
 <rect x="158.5" y="296.5" width="606" height="23" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c3083616"><rect x="158" y="296" width="603" height="24"/></clipPath><g clip-path="url(#c3083616)">
+<clipPath id="c730512"><rect x="158" y="296" width="603" height="24"/></clipPath><g clip-path="url(#c730512)">
 <text x="163" y="312" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">deployer</text>
 </g>
 <text x="158" y="334" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Nexus account that may use the repository below. Leave empty if no login is needed.</text>
 <text x="22" y="363" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Password</text>
 <rect x="158.5" y="347.5" width="606" height="23" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c3605582"><rect x="158" y="347" width="603" height="24"/></clipPath><g clip-path="url(#c3605582)">
+<clipPath id="c1774346"><rect x="158" y="347" width="603" height="24"/></clipPath><g clip-path="url(#c1774346)">
 <text x="163" y="364" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">********</text>
 </g>
 <text x="158" y="385" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Never saved; type it each time. The other fields are remembered on this PC.</text>
 <text x="22" y="413" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Maven repository</text>
 <rect x="158.5" y="397.5" width="606" height="23" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c3083824"><rect x="158" y="397" width="603" height="24"/></clipPath><g clip-path="url(#c3083824)">
+<clipPath id="c2956146"><rect x="158" y="397" width="603" height="24"/></clipPath><g clip-path="url(#c2956146)">
 <text x="163" y="414" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">maven-hosted</text>
 </g>
 <text x="158" y="435" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Name of a repository of type "maven2 (hosted)" that already exists in Nexus.</text>
 <text x="22" y="464" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Maven program</text>
 <rect x="158.5" y="448.5" width="606" height="23" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c2951526"><rect x="158" y="448" width="603" height="24"/></clipPath><g clip-path="url(#c2951526)">
+<clipPath id="c860264"><rect x="158" y="448" width="603" height="24"/></clipPath><g clip-path="url(#c860264)">
 <text x="163" y="464" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">C:\Program Files\apache-maven-3.9.16\bin\mvn.cmd</text>
 </g>
 <rect x="770.5" y="447.5" width="91" height="25" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>
@@ -65,7 +65,7 @@
 <text x="158" y="505" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">press Choose... and locate it. (Step 1 downloads Maven by itself when none is installed.)</text>
 <text x="22" y="535" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Gradle program</text>
 <rect x="158.5" y="519.5" width="606" height="23" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c3083734"><rect x="158" y="519" width="603" height="24"/></clipPath><g clip-path="url(#c3083734)">
+<clipPath id="c665290"><rect x="158" y="519" width="603" height="24"/></clipPath><g clip-path="url(#c665290)">
 <text x="163" y="536" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">C:\Program Files\gradle-9.8.0\bin\gradle.bat</text>
 </g>
 <rect x="770.5" y="519.5" width="91" height="25" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>

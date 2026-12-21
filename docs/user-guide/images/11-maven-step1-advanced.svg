@@ -2,7 +2,7 @@
 <rect x="0.5" y="0.5" width="900" height="1337" rx="0" fill="#f0f0f0" stroke="none" stroke-width="1"/>
 <text x="10" y="20" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">First choose what you want to bring into the air-gapped network, then follow its steps from left to</text>
 <text x="10" y="35" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">right.</text>
-<text x="892" y="20" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="end" xml:space="preserve">Version 0.8.0 (build 1a2b3c4, 2026-12-21)</text>
+<text x="891" y="20" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="end" xml:space="preserve">Version 0.8.0 (build 1a2b3c4, 2026-12-21)</text>
 <rect x="11.5" y="50.5" width="121" height="25" rx="0" fill="#0a58ca" stroke="#c4c4c4" stroke-width="1"/>
 <text x="72.0" y="68" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#fff" font-weight="bold" text-anchor="middle" xml:space="preserve">Maven / Gradle</text>
 <rect x="133.5" y="50.5" width="67" height="25" rx="0" fill="#e4e4e4" stroke="#c4c4c4" stroke-width="1"/>
@@ -33,14 +33,14 @@
 <text x="22" y="306" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Single libraries</text>
 <text x="22" y="321" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">(optional)</text>
 <rect x="128.5" y="290.5" width="636" height="53" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c2363454"><rect x="128" y="290" width="633" height="54"/></clipPath><g clip-path="url(#c2363454)">
+<clipPath id="c1710598"><rect x="128" y="290" width="633" height="54"/></clipPath><g clip-path="url(#c1710598)">
 </g>
 <text x="128" y="358" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Instead of (or in addition to) a build file, type libraries here, one per line, as group:artifact:version.  Example: </text>
 <text x="128" y="373" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">org.springframework:spring-core:6.1.14   A file with a classifier can be pasted as Maven prints it (group:artifact:type:classifier:version).</text>
 <text x="22" y="403" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Extra repositories</text>
 <text x="22" y="418" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">(optional)</text>
 <rect x="128.5" y="387.5" width="636" height="38" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c1381782"><rect x="128" y="387" width="633" height="39"/></clipPath><g clip-path="url(#c1381782)">
+<clipPath id="c1710760"><rect x="128" y="387" width="633" height="39"/></clipPath><g clip-path="url(#c1710760)">
 </g>
 <text x="128" y="440" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Only for libraries that are not in Maven Central, Google, the Gradle Plugin Portal or Red Hat (these are always searched). One Maven</text>
 <text x="128" y="455" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">repository address per line, without login, for example  https://packages.confluent.io/maven/  . Remembered on this PC.</text>
@@ -85,28 +85,28 @@
 <text x="162" y="874" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">not downloaded again. Tick this only if you suspect a damaged file. To free the space, delete that folder.</text>
 <text x="140" y="902" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">JDK version</text>
 <rect x="212.5" y="885.5" width="79" height="24" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c1577716"><rect x="212" y="885" width="76" height="25"/></clipPath><g clip-path="url(#c1577716)">
+<clipPath id="c926146"><rect x="212" y="885" width="76" height="25"/></clipPath><g clip-path="url(#c926146)">
 </g>
 <text x="300" y="902" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Maven version</text>
 <rect x="390.5" y="885.5" width="79" height="24" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c1575412"><rect x="390" y="885" width="76" height="25"/></clipPath><g clip-path="url(#c1575412)">
+<clipPath id="c1450624"><rect x="390" y="885" width="76" height="25"/></clipPath><g clip-path="url(#c1450624)">
 </g>
 <text x="478" y="902" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Gradle version</text>
 <rect x="566.5" y="885.5" width="79" height="24" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c6426452"><rect x="566" y="885" width="76" height="25"/></clipPath><g clip-path="url(#c6426452)">
+<clipPath id="c5901666"><rect x="566" y="885" width="76" height="25"/></clipPath><g clip-path="url(#c5901666)">
 </g>
 <text x="140" y="925" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Normally leave empty: the tools installed on this PC are used, and a missing one is downloaded automatically the first time (JDK 17,</text>
 <text x="140" y="940" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Maven 3.9.16, Gradle 9.8.0; no installation). Type a version to download and use exactly that one instead, for example the Maven</text>
 <text x="140" y="955" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">version used by the builds inside the air-gapped network.</text>
 <text x="140" y="988" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Extra Maven goals</text>
 <rect x="248.5" y="971.5" width="279" height="24" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c988440"><rect x="248" y="971" width="276" height="25"/></clipPath><g clip-path="url(#c988440)">
+<clipPath id="c2691960"><rect x="248" y="971" width="276" height="25"/></clipPath><g clip-path="url(#c2691960)">
 </g>
 <text x="140" y="1010" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">Only for Maven projects whose offline build later fails because test libraries are missing: type  verify  to run a real build here and</text>
 <text x="140" y="1025" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#5f6368" text-anchor="start" xml:space="preserve">capture them.</text>
 <text x="140" y="1056" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">Download folder</text>
 <rect x="240.5" y="1039.5" width="513" height="24" rx="0" fill="#fff" stroke="#7a7a7a" stroke-width="1"/>
-<clipPath id="c2952540"><rect x="240" y="1039" width="510" height="25"/></clipPath><g clip-path="url(#c2952540)">
+<clipPath id="c533910"><rect x="240" y="1039" width="510" height="25"/></clipPath><g clip-path="url(#c533910)">
 <text x="245" y="1056" font-family="'Segoe UI', 'Malgun Gothic', sans-serif" font-size="12.0px" fill="#000" text-anchor="start" xml:space="preserve">C:\Users\me\Downloads\sneakernet-2026-12-04_101500</text>
 </g>
 <rect x="762.5" y="1039.5" width="79" height="24" rx="2" fill="#fdfdfd" stroke="#adadad" stroke-width="1"/>

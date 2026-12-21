@@ -81,22 +81,22 @@ Rust 실행 파일이 `python/` 을 대신한다. 실행 파일 크기는 첫 �
    PyPI 는 `pip download` 를 계속 쓰므로 Python 이 필요하다. 도구 자동 받기처럼 Python embeddable 을 받아 pip 만 돌린다.
 5. **GUI Step 1**, dist zip 을 exe 로. 끝나면 Python 코드(`snk/`, `sneakernet*.py`)를 지운다. 테스트는 Python 으로 남는다.
 
-각 단계는 Python 판과 같은 명령줄, 같은 출력 문구(`오류:` 줄, `[확인]` 줄 등 GUI 와 테스트가 읽는 것)를 낸다.
+각 단계는 Python 버전과 같은 명령줄, 같은 출력 문구(`오류:` 줄, `[확인]` 줄 등 GUI 와 테스트가 읽는 것)를 낸다.
 옮기는 동안 GUI(Python)는 옮긴 명령을 exe 로 부를 수 있다.
 
 ### 테스트
 
 - 끝에서 끝까지 테스트는 Python 그대로 둔다. 가짜 Nexus, 가짜 저장소, 가짜 레지스트리는 테스트 도구일 뿐이라 반입 zip 에 들어가지 않는다.
   `tests/helpers.run_cli` 는 환경 변수 `SNEAKERNET_CLI` 에 실행 파일이 있으면 그것을 별도 프로세스로 띄우고,
-  없으면 지금처럼 `sneakernet.main` 을 부른다. **같은 테스트가 Python 판과 Rust 판을 모두 통과해야 한다.**
+  없으면 지금처럼 `sneakernet.main` 을 부른다. **같은 테스트가 Python 버전과 Rust 버전을 모두 통과해야 한다.**
   (외부 명령 래퍼로 Python CLI 를 띄워 업로드 테스트 7개가 통과하는 것을 확인했다.)
 - 2026-12-18 테스트 84개 중 CLI 를 부르는 것은 34개, Python 함수를 직접 부르는 것은 50개다.
   직접 부르는 테스트는 그 모듈을 옮길 때 같은 입력과 기대값으로 Rust 의 `#[test]` 로 옮긴다.
-- 모듈을 옮기기 **전에** 그 기능의 CLI 테스트에 빈 곳이 없는지 보고, 모자라면 Python 판에 먼저 테스트를 더해 통과시킨다.
-  그 테스트가 Rust 판의 기준이 된다.
+- 모듈을 옮기기 **전에** 그 기능의 CLI 테스트에 빈 곳이 없는지 보고, 모자라면 Python 버전에 먼저 테스트를 더해 통과시킨다.
+  그 테스트가 Rust 버전의 기준이 된다.
 - 옮기는 동안에는 `SNEAKERNET_CLI_COMMANDS=upload` 처럼 옮긴 명령만 실행 파일로 돌리고, 반입 폴더를 만드는 collect 는 Python 으로 돌린다.
 - 업로드 (2026-12-18): `tests/test_upload.py` 17개를 더했다. collect 없이 반입 폴더를 직접 만들고 `snk` 를 import 하지 않아,
-  Python 판을 지운 뒤에도 남는다. 다룬 것: 올리는 파일과 빼는 파일, 내용 그대로인지, 올리는 순서, 주소 형식, `--check-exists`,
+  Python 버전을 지운 뒤에도 남는다. 다룬 것: 올리는 파일과 빼는 파일, 내용 그대로인지, 올리는 순서, 주소 형식, `--check-exists`,
   재배포 금지 저장소, 503 재시도와 끝내 실패한 파일, 인증 실패, `NEXUS_PASSWORD`, 저장소 문제, 입력 오류, 접속 실패,
   npm 태그·scoped 이름·체크섬·README, 깨진 tgz, PyPI sdist, apt Distribution 을 못 읽을 때, 모든 종류를 한 번에, 대상 누락 안내,
   옛 형식 Docker 폴더. 가짜 Nexus 에 실패를 일부러 내는 옵션(`fail`, `flaky`, `repos_status`)을 더했다.
@@ -118,13 +118,13 @@ Rust 실행 파일이 `python/` 을 대신한다. 실행 파일 크기는 첫 �
 
 ### 1단계 upload (2026-12-18, `rust/`)
 
-- Maven, npm, PyPI, apt, Docker 업로드와 시험 실행(`--dry-run`)을 모두 옮겼다. 인자, 출력 문구, 보고서 JSON 은 Python 판과 같다.
+- Maven, npm, PyPI, apt, Docker 업로드와 시험 실행(`--dry-run`)을 모두 옮겼다. 인자, 출력 문구, 보고서 JSON 은 Python 버전과 같다.
   버전은 빌드할 때 `snk/__init__.py` 의 `__version__` 을, 커밋은 git 을 읽어 넣는다 (`rust/build.rs`).
   upload 밖의 명령(collect, verify)은 "아직 없습니다" 로 끝난다 (종료 코드 2).
 - `SNEAKERNET_CLI=rust/target/release/sneakernet.exe SNEAKERNET_CLI_COMMANDS=upload python run_tests.py` 로
   전체 101개가 통과한다 (업로드를 부르는 test_pipeline / test_packages / test_apt / test_cache 포함). Rust 단위 테스트 8개.
 - 릴리스 exe 0.93 MB, zip 압축 0.48 MB (동봉 Python 19.9 MB). DLL 없이 단독 실행되고, 실제 HTTPS(repo1.maven.org)에 접속됐다.
-- Python 판과 다른 점 (알고 둔 것):
+- Python 버전과 다른 점 (알고 둔 것):
   - 프록시: 환경 변수(`HTTP_PROXY` 등)만 읽는다. Python urllib 은 환경 변수가 없으면 Windows 인터넷 옵션의 프록시도 읽는다.
   - 끝내 실패한 요청의 이유 문구 (`HTTP 500 <본문>` / 연결 오류는 ureq 의 영어 문구). 테스트는 앞부분만 본다.
   - 실행 환경 줄: Python 줄 대신 `실행 파일: <경로>`, 첫 줄 끝에 `Rust 판`.
@@ -132,30 +132,32 @@ Rust 실행 파일이 `python/` 을 대신한다. 실행 파일 크기는 첫 �
 
 ### 2단계 verify (2026-12-21)
 
-- 먼저 `tests/test_verify.py` 를 Python 판에 더했다 (가짜 mvn / gradle, 15개. 그 밖에 Rust 판에서만 도는 것 3개).
+- 먼저 `tests/test_verify.py` 를 Python 버전에 더했다 (가짜 mvn / gradle, 15개. 그 밖에 Rust 버전에서만 도는 것 3개).
   다룬 것: 샘플 찾기와 복사, 도구 찾기, 넘기는 인자와 settings.xml, 로그인, 로그 끝부분 표시, `--offline-build`,
   인증서 오류 재실행, 해석 실패 목록, 너무 새 JDK, 임시 폴더 삭제.
 - `SNEAKERNET_CLI_COMMANDS=upload,verify` 로 전체 119개 통과 (실제 Gradle 로 하는 verify 2개 포함). Rust 단위 테스트 12개.
   exe 1.02 MB. init script 두 개는 exe 에 들어 있다.
 - 실제 Maven 3.10.3 으로도 확인했다: Maven Central 을 Nexus 주소로 보여 주는 임시 서버에서 `--offline-build` 까지 성공,
   jar 하나를 404 로 만들면 그 좌표를 대며 실패. **실제 Nexus 로는 아직 확인하지 않았다.**
-- Python 판과 다른 점: `http://` 없는 주소를 받는다 (upload 와 같게. Python 판은 죽는다). 같은 `--work-dir` 로 다시 실행할 수 있다.
-  터미널이 아닌데 비밀번호가 없으면 오류로 끝난다 (Python 판은 Windows 에서 입력을 기다리며 멈춘다. upload 도 같다).
+- Python 버전과 다른 점: `http://` 없는 주소를 받는다 (upload 와 같게. Python 버전은 죽는다). 같은 `--work-dir` 로 다시 실행할 수 있다.
+  터미널이 아닌데 비밀번호가 없으면 오류로 끝난다 (Python 버전은 Windows 에서 입력을 기다리며 멈춘다. upload 도 같다).
 
-### 마지막 Python 판의 tag (2026-12-21 사용자 요구)
+### 마지막 Python 버전의 tag (2026-12-21 사용자 요구)
 
 - `python-0.7.1` = main 93c6dbc. 자동 릴리스 조건(`v*`)에 걸리지 않는 이름이다.
-- Python 코드를 지우기 전에 Python 판이 더 바뀌면, 지우기 직전 커밋에 `python-<버전>` 을 새로 단다.
+- Python 코드를 지우기 전에 Python 버전이 더 바뀌면, 지우기 직전 커밋에 `python-<버전>` 을 새로 단다.
 
 ### 3~5단계 collect, GUI, Python 코드 삭제 (2026-12-21)
 
 사용자가 "python을 rust로 전환하는 것"이 요건이라고 확인하고 "시제품 없이 끝까지 진행"하라고 해서, 폐쇄망 확인을 기다리지 않고
 collect(4단계) → GUI 전체와 zip(3, 5단계) 순서로 한 번에 옮기고 Python 코드를 지웠다.
 
-- **결과**: 배포 zip 과 반입 zip 에서 프로그램이 차지하는 크기가 약 20 MB 에서 **1.1 MB** 로 줄었다
-  (`sneakernet.exe` 1.6 MB, `sneakernet-gui.exe` 0.7 MB, 압축 전). Windows 에 기본으로 있는 DLL 만 쓴다.
-- **실행 파일이 둘인 이유**: 화면을 콘솔 없는 프로그램으로 만들면 명령줄에서 출력을 볼 수 없다. 화면은 예전처럼 CLI 를 하위 프로세스로 띄운다.
-  zip 에서는 화면이 `sneakernet-gui.exe` 이고 bat 은 없다.
+- **결과**: 배포 zip 과 반입 zip 에서 프로그램이 차지하는 크기가 약 20 MB 에서 약 1 MB 로 줄었다
+  (실행 파일 하나로 합친 뒤에는 `sneakernet.exe` 1.8 MB, 압축 후 0.9 MB). Windows 에 기본으로 있는 DLL 만 쓴다.
+- **실행 파일은 `sneakernet.exe` 하나** (2026-12-21 사용자 결정). 인자가 없으면 화면, 있으면 명령줄로 동작하고, 화면은 자기 자신을 하위 프로세스로 띄운다.
+  처음에는 화면(`Start sneakernet.exe`)과 명령줄(`sneakernet/sneakernet.exe`) 두 파일이었다. 하나로 합치면서 화면용 exe 가 되어
+  PowerShell 에서 직접 부를 때 끝나기를 기다리지 않는다. 화면으로 쓰는 사람에게는 보이지 않는 단점이라 받아들였다.
+  원리와 부르는 방법은 [아키텍처](../architecture.md) 2장.
 - **GUI 는 Win32 직접** (windows-sys). 표준 컨트롤이라 한글 입력기와 화면 읽기 프로그램이 그대로 동작하고 가장 작다.
   egui 등은 OpenGL 과 한글 글꼴이 따로 필요하고, 이 PC 의 툴체인에서 빌드되는지도 불확실했다. 시제품으로 비교하지는 않았다.
 - **PyPI** 는 계속 `pip download` 를 쓴다. pip 이 있는 Python 이 없으면 python.org 의 zip 을 자동으로 받는다 (약 30 MB, 인터넷 PC 에만).

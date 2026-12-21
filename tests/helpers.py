@@ -17,9 +17,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# 시험할 실행 파일. 화면 프로그램(sneakernet-gui.exe)도 같은 폴더에 있다.
-_EXE = "sneakernet.exe" if os.name == "nt" else "sneakernet"
-CLI_EXE = os.environ.get("SNEAKERNET_CLI") or str(ROOT / "rust" / "target" / "release" / _EXE)
+# 시험할 실행 파일. 인자가 없으면 화면, 있으면 명령줄로 동작한다.
+CLI_EXE = os.environ.get("SNEAKERNET_CLI") or str(ROOT / "rust" / "target" / "release" / "sneakernet.exe")
 
 
 def run_cli(*argv, stderr: bool = True, env: dict[str, str] | None = None) -> tuple[int, str]:

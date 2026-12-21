@@ -75,7 +75,12 @@ GitHub Releases(https://github.com/reddiana/SneakerNet/releases) 의 최신 버�
 > [!WARNING] 저장소를 git clone 해서 쓰던 경우
 > 0.8.0 부터는 `git pull` 로 받은 폴더에 실행 파일이 없습니다. 위의 dist zip 을 받아 쓰세요. 새 버전도 같은 곳에서 받습니다.
 
-압축을 푼 폴더의 **`sneakernet-gui.exe`** 를 더블클릭하면 창이 열립니다.
+압축을 푼 폴더의 **`sneakernet.exe`** 를 더블클릭하면 창이 열립니다.
+프로그램은 이 파일 하나입니다.
+
+> [!NOTE] 보안 프로그램이 승인을 물을 수 있습니다
+> 서명되지 않은 프로그램이라 PC 의 보안 프로그램이 처음 실행할 때 막거나 승인을 요구할 수 있습니다.
+> 창은 떴는데 `Start download` 에서 막힐 수도 있습니다 (작업을 시작할 때 프로그램이 자기 자신을 한 번 더 실행합니다). 새 버전을 받으면 다시 물을 수 있습니다.
 
 #### 도구는 자동으로 받습니다
 
@@ -196,7 +201,7 @@ transfer zip 은 받는 양에 따라 수백 MB 를 넘을 수 있습니다.
 
 ### Step 2: Upload to Nexus — 폐쇄망 PC 에서
 
-1. transfer zip 을 폐쇄망 PC 로 옮겨 **압축을 풀고** `sneakernet-gui.exe` 를 더블클릭합니다.
+1. transfer zip 을 폐쇄망 PC 로 옮겨 **압축을 풀고** `sneakernet.exe` 를 더블클릭합니다.
    zip 안에서 바로 실행하지 말고 반드시 풀어서 실행합니다.
 2. zip 에 든 종류의 **Step 2 탭이 바로 열립니다.**
 
@@ -473,11 +478,11 @@ docker pull nexus.mycompany.local:8082/nginx:1.27
 proxy / group 저장소에는 올릴 수 없습니다.
 
 **Q. `bundle` 폴더가 자동으로 안 채워져요.**
-transfer zip 을 **풀지 않고** 실행했거나, 풀린 폴더 구조가 바뀐 경우입니다. zip 을 풀고 그 안의 `sneakernet-gui.exe` 를 실행하거나,
+transfer zip 을 **풀지 않고** 실행했거나, 풀린 폴더 구조가 바뀐 경우입니다. zip 을 풀고 그 안의 `sneakernet.exe` 를 실행하거나,
 `Choose...` 로 `bundle` 폴더를 직접 고릅니다.
 
-**Q. 폐쇄망 PC 에서 `sneakernet-gui.exe` 를 실행해도 창이 안 떠요.**
-서명되지 않은 프로그램이라 백신이나 보안 프로그램이 막았을 수 있습니다. 보안 프로그램의 알림이나 격리 목록을 확인하고,
+**Q. `sneakernet.exe` 를 실행해도 창이 안 뜨거나, 창은 뜨는데 `Start ...` 를 눌러도 실행되지 않아요.**
+서명되지 않은 프로그램이라 백신이나 보안 프로그램이 `sneakernet.exe` 를 막았을 수 있습니다. 보안 프로그램의 알림이나 격리 목록을 확인하고,
 "Windows의 PC 보호" 창이 뜨면 **추가 정보 → 실행** 을 누릅니다. 회사 정책으로 막혀 있으면 보안 담당자에게 허용을 요청해야 합니다.
 
 ### 업로드는 됐는데 폐쇄망 Maven 빌드가 실패할 때

@@ -1,4 +1,4 @@
-"""verify 명령의 CLI 테스트 (Rust 판의 기준, ADR 0002).
+"""verify 명령의 CLI 테스트 (ADR 0002).
 
 mvn / gradle 은 가짜(FAKE_TOOL)라 빠르고, Maven / Gradle 이 설치돼 있지 않아도 된다. 실제 Gradle 로 하는 verify 는
 test_pipeline 에 있다.

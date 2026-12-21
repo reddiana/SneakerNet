@@ -13,7 +13,7 @@
 
 ## 준비물
 
-이 프로그램은 zip 파일 두 가지로 옮겨 다닙니다. 둘 다 압축을 풀고 안의 `sneakernet-gui.exe`를 더블클릭해 씁니다.
+이 프로그램은 zip 파일 두 가지로 옮겨 다닙니다. 둘 다 압축을 풀고 안의 `sneakernet.exe`를 더블클릭해 씁니다.
 
 | zip | 파일 이름 | 들어 있는 것 | 얻는 곳 | 쓰는 곳 |
 |---|---|---|---|---|
@@ -59,7 +59,7 @@
 
 ## 사용법 (GUI)
 
-`sneakernet-gui.exe`를 더블클릭합니다.
+`sneakernet.exe`를 더블클릭합니다.
 
 맨 위 탭에서 받을 종류(`Maven / Gradle`, `npm`, `Python (pip)`, `Ubuntu (apt)`, `Docker images`)를 고르면, 그 안의 Step 탭이 작업 순서입니다.
 Step 탭에는 그 종류에 필요한 칸만 나옵니다 (Step 3 확인은 Maven / Gradle 에만 있습니다).
@@ -132,7 +132,7 @@ Step 탭에는 그 종류에 필요한 칸만 나옵니다 (Step 3 확인은 Mav
 
 ### Step 2: Upload to Nexus — 폐쇄망 PC에서
 
-1. transfer zip을 폐쇄망 PC로 옮겨 압축을 풀고 `sneakernet-gui.exe`를 더블클릭합니다.
+1. transfer zip을 폐쇄망 PC로 옮겨 압축을 풀고 `sneakernet.exe`를 더블클릭합니다.
 2. zip에 든 종류의 `Step 2` 탭이 바로 열립니다. `Downloaded folder`는 압축 푼 곳의 `bundle` 폴더로 자동으로 채워집니다.
 3. `Nexus address`, `User name`, `Password`와, 그 종류의 저장소를 넣습니다. 비밀번호를 뺀 값은 이 PC에 기억됩니다.
    - `Maven repository` (maven2 hosted), `npm repository` (npm hosted), `PyPI repository` (pypi hosted): 저장소 **이름**
@@ -231,7 +231,7 @@ sudo apt install zip
 ## 사용법 (명령줄)
 
 GUI는 아래 명령을 그대로 실행합니다. 자동화하거나 GUI를 쓸 수 없을 때 직접 쓰세요.
-실행 파일은 압축을 푼 폴더의 `sneakernet\sneakernet.exe`입니다.
+`sneakernet.exe`는 인자 없이 실행하면 화면으로, 인자를 주면 화면 없이 명령줄로 동작합니다.
 
 ```bash
 # 1) 인터넷 PC: 수집
@@ -246,11 +246,24 @@ sneakernet collect --input package-lock.json --input requirements.txt --python-v
 # 3) 폐쇄망: 업로드 (비밀번호는 환경 변수 NEXUS_PASSWORD 또는 프롬프트 입력)
 sneakernet upload --dir ./bundle --url http://nexus:8081 --repo maven-hosted --user admin
 sneakernet upload --dir ./bundle --url http://nexus:8081 --user admin \
-                            --npm-repo npm-hosted --pypi-repo pypi-hosted --docker-url http://nexus:8082
+                           --npm-repo npm-hosted --pypi-repo pypi-hosted --docker-url http://nexus:8082
 
 # 4) 폐쇄망: 검증
 sneakernet verify --url http://nexus:8081 --repo maven-hosted --user admin --samples ./bundle/_samples
 ```
+
+### 스크립트로 자동화할 때
+
+cmd 배치 파일(`.bat`)에서는 그냥 쓰면 됩니다. **PowerShell은 `sneakernet.exe`가 끝나기를 기다리지 않고 다음 줄로 넘어가므로**,
+`Start-Process`에 `-Wait -NoNewWindow`를 붙입니다. 붙이지 않으면 아직 받는 중인 폴더를 복사하는 일이 생깁니다.
+
+```powershell
+$p = Start-Process .\sneakernet.exe 'collect --input pom.xml --out bundle' -Wait -NoNewWindow -PassThru
+if ($p.ExitCode -eq 0) { Copy-Item bundle E:\ -Recurse }   # 0 성공, 1 실패, 2 일부만 받음
+```
+
+`$v = & .\sneakernet.exe ...`처럼 바로 변수에 담으면 비어 있습니다. `$v = & .\sneakernet.exe ... | Out-String`으로 받거나, 배치 파일에서 `> log.txt 2>&1`로 저장하세요.
+이유는 [docs/architecture.md](docs/architecture.md) 2장에 있습니다.
 
 ### collect 옵션
 
@@ -366,8 +379,8 @@ bundle/
 
 ## 개발
 
-소스는 `rust/`에 있고, 실행 파일은 두 개입니다: 화면(`sneakernet-gui.exe`)과
-일을 하는 명령줄 프로그램(`sneakernet.exe`). Rust stable(`x86_64-pc-windows-gnu`)만 있으면 빌드되고, Visual Studio는 필요 없습니다.
+소스는 `rust/`에 있고 실행 파일은 `sneakernet.exe` 하나입니다. Rust stable(`x86_64-pc-windows-gnu`)만 있으면 빌드되고, Visual Studio는 필요 없습니다.
+코드의 구성과 그렇게 정한 이유, 고칠 때 볼 곳은 [docs/architecture.md](docs/architecture.md)에 있습니다.
 
 ```bash
 cd rust && cargo build --release && cargo test && cd ..

@@ -116,7 +116,7 @@ gradle.allprojects { project ->
             [project.configurations, project.buildscript.configurations].each { container ->
                 new ArrayList(container).each { cfg ->
                     if (!cfg.canBeResolved) return
-                    logger.lifecycle("[bundler] resolving ${project.path}:${cfg.name}")   // 진행 표시용 (gradle.py 가 읽는다)
+                    logger.lifecycle("[bundler] resolving ${project.path}:${cfg.name}")   // 진행 표시용 (gradle.rs 가 읽는다)
                     try {
                         def rr = cfg.incoming.resolutionResult
                         rr.allComponents.each { comp ->

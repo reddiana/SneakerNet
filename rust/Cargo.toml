@@ -2,14 +2,9 @@
 name = "sneakernet"
 version = "0.8.0"   # 프로그램의 버전 (창 제목, 로그, release 태그)
 edition = "2024"
-default-run = "sneakernet"
 
 [[bin]]
 name = "sneakernet"
-path = "src/main.rs"
-
-[[bin]]
-name = "sneakernet-gui"
 path = "src/gui/main.rs"
 
 # schannel 0.1.28+ / windows-sys 0.61 need dlltool + an assembler (raw-dylib) on the GNU toolchain,

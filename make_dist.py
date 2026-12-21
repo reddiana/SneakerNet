@@ -3,7 +3,7 @@
 
     python make_dist.py [만들 zip 경로] [--exe-dir 실행 파일 폴더]     (기본: sneakernet-<버전>-dist.zip)
 
-받은 사람은 압축을 풀고 sneakernet-gui.exe 를 더블클릭하면 된다. 설치할 것은 없다.
+받은 사람은 압축을 풀고 sneakernet.exe 를 더블클릭하면 된다. 설치할 것은 없다.
 """
 import argparse
 import subprocess
@@ -18,11 +18,11 @@ sneakernet
 ==========
 
 1. Extract this zip anywhere on a PC with internet access (64-bit Windows; nothing needs to be installed).
-2. Double-click "sneakernet-gui.exe".
+2. Double-click "sneakernet.exe".
 3. Choose what to download in a tab at the top, then follow Step 1.
    Tools that are missing on this PC (JDK, Maven, Gradle, Node.js, Python) are downloaded automatically when needed.
 
-  sneakernet\\    the program that does the work (it can also be used from a command prompt)
+With arguments, sneakernet.exe works from a command prompt instead: sneakernet.exe --help
 """
 
 
@@ -32,16 +32,15 @@ def main() -> int:
     ap.add_argument("dest", nargs="?", default=f"sneakernet-{version}-dist.zip")
     ap.add_argument("--exe-dir", type=Path, default=ROOT / "rust/target/release")
     args = ap.parse_args()
-    gui, cli = args.exe_dir / "sneakernet-gui.exe", args.exe_dir / "sneakernet.exe"
+    exe = args.exe_dir / "sneakernet.exe"
     try:
-        shown = subprocess.run([str(cli), "--version"], capture_output=True, encoding="utf-8").stdout.split()
+        shown = subprocess.run([str(exe), "--version"], capture_output=True, encoding="utf-8").stdout.split()
         if version not in shown:
-            print(f"오류: 실행 파일의 버전이 {version} 이 아닙니다. 다시 빌드하세요: {cli}", file=sys.stderr)
+            print(f"오류: 실행 파일의 버전이 {version} 이 아닙니다. 다시 빌드하세요: {exe}", file=sys.stderr)
             return 1
         with zipfile.ZipFile(args.dest, "w", zipfile.ZIP_DEFLATED) as z:
             z.writestr("READ ME FIRST.txt", README.replace("\n", "\r\n"))
-            z.write(gui, "sneakernet-gui.exe")
-            z.write(cli, "sneakernet/sneakernet.exe")
+            z.write(exe, "sneakernet.exe")
     except OSError as e:
         print(f"오류: dist zip 을 만들지 못했습니다: {e}", file=sys.stderr)
         return 1

@@ -35,14 +35,18 @@
 
 | 파일 | 역할 |
 |---|---|
-| `rust/src/main.rs`, `rust/src/lib.rs` | `sneakernet.exe`: CLI (`collect` / `upload` / `verify`). 구현은 같은 폴더의 모듈 |
-| `rust/src/gui/` | `sneakernet-gui.exe`: Win32 GUI. CLI 를 하위 프로세스로 실행한다. |
+| `rust/src/gui/` | `sneakernet.exe` 의 시작점과 Win32 GUI |
+| `rust/src/lib.rs` | CLI (`collect` / `upload` / `verify`). 구현은 같은 폴더의 모듈 |
 | `rust/src/init-resolve.groovy`, `init-nexus.groovy` | Gradle init script (수집용, 검증용). exe 에 들어 있다 |
 | `rust/src/pip_target.py` | pip 의 환경 마커를 대상 플랫폼 것으로 바꿔 실행하는 스크립트. exe 에 들어 있다 |
 | `repos.json` | 저장소, 플랫폼, 네이티브 힌트, 도구 기본 버전 설정. exe 에 들어 있다 |
 | `make_dist.py` | dist zip(프로그램 배포용) 생성 |
 
 실행하는 PC 는 64비트 Windows 여야 한다. DLL 이나 런타임을 따로 설치하지 않는다.
+
+`sneakernet.exe` 는 인자가 없으면 GUI 로, 하나라도 있으면 CLI 로 동작한다 (모르는 인자면 사용법을 알리고 종료 코드 2).
+CLI 의 출력은 부른 쪽의 콘솔에 나온다. PowerShell 은 끝나기를 기다리지 않으므로 `Start-Process -Wait` 로 부른다.
+내부 구조와 그 이유는 [아키텍처](architecture.md) 문서에 있다.
 
 ### 1.4 공통 규칙
 
@@ -474,7 +478,7 @@ apt 나 dpkg 없이(Windows 에서) Ubuntu 저장소의 색인을 직접 읽어 
 - 올릴 것이 있는 종류마다 올릴 곳이 지정돼 있어야 한다. 없으면 **올리기 전에** 오류다.
 - 올릴 것이 하나도 없으면 오류다.
 - `--url`, `--docker-url` 에 `://` 가 없으면 `http://` 를 붙인다.
-- 비밀번호: `--password` → 환경 변수 `NEXUS_PASSWORD` → 터미널 입력. 계정은 있는데 셋 다 없으면 오류다. 인증은 Basic 이다.
+- 계정: `--user` (upload 와 verify, 없으면 로그인하지 않는다). 비밀번호: `--password` → 환경 변수 `NEXUS_PASSWORD` → 터미널 입력. 계정은 있는데 비밀번호가 셋 다 없으면 오류다. 인증은 Basic 이다.
 
 ### 4.2 사전 점검
 
@@ -602,7 +606,7 @@ mvn 은 그대로 둔다. Step 3(verify)처럼 받을 수 없으면 경고만 �
 
 ## 7. GUI
 
-화면 문구는 영어다. CLI 를 하위 프로세스로 실행하고 출력을 로그창에 보여 준다.
+화면 문구는 영어다. 자기 자신을 CLI 로 하위 프로세스로 실행하고 출력을 로그창에 보여 준다.
 CLI 와 CLI 가 부르는 mvn / gradle / npm / pip 은 모두 창 없이(`CREATE_NO_WINDOW`) 실행한다.
 
 ### 7.1 화면 구조
@@ -670,18 +674,16 @@ CLI 와 CLI 가 부르는 mvn / gradle / npm / pip 은 모두 창 없이(`CREATE
 ```
 <이름>-transfer.zip
   READ ME FIRST.txt
-  sneakernet-gui.exe        GUI
-  sneakernet/sneakernet.exe CLI (프로그램 두 개를 합쳐 압축 후 약 1.1 MB)
-  sneakernet/repos.json     (고쳐 쓰는 PC 에서 만들었을 때만) 설정
-  bundle/                   수집 결과
+  sneakernet.exe      프로그램 (압축 후 약 0.9 MB)
+  repos.json          (고쳐 쓰는 PC 에서 만들었을 때만) 설정
+  bundle/             수집 결과
 ```
 
 - 프로그램 옆에 수집 결과 폴더(`_artifacts.csv` 가 있는 폴더)가 있으면 `bundle/` 에 든 종류의 탭에서 Step 2 가 열린다 (npm / PyPI / Ubuntu / Docker 만 들어 있으면 그 탭, 그 밖에는 Maven / Gradle).
 - 이미 압축된 파일(jar, tgz, whl, deb 등)은 다시 압축하지 않는다.
 - 프로그램을 `bundle/` 안이 아니라 옆에 두는 것은 내려받은 아티팩트가 있는 폴더에서 프로그램을 실행하지 않기 위해서다.
 
-**dist zip** (프로그램 배포용, `python make_dist.py [경로]`, 기본 `sneakernet-<버전>-dist.zip`): `sneakernet-gui.exe`(Step 1 부터)
-+ `sneakernet/sneakernet.exe`. 수집 결과는 없다. `v<버전>` 태그를 push 하면 GitHub Actions
+**dist zip** (프로그램 배포용, `python make_dist.py [경로]`, 기본 `sneakernet-<버전>-dist.zip`): `sneakernet.exe`(Step 1 부터). 수집 결과는 없다. `v<버전>` 태그를 push 하면 GitHub Actions
 (`.github/workflows/release.yml`)가 빌드해 GitHub Release 에 올린다. 태그가 `rust/Cargo.toml` 의 버전과 다르면 실패한다.
 
 ### 7.6 저장되는 설정
@@ -693,7 +695,7 @@ zip 저장 위치, 도구 버전 칸을 저장한다. **비밀번호는 저장�
 
 - 한 번에 하나만 실행한다. 실행 중에는 Start 버튼들이 꺼지고 `Stop` 이 켜진다.
 - `Stop` 은 Windows 에서 하위 프로세스 트리(mvn / gradle 포함)를 함께 끝낸다. zip 만들기도 멈추고 만들던 파일을 지운다.
-- CLI 를 띄우지 못하면 로그창에 `ERROR` 로 보여 준다.
+- 하위 프로세스를 띄우지 못하면 로그창에 `ERROR` 로 보여 준다.
 - 실패하면 첫 `오류` 줄을 상태 줄에도 보여 준다.
 
 ## 8. 한계
