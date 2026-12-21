@@ -9,6 +9,7 @@
 
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
+use std::io::Read;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -377,8 +378,9 @@ fn load_index(client: &HttpClient, settings: &Settings, release: &str, arch: &st
                 }
             };
             let mut text = Vec::new();
-            lzma_rs::xz_decompress(&mut &data[..], &mut text)
-                .map_err(|e| Error::new(format!("Ubuntu 색인의 압축을 풀지 못했습니다: {base}{rel}: {e:?}")))?;
+            lzma_rust2::XzReader::new(&data[..], true)
+                .read_to_end(&mut text)
+                .map_err(|e| Error::new(format!("Ubuntu 색인의 압축을 풀지 못했습니다: {base}{rel}: {e}")))?;
             index.add(parse_packages(&String::from_utf8_lossy(&text), mirror));
         }
     }
