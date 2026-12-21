@@ -129,3 +129,20 @@ Rust 실행 파일이 `python/` 을 대신한다. 실행 파일 크기는 첫 �
   - 끝내 실패한 요청의 이유 문구 (`HTTP 500 <본문>` / 연결 오류는 ureq 의 영어 문구). 테스트는 앞부분만 본다.
   - 실행 환경 줄: Python 줄 대신 `실행 파일: <경로>`, 첫 줄 끝에 `Rust 판`.
 - **남은 확인**: 폐쇄망 PC 에서 백신·보안 프로그램이 exe 를 막지 않는지, 실제 Nexus 에 올라가는지 (사용자).
+
+### 2단계 verify (2026-12-21)
+
+- 먼저 `tests/test_verify.py` 를 Python 판에 더했다 (가짜 mvn / gradle, 15개. 그 밖에 Rust 판에서만 도는 것 3개).
+  다룬 것: 샘플 찾기와 복사, 도구 찾기, 넘기는 인자와 settings.xml, 로그인, 로그 끝부분 표시, `--offline-build`,
+  인증서 오류 재실행, 해석 실패 목록, 너무 새 JDK, 임시 폴더 삭제.
+- `SNEAKERNET_CLI_COMMANDS=upload,verify` 로 전체 119개 통과 (실제 Gradle 로 하는 verify 2개 포함). Rust 단위 테스트 12개.
+  exe 1.02 MB. init script 두 개는 exe 에 들어 있다.
+- 실제 Maven 3.10.3 으로도 확인했다: Maven Central 을 Nexus 주소로 보여 주는 임시 서버에서 `--offline-build` 까지 성공,
+  jar 하나를 404 로 만들면 그 좌표를 대며 실패. **실제 Nexus 로는 아직 확인하지 않았다.**
+- Python 판과 다른 점: `http://` 없는 주소를 받는다 (upload 와 같게. Python 판은 죽는다). 같은 `--work-dir` 로 다시 실행할 수 있다.
+  터미널이 아닌데 비밀번호가 없으면 오류로 끝난다 (Python 판은 Windows 에서 입력을 기다리며 멈춘다. upload 도 같다).
+
+### 마지막 Python 판의 tag (2026-12-21 사용자 요구)
+
+- `python-0.7.1` = main 93c6dbc. 자동 릴리스 조건(`v*`)에 걸리지 않는 이름이다.
+- Python 코드를 지우기 전에 Python 판이 더 바뀌면, 지우기 직전 커밋에 `python-<버전>` 을 새로 단다.

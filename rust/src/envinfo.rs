@@ -1,10 +1,11 @@
 //! 로그만 받아도 원인을 좁힐 수 있게 실행 환경을 남긴다 (Python 판 snk/envinfo.py).
 //! 실행할 때 로그 앞부분에 찍고, 실패하면 끝에 한 번 더 모아 찍는다.
 
+use std::path::Path;
 use std::sync::Mutex;
 
 use crate::http::HttpClient;
-use crate::{BUILD, VERSION, info};
+use crate::{BUILD, VERSION, info, proc};
 
 static LINES: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
@@ -22,12 +23,8 @@ pub fn lines() -> Vec<String> {
 
 #[cfg(windows)]
 fn os_version() -> String {
-    use std::os::windows::process::CommandExt;
-    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-    std::process::Command::new("cmd")
+    proc::command("cmd")
         .args(["/c", "ver"])
-        .stdin(std::process::Stdio::null())
-        .creation_flags(CREATE_NO_WINDOW)
         .output()
         .ok()
         .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
@@ -45,6 +42,41 @@ pub fn basic() {
     note(format!("OS: {} ({})", os_version(), std::env::consts::ARCH));
     let exe = std::env::current_exe().map(|p| p.display().to_string()).unwrap_or_default();
     note(format!("실행 파일: {exe}"));
+}
+
+/// 터미널 색 코드를 뺀다 (Windows 의 Maven 은 섞어 찍을 수 있다).
+fn strip_colors(text: &str) -> String {
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some(i) = rest.find("\x1b[") {
+        out += &rest[..i];
+        let after = rest[i + 2..].trim_start_matches(|c: char| c.is_ascii_digit() || c == ';');
+        rest = after.strip_prefix('m').unwrap_or(after);
+    }
+    out + rest
+}
+
+/// mvn / gradle 의 버전. 실행하지 못하면 그 이유가 단서이므로 그대로 남긴다.
+pub fn tool(name: &str, path: &Path) {
+    let (arg, wanted): (&str, &[&str]) = match name {
+        "mvn" => ("-version", &["Apache Maven ", "Java version:"]),
+        _ => ("--version", &["Gradle ", "JVM:", "Launcher JVM:", "Daemon JVM:"]),
+    };
+    let shown = path.display();
+    let out = match proc::command(path).arg(arg).output() {
+        Ok(o) => o,
+        Err(e) => return note(format!("{name}: 버전을 확인하지 못했습니다: {e} ({shown})")),
+    };
+    let text = format!("{}\n{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+    let text = strip_colors(&text);
+    let lines: Vec<&str> = text.lines().map(str::trim).filter(|l| !l.is_empty()).collect();
+    let found: Vec<&str> = lines.iter().copied().filter(|l| wanted.iter().any(|w| l.starts_with(w))).take(4).collect();
+    if out.status.success() && !found.is_empty() {
+        note(format!("{name}: {} ({shown})", found.join(" | ")));
+    } else {
+        let tail = lines[lines.len().saturating_sub(5)..].join(" | ");
+        note(format!("{name}: 버전을 확인하지 못했습니다 (종료 코드 {}): {tail} ({shown})", proc::exit_code(&out.status)));
+    }
 }
 
 /// Nexus 는 Server 응답 헤더에 버전을 담는다 (앞에 프록시가 있으면 프록시 이름이 나온다).

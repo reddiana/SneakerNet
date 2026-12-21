@@ -459,7 +459,7 @@ struct Results {
     done: usize,
 }
 
-fn normalize_url(text: &str) -> String {
+pub fn normalize_url(text: &str) -> String {
     let url = text.trim_end_matches('/');
     if url.contains("://") { url.to_string() } else { format!("http://{url}") }
 }
@@ -468,19 +468,22 @@ fn display_path(p: &str) -> String {
     if cfg!(windows) { p.replace('/', "\\") } else { p.to_string() }
 }
 
+/// --password → 환경 변수 NEXUS_PASSWORD → 터미널 입력. 계정이 있는데 셋 다 안 되면 오류.
+pub fn login_password(user: Option<&str>, given: Option<&str>) -> Result<Option<String>, Error> {
+    let password = given.map(str::to_string).or_else(|| std::env::var("NEXUS_PASSWORD").ok());
+    let Some(user) = user.filter(|u| !u.is_empty() && password.is_none()) else { return Ok(password) };
+    if !std::io::stdin().is_terminal() {
+        return Err(Error::new("비밀번호가 필요합니다 (--password, 환경 변수 NEXUS_PASSWORD, 또는 터미널 입력)."));
+    }
+    crate::http::read_password(&format!("{user} 비밀번호: ")).map(Some).map_err(|e| Error::new(e.to_string()))
+}
+
 pub fn run(args: &Args) -> Result<i32, Error> {
     let root = std::path::absolute(&args.dir).unwrap_or_else(|_| PathBuf::from(&args.dir));
     if !root.is_dir() {
         return Err(Error::new(format!("디렉토리가 없습니다: {}", root.display())));
     }
-    let mut password = args.password.clone().or_else(|| std::env::var("NEXUS_PASSWORD").ok());
-    if let Some(user) = &args.user
-        && password.is_none() {
-            if !std::io::stdin().is_terminal() {
-                return Err(Error::new("비밀번호가 필요합니다 (--password, 환경 변수 NEXUS_PASSWORD, 또는 터미널 입력)."));
-            }
-            password = Some(crate::http::read_password(&format!("{user} 비밀번호: ")).map_err(|e| Error::new(e.to_string()))?);
-        }
+    let password = login_password(args.user.as_deref(), args.password.as_deref())?;
     let url = normalize_url(&args.url);
     let user = args.user.as_deref();
     let client = HttpClient::new(args.no_proxy, user, password.as_deref(), 60, 3);

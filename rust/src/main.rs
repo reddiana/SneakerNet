@@ -1,13 +1,15 @@
 //! sneakernet CLI (Rust 판, ADR 0002). Python 판 sneakernet.py 와 같은 인자와 같은 출력을 낸다.
-//! 지금은 upload 만 있다.
+//! 지금은 upload 와 verify 가 있다.
 
 mod cli;
 mod envinfo;
 mod http;
 mod docker;
 mod npm;
+mod proc;
 mod tar;
 mod upload;
+mod verify;
 
 use std::process::ExitCode;
 
@@ -116,7 +118,7 @@ fn print_environment(argv: &[String]) {
     eprintln!("  명령: sneakernet {}", command_line(&argv));
 }
 
-const USAGE: &str = "usage: sneakernet [-h] [--version] [-v] {upload} ...";
+const USAGE: &str = "usage: sneakernet [-h] [--version] [-v] {upload,verify} ...";
 
 fn main() -> ExitCode {
     let argv = match expand_args_file(std::env::args().skip(1).collect()) {
@@ -140,7 +142,7 @@ fn run(argv: &[String]) -> i32 {
             }
             "-v" | "--verbose" => verbose = true,
             "-h" | "--help" => {
-                println!("{USAGE}\n\n  upload  : 수집된 디렉토리를 Nexus 3 의 hosted 저장소에 업로드 (폐쇄망)");
+                println!("{USAGE}\n\n  upload  : 수집된 디렉토리를 Nexus 3 의 hosted 저장소에 업로드 (폐쇄망)\n  verify  : 업로드된 Nexus 만으로 Maven/Gradle 이 해석되는지 확인 (폐쇄망)");
                 return 0;
             }
             other => {
@@ -156,33 +158,41 @@ fn run(argv: &[String]) -> i32 {
         return 2;
     };
     let rest = &argv[i + 1..];
-    if command != "upload" {
-        eprintln!("{USAGE}\nsneakernet: error: 이 실행 파일에는 아직 {command:?} 명령이 없습니다 (Python 판을 쓰세요).");
-        return 2;
-    }
-    if rest.iter().any(|a| a == "-h" || a == "--help") {
-        print!("{}", cli::help("sneakernet upload", upload::OPTIONS));
-        return 0;
-    }
-    let args = match cli::parse(upload::OPTIONS, rest).and_then(upload::Args::from) {
-        Ok(a) => a,
-        Err(cli::UsageError(msg)) => {
-            eprintln!("usage: sneakernet upload [-h] --dir DIR --url URL ...\nsneakernet upload: error: {msg}");
+    let (options, required) = match command.as_str() {
+        "upload" => (upload::OPTIONS, "--dir DIR --url URL"),
+        "verify" => (verify::OPTIONS, "--url URL --repo REPO --samples PATH [PATH ...]"),
+        _ => {
+            eprintln!("{USAGE}\nsneakernet: error: 이 실행 파일에는 아직 {command:?} 명령이 없습니다 (Python 판을 쓰세요).");
             return 2;
         }
     };
-    envinfo::basic();
-    let rc = match upload::run(&args) {
+    if rest.iter().any(|a| a == "-h" || a == "--help") {
+        print!("{}", cli::help(&format!("sneakernet {command}"), options));
+        return 0;
+    }
+    let result = cli::parse(options, rest).and_then(|p| match command.as_str() {
+        "upload" => upload::Args::from(p).map(|a| start(|| upload::run(&a))),
+        _ => verify::Args::from(p).map(|a| start(|| verify::run(&a))),
+    });
+    let rc = match result {
         Ok(rc) => rc,
-        Err(e) => {
-            eprintln!("오류: {}", e.message);
-            1
+        Err(cli::UsageError(msg)) => {
+            eprintln!("usage: sneakernet {command} [-h] {required} ...\nsneakernet {command}: error: {msg}");
+            return 2;
         }
     };
     if rc != 0 {
         print_environment(argv);
     }
     rc
+}
+
+fn start(command: impl FnOnce() -> Result<i32, Error>) -> i32 {
+    envinfo::basic();
+    command().unwrap_or_else(|e| {
+        eprintln!("오류: {}", e.message);
+        1
+    })
 }
 
 #[cfg(test)]

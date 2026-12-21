@@ -61,7 +61,8 @@ Ubuntu 패키지(.deb)도 받아 apt hosted 저장소에 올린다 (2026-12-03 �
 - Rust 로 옮기는 중 (2026-12-18 사용자 결정, 목적: 반입 zip 용량. `docs/adr/0002-rust-rewrite.md`).
   순서는 upload → verify → GUI Step 2/3 (여기서 반입 zip 에서 Python 을 뺀다) → collect → GUI Step 1.
   "테스트를 충분히 확보하고 진행" 이 사용자 요구다: `SNEAKERNET_CLI=<exe>` 로 같은 Python 테스트를 Rust 판에 돌리고,
-  모듈을 옮기기 전에 그 기능의 CLI 테스트부터 채운다.
+  모듈을 옮기기 전에 그 기능의 CLI 테스트부터 채운다. upload, verify 는 옮겼다 (2026-12-21).
+  마지막 Python 판은 tag 로 남긴다 (사용자 요구): `python-0.7.1`. 그 뒤 Python 판이 바뀌면 지우기 직전에 `python-<버전>` 을 새로 단다.
 - GUI (사용자 요구로 확정된 것)
   - 화면 문구는 영어. 설명 없이 쓸 수 있도록 탭마다 안내문, 입력란마다 회색 설명을 둔다. 새 입력란을 추가할 때도 지킨다.
   - 최상위 탭이 종류(Maven / Gradle, npm, Python, Docker), 그 안에 Step 탭 (2026-10-20 사용자 요구). 각 Step 에는 그 종류에
@@ -126,7 +127,8 @@ Ubuntu 패키지(.deb)도 받아 apt hosted 저장소에 올린다 (2026-12-03 �
   캐시 프록시(`MavenProxy`)를 저장소로 본다. 빌드 파일에 적힌 저장소도 init script 의 `proxify` 가 프록시로 바꾼다.
   404 는 캐시하지 않는다. pom.xml 의 `<repositories>` 는 프록시를 거치지 않는다. PyPI 는 pip 자체 캐시. 위치·기본값·GUI 는 내가 정했다.
   테스트는 `tests/__init__.py` 가 프로세스마다 빈 캐시(`SNEAKERNET_CACHE_DIR`)를 준다.
-- `rust/` Rust 판 CLI (ADR 0002). 지금은 upload 만: `main.rs`(인자, 오류, 실행 환경), `upload.rs`, `npm.rs`, `docker.rs`,
+- `rust/` Rust 판 CLI (ADR 0002). 지금은 upload, verify: `main.rs`(인자, 오류, 실행 환경), `verify.rs`, `proc.rs`(mvn / gradle 실행),
+  `upload.rs`, `npm.rs`, `docker.rs`,
   `http.rs`(재시도 규칙은 `common.HttpClient` 와 같다), `tar.rs`, `envinfo.rs`. Python 판을 고치면 Rust 판도 같이 고친다.
 - `repos.json` 저장소, 플랫폼, `native_hints`, `tools`(기본 버전과 받는 곳) 설정. `npm_registry`, `pypi_index`, 플랫폼별 `pip_platforms` / `docker_platform` 도 여기 있다.
 - `docs/specification.md` 기능 동작 명세 (2026-12-01 사용자 요청). 동작을 바꾸면 함께 고친다.
@@ -227,7 +229,7 @@ python -m unittest discover -s tests -t .   # 차례로 약 7.5분
    새 오류 로그는 아직 받지 못했다. 후보: (a) `-o` 오프라인 모드, (b) 업로드한 hosted 저장소가 빌드가 쓰는 group(`maven-public`)의
    멤버가 아님, (c) 수집 PC와 빌드 이미지의 Maven 버전이 달라 기본 플러그인 버전이 다름. (c)는 추정일 뿐 관찰된 적이 없다.
 2. 실제 Nexus를 상대로 한 `verify`(Maven 포함). 폐쇄망 PC에서 mvn/gradle이 PATH에 없어 실패했고, GUI에 위치 지정 칸을 추가한 뒤의
-   결과는 아직 모른다. Maven verify 는 스텁으로도 시험하지 않았다.
+   결과는 아직 모른다. Maven verify 는 2026-12-21 Rust 판을 실제 mvn + 임시 서버로 확인했다 (ADR 0002).
 3. 실제 프로젝트(Spring Boot, Kotlin 플러그인 등)의 `build.gradle`로 collect
 4. Maven 테스트 provider(surefire 등)가 빠지는지 확인
 5. 2026-10-14 GUI 를 코드로 구동한 시험에서 단일 좌표 `junit:junit:4.13.2` (+ `hello-world` 이미지) collect 가
@@ -259,5 +261,5 @@ python -m unittest discover -s tests -t .   # 차례로 약 7.5분
 ```bash
 export PATH="$HOME/.rustup/toolchains/stable-x86_64-pc-windows-gnu/bin:$PATH"
 (cd rust && cargo build --release && cargo test)
-SNEAKERNET_CLI="$PWD/rust/target/release/sneakernet.exe" SNEAKERNET_CLI_COMMANDS=upload python run_tests.py
+SNEAKERNET_CLI="$PWD/rust/target/release/sneakernet.exe" SNEAKERNET_CLI_COMMANDS=upload,verify python run_tests.py
 ```

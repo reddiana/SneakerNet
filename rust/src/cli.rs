@@ -7,26 +7,34 @@ pub struct Opt {
     pub long: &'static str,
     pub short: Option<char>,
     pub value: Option<&'static str>, // 값을 받으면 그 이름(METAVAR), 아니면 플래그
+    pub many: bool, // 값을 여러 개 받는다 (argparse 의 nargs="+")
     pub help: &'static str,
 }
 
 pub const fn flag(long: &'static str, short: Option<char>, help: &'static str) -> Opt {
-    Opt { long, short, value: None, help }
+    Opt { long, short, value: None, many: false, help }
 }
 
 pub const fn opt(long: &'static str, short: Option<char>, metavar: &'static str, help: &'static str) -> Opt {
-    Opt { long, short, value: Some(metavar), help }
+    Opt { long, short, value: Some(metavar), many: false, help }
+}
+
+pub const fn opt_many(long: &'static str, metavar: &'static str, help: &'static str) -> Opt {
+    Opt { long, short: None, value: Some(metavar), many: true, help }
 }
 
 #[derive(Default, Debug)]
 pub struct Parsed {
-    values: HashMap<&'static str, String>,
+    values: HashMap<&'static str, Vec<String>>,
     flags: Vec<&'static str>,
 }
 
 impl Parsed {
     pub fn get(&self, long: &str) -> Option<&str> {
-        self.values.get(long).map(String::as_str)
+        self.values.get(long).and_then(|v| v.first()).map(String::as_str)
+    }
+    pub fn all(&self, long: &str) -> &[String] {
+        self.values.get(long).map(Vec::as_slice).unwrap_or_default()
     }
     pub fn flag(&self, long: &str) -> bool {
         self.flags.contains(&long)
@@ -89,7 +97,12 @@ pub fn parse(opts: &[Opt], args: &[String]) -> Result<Parsed, UsageError> {
                     }
                     None => return Err(UsageError(format!("argument --{}: expected one argument ({metavar})", opt.long))),
                 };
-                out.values.insert(opt.long, value);
+                let mut values = vec![value];
+                while opt.many && i < args.len() && !args[i].starts_with('-') {
+                    values.push(args[i].clone());
+                    i += 1;
+                }
+                out.values.insert(opt.long, values);
             }
         }
     }
@@ -118,4 +131,26 @@ pub fn help(prog: &str, opts: &[Opt]) -> String {
         }
     }
     s
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const OPTS: &[Opt] = &[opt("password", Some('p'), "P", ""), opt_many("samples", "PATH", ""), flag("offline-build", None, "")];
+
+    fn p(args: &[&str]) -> Result<Parsed, UsageError> {
+        parse(OPTS, &args.iter().map(|a| a.to_string()).collect::<Vec<_>>())
+    }
+
+    #[test]
+    fn like_argparse() {
+        let r = p(&["--samples", "a", "b", "--off", "-ppw"]).ok().unwrap();
+        assert_eq!(r.all("samples"), ["a", "b"]);
+        assert!(r.flag("offline-build"));
+        assert_eq!(r.get("password"), Some("pw"));
+        assert_eq!(p(&["--pass=x"]).ok().unwrap().get("password"), Some("x"));
+        assert!(p(&["--samples"]).is_err());
+        assert!(p(&["--samples", "a", "-x"]).is_err());
+    }
 }
